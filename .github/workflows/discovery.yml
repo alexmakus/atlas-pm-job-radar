@@ -18,7 +18,7 @@ on:
     inputs:
       platforms:
         description: Platforms to scan (comma-separated)
-        default: greenhouse,lever,ashby
+        default: greenhouse,lever,ashby,workday
       offset:
         description: Skip this many candidates (for slicing a long scan)
         default: '0'
@@ -59,7 +59,7 @@ jobs:
       - name: Qualification scan
         env:
           CRAWLER_CONTACT_URL: ${{ secrets.CRAWLER_CONTACT_URL }}
-          PLATFORMS: ${{ inputs.platforms || 'greenhouse,lever,ashby' }}
+          PLATFORMS: ${{ inputs.platforms || 'greenhouse,lever,ashby,workday' }}
           OFFSET: ${{ inputs.offset || '0' }}
           LIMIT: ${{ inputs.limit || '5000' }}
         run: |

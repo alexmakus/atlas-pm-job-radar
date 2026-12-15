@@ -99,7 +99,7 @@ describe('qualifyAll + mergeQualified', () => {
     token: t,
     source: 'test',
   }));
-  cands.push({ name: 'Wd', platform: 'workday', token: 'x|wd1|y', source: 'test' });
+  cands.push({ name: 'Ic', platform: 'icims', token: 'careers-x', source: 'test' });
 
   it('classifies outcomes', async () => {
     const results = await qualifyAll(cands, ctx, 2);
