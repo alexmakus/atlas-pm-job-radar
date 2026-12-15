@@ -7,7 +7,7 @@ An invite-only portal for **product-management roles** across the **United State
 ## What it does (v1)
 - Search and filter PM, Product Owner, Technical PM and product leadership roles, by level, location, workplace type, company, industry and pay.
 - Get daily or weekly email digests for saved searches.
-- Query the same data from your own tools through a read-only MCP server, with a personal API token.
+- Later: query the same data from your own tools through a read-only MCP server.
 - See true first-seen and employer-posted dates, days open, repost flags and possible ghost jobs.
 
 ## Documentation

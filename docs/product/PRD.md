@@ -4,12 +4,12 @@
 |---|---|
 | Status | Draft for review |
 | Owner | Product: repo owner · Build: Claude (AI pair) |
-| Last updated | 2026-12-15 (scope narrowed to search only; MCP access added, see [ADR-0007](../adr/0007-search-only-scope-and-mcp.md)) |
+| Last updated | 2026-12-15 (scope narrowed to search only; MCP access designed for after v1, see [ADR-0007](../adr/0007-search-only-scope-and-mcp.md)) |
 | Related | [Roadmap](ROADMAP.md) · [Architecture](../engineering/ARCHITECTURE.md) · [Crawler spec](../engineering/CRAWLER.md) · [Company list](../engineering/COMPANY_LIST.md) · [ADRs](../adr/) |
 
 ## 1. Summary
 
-Atlas PM Job Radar is an **invite-only web app**. It shows open product-management roles across the **United States and Canada's main tech hubs**, with a dedicated **Greater Philadelphia** view. Data comes from our own crawler, which reads employers' applicant tracking systems (ATS) directly. Members can search and filter roles, save searches that trigger email digests, and query the same data from their own tools through a read-only **MCP server**. The portal is a search product only: it holds no record of anyone's applications. Each role carries quality signals: a true first-posted date, days open, and repost and ghost-job flags.
+Atlas PM Job Radar is an **invite-only web app**. It shows open product-management roles across the **United States and Canada's main tech hubs**, with a dedicated **Greater Philadelphia** view. Data comes from our own crawler, which reads employers' applicant tracking systems (ATS) directly. Members can search and filter roles, save searches that trigger email digests, and, after v1, query the same data from their own tools through a read-only **MCP server**. The portal is a search product only: it holds no record of anyone's applications. Each role carries quality signals: a true first-posted date, days open, and repost and ghost-job flags.
 
 ## 2. Problem
 
@@ -27,7 +27,7 @@ Senior and mid-level PMs looking for work hit the same problems:
 - G2. Trustworthy freshness: every role shows a first-seen date. Where the ATS exposes it, it also shows the employer's own publish date.
 - G3. A Greater Philadelphia view that is accurate by county.
 - G4. A daily or weekly email digest of new roles matching each member's saved searches.
-- G5. Read-only programmatic access over MCP, so members can pull search results into their own tools.
+- G5. *(After v1)* Read-only programmatic access over MCP, so members can pull search results into their own tools. Designed now so v1 doesn't block it; built after the beta.
 - G6. Runs at **$0/month** on free tiers for up to 25 members.
 
 ### Non-goals (v1)
@@ -113,15 +113,16 @@ Priority: **P0** = required for v1 launch · **P1** = v1 if time allows · **P2*
 | ALRT-3 | I pause or unsubscribe from digests in one click. | P0 | One-click unsubscribe link in every email; also a settings toggle. |
 | ALRT-4 | Total email volume stays within the provider's free daily cap. | P0 | Digest sender enforces a daily budget that leaves headroom for sign-in emails ([ARCHITECTURE §6](../engineering/ARCHITECTURE.md#6-free-tier-budget)). |
 
-### 6.4 Programmatic access (MCP)
+### 6.4 Programmatic access (MCP), after v1
+Deferred past v1 on 2026-12-15 to focus on the crawler, back end and web app. The stories stay here so the data model and RPCs don't block them.
 | ID | Story | Priority | Acceptance criteria |
 |---|---|---|---|
-| MCP-1 | As a member, I create, name and revoke personal API tokens in settings. | P0 | Token shown once at creation; stored only as a hash. Up to 5 active tokens per member. Default expiry 90 days, maximum 365. Revocation takes effect on the next request. |
-| MCP-2 | My MCP client searches roles with the same filters and keyword search as the web app. | P0 | Tool `search_roles` accepts the PRD §6.2 filters plus `first_seen_since`; returns the SRCH-1 fields, quality signals and the official URL, paginated. |
-| MCP-3 | My MCP client fetches a role's or a company's details. | P0 | Tools `get_role` and `get_company` (open roles; trend when SRCH-5 ships). |
-| MCP-4 | My MCP client lists my saved searches and pulls roles first seen since a given time for one of them. | P0 | Tools `list_saved_searches` and `new_roles_for_saved_search(id, since)`. Only the token owner's saved searches are visible. |
-| MCP-5 | The MCP server is read-only and can't be used to change anything. | P0 | No write tools. Requests without a valid, unrevoked, unexpired token are refused. Per-token rate limit (60 requests/minute, 2,000/day). |
-| MCP-6 | I can add the server as a custom connector in Claude (web/desktop) without pasting a token. | P1 | OAuth sign-in that maps to the member's account; token flow stays available for other clients. |
+| MCP-1 | As a member, I create, name and revoke personal API tokens in settings. | P2 | Token shown once at creation; stored only as a hash. Up to 5 active tokens per member. Default expiry 90 days, maximum 365. Revocation takes effect on the next request. |
+| MCP-2 | My MCP client searches roles with the same filters and keyword search as the web app. | P2 | Tool `search_roles` accepts the PRD §6.2 filters plus `first_seen_since`; returns the SRCH-1 fields, quality signals and the official URL, paginated. |
+| MCP-3 | My MCP client fetches a role's or a company's details. | P2 | Tools `get_role` and `get_company` (open roles; trend when SRCH-5 ships). |
+| MCP-4 | My MCP client lists my saved searches and pulls roles first seen since a given time for one of them. | P2 | Tools `list_saved_searches` and `new_roles_for_saved_search(id, since)`. Only the token owner's saved searches are visible. |
+| MCP-5 | The MCP server is read-only and can't be used to change anything. | P2 | No write tools. Requests without a valid, unrevoked, unexpired token are refused. Per-token rate limit (60 requests/minute, 2,000/day). |
+| MCP-6 | I can add the server as a custom connector in Claude (web/desktop) without pasting a token. | P2 | OAuth sign-in that maps to the member's account; token flow stays available for other clients. |
 
 ### 6.5 Quality signals
 | ID | Story | Priority | Acceptance criteria |
@@ -165,7 +166,6 @@ Priority: **P0** = required for v1 launch · **P1** = v1 if time allows · **P2*
 | Classifier precision / recall | ≥ 95% / ≥ 90% |
 | Weekly active members | ≥ 60% of invited members |
 | Digest engagement | ≥ 40% of digests get at least one click |
-| MCP adoption | ≥ 30% of members create an API token; MCP `search_roles` p95 < 2 s |
 
 ## 9. Release plan
 
@@ -188,4 +188,4 @@ v1 ships to a **private beta** of 3–5 members, then to the full invite list on
 2. Should remote-US roles at Philly-headquartered companies appear in the Philly view by default, or only behind a toggle? Proposed: separate group, shown by default.
 3. Digest send time and timezone per member. Proposed: v1 fixed at 07:00 ET.
 4. Do we keep closed roles visible to members (e.g. for trends) and for how long? Proposed: 180 days, then summary only.
-5. OAuth for MCP-6: Supabase Auth's OAuth server support vs. a small authorization shim in the Edge Function. Decide in an ADR before M4 ends.
+5. OAuth for MCP-6: Supabase Auth's OAuth server support vs. a small authorization shim in the Edge Function. Decide in an ADR when MCP work starts.

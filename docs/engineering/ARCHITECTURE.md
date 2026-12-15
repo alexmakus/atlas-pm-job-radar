@@ -13,7 +13,7 @@ The system has four moving parts and no always-on server:
 1. **Crawler and jobs (GitHub Actions):** scheduled TypeScript programs. They read employers' ATS endpoints, normalize the roles, and write them to Postgres. The same runner sends digest emails.
 2. **Database, auth and API (Supabase):** Postgres holds roles, companies and member data. Supabase Auth handles invite-only sign-in. Row-level security (RLS) protects member data. The web app talks to the database through Supabase's auto-generated API and a few SQL functions (RPC).
 3. **Web app (Cloudflare Pages):** a static single-page app (Vite + React + TypeScript) served from the CDN. It calls Supabase directly with the member's session token.
-4. **MCP endpoint (Supabase Edge Function):** a stateless, read-only MCP server over streamable HTTP. Members' own tools authenticate with a personal API token and query the same catalog and their own saved searches.
+4. **MCP endpoint (Supabase Edge Function), after v1:** a stateless, read-only MCP server over streamable HTTP. Members' own tools authenticate with a personal API token and query the same catalog and their own saved searches.
 
 The portal is search only. It stores no applications, statuses, notes or saved roles.
 
@@ -97,7 +97,8 @@ Reads go through `search_roles(filters jsonb, cursor)`. It is a SQL function tha
 ### 3.5 Digest job (`packages/jobs/digest`)
 Runs daily at 07:00 ET. For each member due a digest, it evaluates their saved searches against roles first seen since their last digest, renders one email (React Email or MJML template), and sends it via Resend. It then records `digest_sends`. A **budget guard** caps sends per day (§6). Members over budget roll to the next day with a combined digest.
 
-### 3.6 MCP server (`supabase/functions/mcp`)
+### 3.6 MCP server (`supabase/functions/mcp`), after v1
+Not built in v1. v1 keeps the search logic in SQL functions so the MCP server can reuse it.
 - **Transport:** streamable HTTP, stateless (no session state between requests), JSON responses.
 - **Auth:** `Authorization: Bearer <token>`. The function hashes the token, looks it up in `api_tokens`, rejects missing, revoked or expired tokens, updates `last_used_at`, and checks the per-token rate limit.
 - **Tools (read-only):** `search_roles`, `get_role`, `get_company`, `list_saved_searches`, `new_roles_for_saved_search`. Inputs are validated against JSON Schemas; results are paginated and capped.
@@ -143,7 +144,7 @@ sequenceDiagram
 ### 4.3 Digest
 At 07:00 ET, the job selects members who are due. For each member, it gathers new matching roles (union of their saved searches, minus roles already sent). If there are any, it sends one email and logs `digest_sends` and `digest_items`.
 
-### 4.4 MCP request
+### 4.4 MCP request (after v1)
 1. The member creates a token in `/settings` and adds the server URL and token to their MCP client.
 2. The client calls a tool. The Edge Function verifies the token and rate limit.
 3. The function calls the matching `mcp_*` RPC with the token's `user_id` and returns the results.

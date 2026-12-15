@@ -17,6 +17,8 @@ Members, the owner included, want to feed portal results into their own pipeline
 
 Invite-only access, magic-link sign-in, saved searches and digests are unchanged ([ADR-0004](0004-invite-only-auth.md)).
 
+**Timing (2026-12-15):** building the MCP server and API tokens is deferred until after the v1 beta, so v1 can focus on the crawler, back end and web app. The design above stands.
+
 ## Consequences
 - Less personal data held, and a smaller privacy and RLS surface. PRD §6.4 (tracker) and SRCH-6 (hide) are removed.
 - A new secret type (member tokens) to protect: hashing, expiry, revocation, rate limits, no logging, and a prefix that secret scanners can detect.
