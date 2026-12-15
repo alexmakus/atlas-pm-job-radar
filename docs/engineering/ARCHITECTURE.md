@@ -12,7 +12,7 @@ The system has four moving parts and no always-on server:
 
 1. **Crawler and jobs (GitHub Actions):** scheduled TypeScript programs. They read employers' ATS endpoints, normalize the roles, and write them to Postgres. The same runner sends digest emails.
 2. **Database, auth and API (Supabase):** Postgres holds roles, companies and member data. Supabase Auth handles invite-only sign-in. Row-level security (RLS) protects member data. The web app talks to the database through Supabase's auto-generated API and a few SQL functions (RPC).
-3. **Web app (Cloudflare Pages):** a static single-page app (Vite + React + TypeScript) served from the CDN. It calls Supabase directly with the member's session token.
+3. **Web app (Cloudflare Workers static assets):** a static single-page app (Vite + React + TypeScript) served from Cloudflare's CDN by an assets-only Worker configured in `wrangler.jsonc`. It calls Supabase directly with the member's session token.
 4. **MCP endpoint (Supabase Edge Function), after v1:** a stateless, read-only MCP server over streamable HTTP. Members' own tools authenticate with a personal API token and query the same catalog and their own saved searches.
 
 The portal is search only. It stores no applications, statuses, notes or saved roles.
@@ -34,7 +34,7 @@ flowchart LR
     EF[Edge Function\nadmin-invite · P1]
     MCP[Edge Function\nmcp · read-only]
   end
-  CF[Cloudflare Pages\nstatic SPA]
+  CF[Cloudflare Workers\nstatic assets · SPA]
   RS[Resend\nemail]
   U((Member browser))
   T((Member's MCP client))
@@ -61,7 +61,7 @@ flowchart LR
 | Repo layout | pnpm workspaces monorepo | Shared `packages/shared` types and classifiers used by crawler and web | Separate repos |
 | Scheduler/compute | GitHub Actions on a public repo | Free for standard runners on public repos; 6 h per job, 20 concurrent jobs on Free ([ADR-0003](../adr/0003-public-repo-and-github-actions.md)) | Cloudflare Cron Workers (CPU limits), a VPS (not $0) |
 | Database + auth | Supabase Free (Postgres + Auth + RLS) | Real Postgres with full-text search; built-in invite flow; RLS for member privacy | Neon + separate auth; Firebase (no SQL) |
-| Web hosting | Cloudflare Pages (static) | Static requests are free and unlimited; 500 builds/month | Vercel Hobby, GitHub Pages |
+| Web hosting | Cloudflare Workers static assets, deployed by Workers Builds from `main` | Static asset requests are free and unlimited; no Worker code runs in v1; Cloudflare's recommended path for new static sites (replaces Pages) | Cloudflare Pages, Vercel Hobby, GitHub Pages |
 | Web framework | Vite + React + TanStack Router/Query; Tailwind | Static output, no server runtime needed; fast to build | Next.js (needs server runtime for most features), SvelteKit |
 | MCP server | Supabase Edge Function (Deno), official MCP TypeScript SDK, streamable HTTP, stateless | Same project and data; no extra host; free tier covers expected volume | Cloudflare Worker (second place to hold DB credentials), local stdio server (no remote clients) |
 | Email | Resend Free, used both as the Supabase Auth SMTP and for digests | 3,000/month, 100/day; simple API | Brevo, Postmark (no free tier) |
@@ -154,14 +154,14 @@ At 07:00 ET, the job selects members who are due. For each member, it gathers ne
 | Env | Web | DB | Crawler |
 |---|---|---|---|
 | Local | `vite dev` | Supabase CLI (local Docker) | runs against local DB with fixture HTTP responses |
-| Production | Cloudflare Pages (`main`) | Supabase free project | GitHub Actions on `main` |
-| Preview | Cloudflare Pages preview per PR | production DB **read-only** anon key (no writes from previews) | — |
+| Production | Cloudflare Workers static assets (`main`, Workers Builds) | Supabase free project | GitHub Actions on `main` |
+| Preview | Workers Builds preview versions for non-production branches (optional) | production DB **read-only** anon key (no writes from previews) | — |
 
 Only one hosted Supabase project is used, because the free plan allows two active projects. A second can be added for staging if needed.
 
 Secrets (never committed):
 - GitHub Actions: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `CRAWLER_CONTACT_URL`.
-- Cloudflare Pages: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (the anon key is public by design; RLS protects data).
+- Cloudflare Workers Builds (build variables): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (the anon key is public by design; RLS protects data).
 - Supabase Edge Functions: the service key is provided by the platform in the function environment; nothing extra is stored.
 
 ## 6. Free-tier budget
@@ -174,7 +174,7 @@ Limits as published on 2026-12-15. Re-check quarterly.
 | Resend | 100 emails/day, 3,000/month | ≤ 25 digests/day + sign-in links | Digest budget guard: 70/day; the rest reserved for auth emails |
 | GitHub Actions | Free on public repos; 6 h per job; 20 concurrent jobs; **scheduled workflows auto-disable after 60 days without repo activity** | ~8 shard jobs × ≤ 45 min nightly | Weekly bot commit (registry/metrics snapshot) keeps the repo active; alert if a scheduled run is missed |
 | Supabase Edge Functions | 500,000 invocations/month on Free | a few thousand MCP calls/month | Per-token rate limits (60/min, 2,000/day) |
-| Cloudflare Pages | 500 builds/month; static requests free and unlimited; Functions count against the Workers free daily quota | ~60 builds/month; no Functions in v1 | Build only on `main` and PRs touching `apps/web` |
+| Cloudflare Workers (static assets) | Static asset requests free and unlimited; Worker script requests 100,000/day (none in v1); Workers Builds has a monthly build-minute allowance on Free | ~60 builds/month; no Functions in v1 | Build only on `main` and PRs touching `apps/web` |
 
 **Upgrade path, if needed:**
 - Supabase Pro ($25/mo) removes pausing, adds backups and 8 GB.
@@ -194,7 +194,7 @@ Neither is needed at ≤ 25 members.
 
 Recorded as ADRs in [`docs/adr`](../adr/):
 - 0001 Own crawler, no third-party job datasets
-- 0002 Supabase + Cloudflare Pages + Resend on free tiers
+- 0002 Supabase + Cloudflare (Workers static assets; originally Pages) + Resend on free tiers
 - 0003 Public repo, GitHub Actions as compute
 - 0004 Invite-only access with Supabase Auth
 - 0005 Static SPA instead of a server-rendered framework

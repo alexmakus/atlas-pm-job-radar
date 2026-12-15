@@ -27,7 +27,7 @@ An invite-only portal for **product-management roles** across the **United State
 | [Contributing](CONTRIBUTING.md) | Workflow, conventions, definition of done |
 
 ## Stack
-TypeScript monorepo (pnpm) · Supabase (Postgres, Auth, RLS) · Cloudflare Pages (static React app) · GitHub Actions (crawler and jobs) · Resend (email). Runs on free tiers.
+TypeScript monorepo (pnpm) · Supabase (Postgres, Auth, RLS) · Cloudflare Workers static assets (static React app) · GitHub Actions (crawler and jobs) · Resend (email). Runs on free tiers.
 
 ## Responsible crawling
 We read only public job endpoints, honour robots.txt and rate limits, identify our crawler, and link to each employer's official posting. Employers can ask to be excluded by opening an issue; requests are honoured within 7 days.
