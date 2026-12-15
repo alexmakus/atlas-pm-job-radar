@@ -18,10 +18,16 @@ Rules:
 - Keep everything within the free-tier budget in `docs/engineering/ARCHITECTURE.md` §6. Flag anything that would add cost.
 
 ## Commands
-Fill in once the M0 scaffold lands (pnpm workspaces):
+Node 22 (`.nvmrc`) and pnpm (version pinned in `package.json`; `corepack enable` installs it).
 - Install: `pnpm install`
-- Lint / typecheck / test: `pnpm lint`, `pnpm typecheck`, `pnpm test`
-- Run one crawler adapter locally: _TBD_
-- Apply migrations to a local Supabase: _TBD_
+- Lint / format / typecheck / test: `pnpm lint`, `pnpm format:check` (`pnpm format` to fix), `pnpm typecheck`, `pnpm test`
+- Build: `pnpm build`
+- Web app locally: `pnpm --filter @radar/web dev`
+- Run one crawler adapter locally: _TBD (M2)_
+- Apply migrations to a local Supabase: _TBD (first migration)_
 
-Run lint, typecheck and tests before opening a PR.
+Workspace layout: `apps/web` (Vite + React SPA), `packages/shared` (types, taxonomy, classifiers), `packages/crawler` (adapters and pipeline), `supabase/` (migrations), `data/` (company registry).
+
+TypeScript stays on 6.0.x until `typescript-eslint` supports 7.
+
+Run lint, typecheck and tests before opening a PR. CI runs the same checks on every PR.
