@@ -25,7 +25,10 @@ Node 22 (`.nvmrc`) and pnpm (version pinned in `package.json`; `corepack enable`
 - Deploy: automatic on merge to `main` (Cloudflare Workers Builds runs `pnpm run build`, then `npx wrangler deploy` using `wrangler.jsonc`). Check config locally with `npx wrangler deploy --dry-run`.
 - Web app locally: `pnpm --filter @radar/web dev`
 - Run one crawler adapter locally: _TBD (M2)_
-- Apply migrations to a local Supabase: _TBD (first migration)_
+- Database: migrations in `supabase/migrations/` (timestamped, forward-only). SQL tests in `supabase/sql-tests/*.test.sql` (plain SQL; a failed assertion raises).
+  - With Docker: `supabase db start`, then `pnpm db:test postgresql://postgres:postgres@127.0.0.1:54322/postgres`.
+  - Without Docker, on a plain local Postgres with an empty database: `pnpm db:test --local <db-url>` (applies a minimal Supabase stub, then the migrations).
+  - Production: migrations apply automatically on merge to `main` (`db-migrate.yml`). Title such PRs `[migration]`.
 
 Workspace layout: `apps/web` (Vite + React SPA), `packages/shared` (types, taxonomy, classifiers), `packages/crawler` (adapters and pipeline), `supabase/` (migrations), `data/` (company registry).
 

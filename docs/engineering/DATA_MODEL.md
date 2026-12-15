@@ -1,6 +1,6 @@
 # Data model
 
-Postgres on Supabase. Migrations live in `supabase/migrations/NNNN_name.sql`. All timestamps are `timestamptz` in UTC. Names are snake_case.
+Postgres on Supabase. Migrations live in `supabase/migrations/<timestamp>_name.sql` (Supabase CLI naming; the first is `20261215000001_initial_schema.sql`) and are applied to production by `db-migrate.yml` on merge to `main`. All timestamps are `timestamptz` in UTC. Names are snake_case.
 
 ```mermaid
 erDiagram
@@ -79,7 +79,8 @@ One company can have several boards (e.g. Fanatics has 3).
 | repost_of_id | FK roles null | earliest linked role |
 | original_first_seen_at | timestamptz | min across repost chain |
 | is_ghost_suspect | boolean | computed nightly |
-| search_tsv | tsvector | generated: title (A), company (A), excerpt (C) |
+| board_inactive | boolean | set when the role's board is disabled or removed (CRAWLER §8) |
+| search_tsv | tsvector | maintained by trigger (a generated column can't read the company name): title (A), company (A), excerpt (C) |
 
 Indexes:
 - `status, first_seen_at desc`
@@ -108,7 +109,7 @@ A role can list several locations.
 Pruned after 30 days. Used for lifecycle and debugging.
 
 ### `crawl_runs`, `board_runs`
-Run metadata: started/finished, board counts, roles opened/closed/updated, per-board HTTP status, error class, duration, items returned, `meta_total` when the ATS reports one.
+Run metadata: started/finished, board counts, per-board `outcome` (`success_complete`, `success_truncated`, `failed`, `skipped`; only `success_complete` may close roles), roles opened/closed/updated, per-board HTTP status, error class, duration, items returned, `meta_total` when the ATS reports one.
 
 ## 2. Member data (private, protected by RLS)
 

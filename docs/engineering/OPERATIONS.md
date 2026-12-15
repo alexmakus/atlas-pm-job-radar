@@ -35,6 +35,11 @@
 ### Revoke a member's API tokens (suspected leak)
 `update api_tokens set revoked_at = now() where user_id = '<id>' and revoked_at is null;` Then ask the member to create a new token.
 
+### Database migrations
+- New files in `supabase/migrations/` apply to production automatically when merged to `main` (`db-migrate.yml`, `supabase db push`). Re-run from Actions → **Apply database migrations** → **Run workflow**.
+- Needs the repository secret `SUPABASE_DB_URL`: Supabase dashboard → **Connect** → **Session pooler** connection string, with the database password filled in.
+- Migrations are forward-only. To undo one, merge a new migration that reverses it.
+
 ### Make someone admin
 `update members set role = 'admin' where user_id = '<id>';`
 
