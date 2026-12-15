@@ -10,6 +10,7 @@ Budget is $0/month for ≤ 25 members. We need Postgres with full-text search, i
 ## Decision
 - **Supabase Free** for Postgres, Auth and RLS (500 MB DB, 50k MAU; pauses after a week of inactivity; no automatic backups).
 - **Cloudflare Pages** for the static web app (unlimited static requests, 500 builds/month).
+  - *Amended 2026-12-15:* hosted on **Cloudflare Workers static assets** instead (assets-only Worker, `wrangler.jsonc`, deployed by Workers Builds). Same cost ($0, unlimited static requests); it's Cloudflare's current path for new projects. ADR-0005's static-SPA decision is unchanged.
 - **Resend Free** for email (100/day, 3,000/month), used as Supabase Auth's SMTP and for digests.
 
 ## Consequences

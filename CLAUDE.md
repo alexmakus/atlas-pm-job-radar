@@ -22,6 +22,7 @@ Node 22 (`.nvmrc`) and pnpm (version pinned in `package.json`; `corepack enable`
 - Install: `pnpm install`
 - Lint / format / typecheck / test: `pnpm lint`, `pnpm format:check` (`pnpm format` to fix), `pnpm typecheck`, `pnpm test`
 - Build: `pnpm build`
+- Deploy: automatic on merge to `main` (Cloudflare Workers Builds runs `pnpm run build`, then `npx wrangler deploy` using `wrangler.jsonc`). Check config locally with `npx wrangler deploy --dry-run`.
 - Web app locally: `pnpm --filter @radar/web dev`
 - Run one crawler adapter locally: _TBD (M2)_
 - Apply migrations to a local Supabase: _TBD (first migration)_

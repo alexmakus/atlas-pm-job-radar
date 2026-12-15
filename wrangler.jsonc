@@ -1,0 +1,12 @@
+// Cloudflare Workers static assets: serves the built SPA from apps/web/dist.
+// Build: `pnpm run build` (Workers Builds); deploy: `npx wrangler deploy`.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "atlas-pm-job-radar",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./apps/web/dist",
+    "not_found_handling": "single-page-application",
+  },
+  "observability": { "enabled": true },
+}
