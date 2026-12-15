@@ -3,6 +3,7 @@ import { validateRegistry } from '../registry.js';
 import { board as _board, fakeCtx } from '../test-utils.js';
 import {
   candidatesFromRows,
+  cleanCompanyName,
   mergeQualified,
   parseCsv,
   prepareCandidates,
@@ -45,7 +46,12 @@ describe('qualifyAll + mergeQualified', () => {
         return {
           body: {
             jobs: [
-              { id: 1, title: 'Senior Product Manager', absolute_url: 'https://x/1' },
+              {
+                id: 1,
+                title: 'Senior Product Manager',
+                absolute_url: 'https://x/1',
+                location: { name: 'New York, NY' },
+              },
               { id: 2, title: 'Software Engineer', absolute_url: 'https://x/2' },
             ],
             meta: { total: 2 },
@@ -61,10 +67,33 @@ describe('qualifyAll + mergeQualified', () => {
         };
       if (u.pathname === '/v1/boards/emptyco/jobs')
         return { body: { jobs: [], meta: { total: 0 } } };
+      const one = (loc: string) => ({
+        body: {
+          jobs: [
+            {
+              id: 9,
+              title: 'Product Manager',
+              absolute_url: 'https://x/9',
+              location: { name: loc },
+            },
+          ],
+          meta: { total: 1 },
+        },
+      });
+      if (u.pathname === '/v1/boards/asiaco/jobs') return one('Kuala Lumpur, Malaysia');
+      if (u.pathname === '/v1/boards/remoteco/jobs') return one('Remote');
     }
     return undefined;
   });
-  const cands: Candidate[] = ['pmco', 'engco', 'emptyco', 'goneco'].map((t) => ({
+  const cands: Candidate[] = [
+    'pmco',
+    'engco',
+    'emptyco',
+    'goneco',
+    'asiaco',
+    'remoteco',
+    'jobgether',
+  ].map((t) => ({
     name: t.toUpperCase(),
     platform: 'greenhouse',
     token: t,
@@ -79,10 +108,14 @@ describe('qualifyAll + mergeQualified', () => {
       'no_pm_roles',
       'dormant',
       'not_found',
+      'pm_roles_outside_us_ca',
+      'pm_roles_location_unclear',
+      'excluded',
       'unsupported',
     ]);
     expect(results[0]).toMatchObject({
       pmRoles: 1,
+      usCaPmRoles: 1,
       totalJobs: 2,
       boardName: 'PM Co',
       completeness: 'complete',
@@ -106,6 +139,19 @@ describe('qualifyAll + mergeQualified', () => {
     expect(second.refreshed).toBe(1);
     expect(second.registry[0]?.boards[0]?.last_qualified_at).toBe('2026-12-22');
   });
+});
+
+describe('cleanCompanyName', () => {
+  it.each([
+    ['Kaseya Careers', 'Kaseya'],
+    ['Sony Music Global Job Board', 'Sony Music'],
+    ['Bjakcareer', 'Bjak'],
+    ['HackerRank Careers', 'HackerRank'],
+    ['Acme - Careers', 'Acme'],
+    ['Careers at Acme', 'Acme'],
+    ['Justworks', 'Justworks'],
+    ['Workstream AI', 'Workstream AI'],
+  ])('%s → %s', (raw, clean) => expect(cleanCompanyName(raw)).toBe(clean));
 });
 
 describe('validateRegistry', () => {

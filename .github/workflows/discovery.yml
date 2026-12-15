@@ -10,6 +10,10 @@ name: Discovery (qualification scan)
 #     commit (no licence: used only as a list of boards to check, see COMPANY_LIST §2)
 
 on:
+  # Pushing a scan/* branch (cut from main) starts a scan with the defaults below,
+  # so a scan can be requested without the Actions UI.
+  push:
+    branches: ['scan/**']
   workflow_dispatch:
     inputs:
       platforms:
@@ -55,9 +59,9 @@ jobs:
       - name: Qualification scan
         env:
           CRAWLER_CONTACT_URL: ${{ secrets.CRAWLER_CONTACT_URL }}
-          PLATFORMS: ${{ inputs.platforms }}
-          OFFSET: ${{ inputs.offset }}
-          LIMIT: ${{ inputs.limit }}
+          PLATFORMS: ${{ inputs.platforms || 'greenhouse,lever,ashby' }}
+          OFFSET: ${{ inputs.offset || '0' }}
+          LIMIT: ${{ inputs.limit || '5000' }}
         run: |
           pnpm discovery:qualify \
             --candidates "data/candidates/tolara-companies.csv=tolara-atlas@${TOLARA_COMMIT:0:7}" \

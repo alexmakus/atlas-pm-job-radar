@@ -1,4 +1,4 @@
-import { classifyTitle } from '@radar/shared';
+import { classifyTitle, rolesRegion } from '@radar/shared';
 import { adapters } from '../adapters/index.js';
 import { HttpError } from '../http.js';
 import { slugify, type RegistryCompany } from '../registry.js';
@@ -14,14 +14,27 @@ export interface Candidate {
 }
 
 export type Outcome =
-  'qualified' | 'no_pm_roles' | 'dormant' | 'not_found' | 'error' | 'unsupported';
+  | 'qualified'
+  | 'pm_roles_location_unclear'
+  | 'pm_roles_outside_us_ca'
+  | 'no_pm_roles'
+  | 'dormant'
+  | 'not_found'
+  | 'error'
+  | 'unsupported'
+  | 'excluded';
 
 export interface QualifyResult {
   candidate: Candidate;
   outcome: Outcome;
   completeness?: Completeness;
   totalJobs?: number;
+  /** In-scope PM roles anywhere. */
   pmRoles?: number;
+  /** In-scope PM roles with at least one US or Canada location. */
+  usCaPmRoles?: number;
+  /** In-scope PM roles whose location names no country (e.g. bare "Remote"). */
+  unclearPmRoles?: number;
   sampleTitles?: string[];
   boardName?: string;
   error?: string;
@@ -29,6 +42,28 @@ export interface QualifyResult {
 
 /** Sources whose terms or robots.txt prohibit automated access (CRAWLER §3). Never scanned. */
 const EXCLUDED_PLATFORMS = new Set(['apple', 'meta', 'linkedin', 'indeed', 'glassdoor']);
+
+/**
+ * Boards that are job aggregators or recruiting agencies rather than employers: they
+ * repost other companies' roles (PRD §5.3, ADR-0001). Key: `platform:token`.
+ */
+export const EXCLUDED_BOARDS = new Set([
+  'ashby:jobgether',
+  'greenhouse:jobgether',
+  'lever:jobgether',
+]);
+
+/** Strip careers-site suffixes that ATSes leak into company names ("Kaseya Careers"). */
+export function cleanCompanyName(raw: string): string {
+  const cleaned = raw
+    .trim()
+    .replace(/\s*[-–|:]\s*(careers?|jobs?)( site| page| board)?$/i, '')
+    .replace(/\s+(global\s+)?(careers?|jobs?)(\s+(site|page|board))?$/i, '')
+    .replace(/^(careers?|jobs?)\s+(at|@)\s+/i, '')
+    .replace(/(?<=[a-z])careers?$/i, '')
+    .trim();
+  return cleaned || raw.trim();
+}
 
 /** Parse a CSV with a header row. Handles quoted fields. */
 export function parseCsv(text: string): Array<Record<string, string>> {
@@ -98,6 +133,9 @@ export function prepareCandidates(all: Candidate[]): Candidate[] {
 export async function qualifyBoard(candidate: Candidate, ctx: FetchCtx): Promise<QualifyResult> {
   const adapter = adapters[candidate.platform];
   if (!adapter) return { candidate, outcome: 'unsupported' };
+  if (EXCLUDED_BOARDS.has(`${candidate.platform}:${candidate.token.toLowerCase()}`)) {
+    return { candidate, outcome: 'excluded', error: 'job aggregator or agency' };
+  }
   const board: Board = {
     id: 0,
     companyId: 0,
@@ -107,15 +145,25 @@ export async function qualifyBoard(candidate: Candidate, ctx: FetchCtx): Promise
   try {
     const result = await adapter.fetchBoard(board, ctx);
     const completeness = adapter.completeness(result);
-    const pmTitles = result.jobs.map((j) => j.title).filter((t) => classifyTitle(t).inScope);
+    const pmJobs = result.jobs.filter((j) => classifyTitle(j.title).inScope);
+    const regions = pmJobs.map((j) => rolesRegion(j.locations));
+    const usCa = pmJobs.filter((_, i) => regions[i] === 'us_ca');
+    const unclear = regions.filter((r) => r === 'unknown').length;
+    // Qualify only on PM roles that are clearly in the US or Canada (PRD §5.2).
+    let outcome: Outcome = 'dormant';
+    if (usCa.length > 0) outcome = 'qualified';
+    else if (unclear > 0) outcome = 'pm_roles_location_unclear';
+    else if (pmJobs.length > 0) outcome = 'pm_roles_outside_us_ca';
+    else if (result.jobs.length > 0) outcome = 'no_pm_roles';
     const base: QualifyResult = {
       candidate,
-      outcome:
-        pmTitles.length > 0 ? 'qualified' : result.jobs.length > 0 ? 'no_pm_roles' : 'dormant',
+      outcome,
       completeness,
       totalJobs: result.jobs.length,
-      pmRoles: pmTitles.length,
-      sampleTitles: pmTitles.slice(0, 3),
+      pmRoles: pmJobs.length,
+      usCaPmRoles: usCa.length,
+      unclearPmRoles: unclear,
+      sampleTitles: usCa.slice(0, 3).map((j) => j.title),
     };
     if (result.boardName) base.boardName = result.boardName;
     return base;
@@ -179,12 +227,12 @@ export function mergeQualified(
       const b = existing.company.boards[existing.index];
       if (b) {
         b.last_qualified_at = scanDate;
-        b.open_pm_roles_at_scan = r.pmRoles ?? 0;
+        b.open_pm_roles_at_scan = r.usCaPmRoles ?? 0;
       }
       refreshed++;
       continue;
     }
-    const name = (r.boardName || r.candidate.name).trim();
+    const name = cleanCompanyName(r.boardName || r.candidate.name);
     let slug = slugify(name) || slugify(r.candidate.token);
     if (slugs.has(slug)) slug = `${slug}-${slugify(r.candidate.platform)}`;
     let n = 2;
@@ -198,14 +246,14 @@ export function mergeQualified(
       is_tech_heavy: null,
       is_philly_curated: false,
       status: 'active',
-      inclusion_reason: `Qualification scan ${scanDate}: ${r.pmRoles} open in-scope PM role(s) on the live board`,
+      inclusion_reason: `Qualification scan ${scanDate}: ${r.usCaPmRoles} open in-scope PM role(s) in the US/Canada on the live board`,
       boards: [
         {
           platform: r.candidate.platform,
           token: r.candidate.token,
           enabled: true,
           last_qualified_at: scanDate,
-          open_pm_roles_at_scan: r.pmRoles ?? 0,
+          open_pm_roles_at_scan: r.usCaPmRoles ?? 0,
         },
       ],
       reviewed_at: null,
