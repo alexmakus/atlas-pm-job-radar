@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/alexmakus/atlas-pm-job-radar/data/schema/companies.schema.json",
+  "title": "Company registry (docs/engineering/COMPANY_LIST.md §5)",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["slug", "name", "status", "boards", "inclusion_reason"],
+    "properties": {
+      "slug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+      "name": { "type": "string", "minLength": 1 },
+      "website": { "type": "string", "format": "uri" },
+      "hq": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "city": { "type": "string" },
+          "region": { "type": "string" },
+          "country": { "enum": ["US", "CA"] },
+          "county_fips": { "type": "string", "pattern": "^[0-9]{5}$" }
+        }
+      },
+      "industry": {
+        "enum": [
+          "Software/SaaS",
+          "Internet/Consumer",
+          "Fintech",
+          "Financial Services",
+          "Insurance",
+          "Health Tech",
+          "Healthcare Provider",
+          "Pharma/Biotech/MedTech",
+          "Retail/E-commerce",
+          "Media/Entertainment",
+          "Telecom",
+          "Logistics/Mobility",
+          "Education",
+          "Government/Civic Tech",
+          "Energy/Climate",
+          "Industrial/IoT",
+          "Real Estate/PropTech",
+          "Gaming",
+          "Cybersecurity",
+          "AI/ML",
+          "Developer Tools",
+          "Hardware/Devices",
+          "Professional Services/IT Services"
+        ]
+      },
+      "size_band": { "enum": ["1-49", "50-199", "200-999", "1k-10k", "10k+", "unknown"] },
+      "funding_stage": { "enum": ["seed", "a", "b+", "public", "private_large", "unknown"] },
+      "is_tech_heavy": { "type": ["boolean", "null"] },
+      "is_philly_curated": { "type": "boolean" },
+      "status": { "enum": ["active", "paused", "excluded"] },
+      "inclusion_reason": { "type": "string", "minLength": 1 },
+      "boards": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["platform", "token", "enabled"],
+          "properties": {
+            "platform": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "greenhouse",
+                    "lever",
+                    "ashby",
+                    "workday",
+                    "oracle",
+                    "smartrecruiters",
+                    "icims",
+                    "successfactors",
+                    "eightfold",
+                    "phenom",
+                    "radancy",
+                    "bamboohr",
+                    "jobvite",
+                    "rippling"
+                  ]
+                },
+                { "type": "string", "pattern": "^custom:[a-z0-9-]+$" }
+              ]
+            },
+            "token": { "type": "string", "minLength": 1 },
+            "enabled": { "type": "boolean" },
+            "last_qualified_at": { "type": "string", "format": "date" },
+            "open_pm_roles_at_scan": { "type": "integer", "minimum": 0 }
+          }
+        }
+      },
+      "notes": { "type": "string" },
+      "reviewed_at": { "type": ["string", "null"], "format": "date" }
+    }
+  }
+}

@@ -55,9 +55,15 @@ export interface FetchCtx {
   log: Logger;
 }
 
+/** A whole-board fetch. Any failed page throws, so a partial list never looks complete. */
+export interface BoardFetchResult extends ListResult {
+  /** Company or board name as the ATS reports it, when it does. */
+  boardName?: string;
+}
+
 export interface Adapter {
   platform: Platform;
-  listJobs(board: Board, ctx: FetchCtx): AsyncIterable<RawJob>;
+  fetchBoard(board: Board, ctx: FetchCtx): Promise<BoardFetchResult>;
   getJob?(board: Board, externalId: string, ctx: FetchCtx): Promise<RawJob | null>;
   completeness(result: ListResult): Completeness;
 }

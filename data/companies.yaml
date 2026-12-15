@@ -1,0 +1,4 @@
+# Company registry: what the crawler reads (docs/engineering/COMPANY_LIST.md).
+# Every board here passed our own qualification scan against the live ATS.
+# Validated in CI against data/schema/companies.schema.json.
+[]

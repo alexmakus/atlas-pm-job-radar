@@ -1,0 +1,166 @@
+import type { FetchCtx, Logger } from './types.js';
+
+export interface FetchCtxOptions {
+  /** Contact URL for the User-Agent (SECURITY_PRIVACY §4). */
+  contactUrl: string;
+  /** Minimum gap between requests to the same host. */
+  perHostIntervalMs?: number;
+  /** Per-host overrides, e.g. Greenhouse 1 req/s. */
+  hostIntervalMs?: Record<string, number>;
+  maxRetries?: number;
+  timeoutMs?: number;
+  log?: Logger;
+  /** Injected for tests. */
+  fetchImpl?: typeof fetch;
+  sleep?: (ms: number) => Promise<void>;
+  now?: () => number;
+}
+
+export const consoleLogger: Logger = {
+  info: (msg, fields) => console.log(JSON.stringify({ level: 'info', msg, ...fields })),
+  warn: (msg, fields) => console.warn(JSON.stringify({ level: 'warn', msg, ...fields })),
+  error: (msg, fields) => console.error(JSON.stringify({ level: 'error', msg, ...fields })),
+};
+
+export class HttpError extends Error {
+  constructor(
+    readonly status: number,
+    readonly url: string,
+  ) {
+    super(`HTTP ${status} for ${url}`);
+  }
+}
+
+const defaultSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/**
+ * A polite fetch: one request at a time per host with a minimum interval, a clear
+ * User-Agent, a timeout, and exponential backoff on 429 / 5xx (honouring Retry-After).
+ */
+export function createFetchCtx(opts: FetchCtxOptions): FetchCtx {
+  const fetchImpl = opts.fetchImpl ?? fetch;
+  const sleep = opts.sleep ?? defaultSleep;
+  const now = opts.now ?? Date.now;
+  const log = opts.log ?? consoleLogger;
+  const defaultInterval = opts.perHostIntervalMs ?? 500;
+  const maxRetries = opts.maxRetries ?? 3;
+  const timeoutMs = opts.timeoutMs ?? 30_000;
+  const userAgent = `AtlasPMJobRadar/1.0 (+${opts.contactUrl})`;
+
+  // Per-host serialization: each host has a promise chain and a next-allowed time.
+  const queues = new Map<string, Promise<unknown>>();
+  const nextAt = new Map<string, number>();
+  const robotsCache = new Map<string, Promise<string[]>>();
+
+  function intervalFor(host: string): number {
+    return opts.hostIntervalMs?.[host] ?? defaultInterval;
+  }
+
+  async function oneRequest(url: string, init: RequestInit | undefined): Promise<Response> {
+    const host = new URL(url).host;
+    const wait = (nextAt.get(host) ?? 0) - now();
+    if (wait > 0) await sleep(wait);
+    nextAt.set(host, now() + intervalFor(host));
+    const headers = new Headers(init?.headers);
+    headers.set('user-agent', userAgent);
+    if (!headers.has('accept')) headers.set('accept', 'application/json, text/html;q=0.8');
+    return fetchImpl(url, { ...init, headers, signal: AbortSignal.timeout(timeoutMs) });
+  }
+
+  async function withRetries(url: string, init: RequestInit | undefined): Promise<Response> {
+    for (let attempt = 0; ; attempt++) {
+      let res: Response | undefined;
+      try {
+        res = await oneRequest(url, init);
+      } catch (err) {
+        if (attempt >= maxRetries) throw err;
+        log.warn('fetch error, retrying', { url, attempt, error: String(err) });
+        await sleep(1000 * 2 ** attempt);
+        continue;
+      }
+      if (res.status !== 429 && res.status < 500) return res;
+      if (attempt >= maxRetries) return res;
+      const retryAfter = Number(res.headers.get('retry-after'));
+      const backoff =
+        Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 1000 * 2 ** attempt;
+      log.warn('throttled or server error, backing off', {
+        url,
+        status: res.status,
+        attempt,
+        backoff,
+      });
+      await sleep(Math.min(backoff, 60_000));
+    }
+  }
+
+  function politeFetch(url: string, init?: RequestInit): Promise<Response> {
+    const host = new URL(url).host;
+    const prev = queues.get(host) ?? Promise.resolve();
+    const next = prev.catch(() => undefined).then(() => withRetries(url, init));
+    queues.set(host, next);
+    return next;
+  }
+
+  async function disallowedPaths(origin: string): Promise<string[]> {
+    let cached = robotsCache.get(origin);
+    if (!cached) {
+      cached = (async () => {
+        try {
+          const res = await politeFetch(`${origin}/robots.txt`);
+          if (!res.ok) return [];
+          return parseRobots(await res.text());
+        } catch {
+          return [];
+        }
+      })();
+      robotsCache.set(origin, cached);
+    }
+    return cached;
+  }
+
+  return {
+    fetch: politeFetch,
+    cacheBust(url: string): string {
+      const u = new URL(url);
+      u.searchParams.set('nc', Math.floor(now() / 60_000).toString(36));
+      return u.toString();
+    },
+    async robotsAllowed(url: string): Promise<boolean> {
+      const u = new URL(url);
+      const rules = await disallowedPaths(u.origin);
+      return !rules.some((p) => p !== '' && u.pathname.startsWith(p));
+    },
+    log,
+  };
+}
+
+/** Disallow rules that apply to `User-agent: *` (simple prefix semantics). */
+export function parseRobots(text: string): string[] {
+  const rules: string[] = [];
+  let applies = false;
+  let lastWasAgent = false;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/#.*/, '').trim();
+    if (!line) continue;
+    const idx = line.indexOf(':');
+    if (idx < 0) continue;
+    const key = line.slice(0, idx).trim().toLowerCase();
+    const value = line.slice(idx + 1).trim();
+    if (key === 'user-agent') {
+      const matches = value === '*' || value.toLowerCase().startsWith('atlaspmjobradar');
+      applies = lastWasAgent ? applies || matches : matches;
+      lastWasAgent = true;
+      continue;
+    }
+    lastWasAgent = false;
+    if (applies && key === 'disallow') rules.push(value);
+  }
+  return rules;
+}
+
+/** GET JSON, throwing HttpError on a non-2xx status. */
+export async function getJson<T>(ctx: FetchCtx, url: string): Promise<T> {
+  const res = await ctx.fetch(url);
+  if (!res.ok) throw new HttpError(res.status, url);
+  return (await res.json()) as T;
+}
