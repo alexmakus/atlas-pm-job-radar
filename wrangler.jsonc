@@ -10,5 +10,5 @@
   },
   "observability": { "enabled": true },
   // Per-branch previews from Workers Builds (`npx wrangler preview`).
-  "previews": {}
+  "previews": {},
 }
