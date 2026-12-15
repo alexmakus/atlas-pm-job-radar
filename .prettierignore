@@ -3,3 +3,4 @@ dist
 docs
 *.md
 .github/ISSUE_TEMPLATE
+data/companies.yaml
