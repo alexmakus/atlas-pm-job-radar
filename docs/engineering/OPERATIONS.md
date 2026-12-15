@@ -1,0 +1,65 @@
+# Operations runbook
+
+## 1. Scheduled workflows
+
+| Workflow | Schedule (UTC) | Purpose |
+|---|---|---|
+| `crawl.yml` | 05:00 daily | nightly crawl (planner → shards → finalizer) |
+| `digest.yml` | 12:00 daily (≈ 07:00 ET, 08:00 during EDT; adjust at DST) | send daily/weekly digests |
+| `smoke.yml` | 04:30 daily | one known board per platform; fails fast if an adapter broke |
+| `keepalive.yml` | Mondays 06:00 | commit a small metrics snapshot (`data/stats/weekly.json`) so scheduled workflows stay enabled; light DB query |
+| `discovery.yml` | Sundays 07:00 | rotating qualification scan → opens a PR with proposed additions and removals |
+| `backup.yml` | Sundays 08:00 | `pg_dump` of catalog tables + member tables → encrypted artifact (90-day retention) |
+
+## 2. Free-tier hazards and countermeasures
+
+| Hazard | Countermeasure | How you'd notice |
+|---|---|---|
+| Supabase pauses a project after a week of low activity | the nightly crawl writes every day; the keepalive also queries | crawl fails with a connection error → health issue |
+| GitHub disables scheduled workflows after 60 days without repo activity | weekly keepalive commit by the bot | `smoke.yml` missing for > 36 h → owner email from the GitHub notification on the keepalive failure; check the Actions tab monthly |
+| Resend daily cap (100/day) | digest budget guard at 70/day | `digest_sends` shortfall in the job summary |
+| No automatic backups on Supabase Free | weekly `backup.yml` | backup job failure issue |
+
+## 3. Common procedures
+
+### Invite a member (v1)
+1. Supabase dashboard → Authentication → Users → **Invite user** → email.
+2. The member receives an email (sent via Resend SMTP) and clicks the link.
+3. A `members` row is created automatically.
+
+### Remove a member
+1. Supabase dashboard → delete the user.
+2. Cascading deletes remove `members`, tracker, saved searches and hidden items.
+3. Confirm with `select count(*) from members where user_id = '<id>'` returning 0.
+
+### Make someone admin
+`update members set role = 'admin' where user_id = '<id>';`
+
+### Disable a company or board
+Set `enabled: false` (board) or `status: paused` (company) in `data/companies.yaml` and merge. Takes effect on the next crawl.
+
+### Handle a takedown or "please stop" request
+1. Set the company to `status: excluded` with a reason.
+2. Merge within 7 days.
+3. Reply to the requester.
+
+### Re-run a failed crawl
+Actions → `crawl.yml` → **Run workflow** (optionally `platform=` or `board=` inputs). The run is idempotent.
+
+### Rotate secrets
+- Supabase service key: regenerate in the dashboard → update the GitHub secret → re-run smoke.
+- Resend key: same pattern.
+
+## 4. Monitoring
+
+- **Crawl health issue** (label `crawl-health`): the finalizer opens or updates it per [CRAWLER §9](CRAWLER.md#9-health-checks-finalizer).
+- **Admin status page:** last run, board success by platform, roles opened/closed, failing boards.
+- **Weekly metrics snapshot:** `data/stats/weekly.json` (counts only) feeds the PRD success metrics.
+
+## 5. Incident checklist
+
+1. Is the database reachable (not paused)? Restore it from the Supabase dashboard if paused.
+2. Did the scheduled workflow run? Check the Actions tab. Re-enable workflows if GitHub disabled them.
+3. Is one platform failing? Look at the platform success rate in the health issue, then disable or fix that adapter.
+4. Is there a data-integrity problem (mass closures)? Lifecycle closure requires `success_complete`, so mass closure means a bug. Reopen roles closed in the last run with `scripts/reopen-run.ts <run_id>`.
+5. Write a short note in the health issue: cause, fix, follow-up.

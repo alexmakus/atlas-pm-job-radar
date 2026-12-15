@@ -1,0 +1,14 @@
+name: Bug
+description: Something is broken or wrong
+labels: ["type:bug"]
+body:
+  - type: dropdown
+    id: severity
+    attributes: { label: Severity, options: ["P0 - data leak / outage / wrong closures", "P1 - wrong results or broken feature", "P2 - cosmetic"] }
+  - type: textarea
+    id: steps
+    attributes: { label: What happened and how to reproduce, description: "Do not paste member emails or personal data." }
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes: { label: Expected behaviour }

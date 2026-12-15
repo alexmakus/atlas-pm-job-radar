@@ -1,0 +1,49 @@
+# Test plan and quality strategy
+
+## 1. Test pyramid
+
+| Layer | Tooling | Scope | Runs |
+|---|---|---|---|
+| Unit | Vitest | classifier, level mapper, location parser, pay parser, lifecycle rules, digest selection | every PR |
+| Adapter contract | Vitest + recorded HTTP fixtures (`fixtures/<platform>/*.json|html`) | each ATS adapter: normal, empty, truncated, 404, 429, malformed | every PR |
+| Database | Supabase CLI local + SQL tests (pgTAP) | migrations apply cleanly; RLS policies; `search_roles` filters and pagination | every PR touching `supabase/` |
+| End-to-end | Playwright against local stack with seed data | sign-in (magic link via local inbucket), search/filter, detail, tracker, saved search | every PR touching `apps/web`; nightly |
+| Live smoke | scheduled workflow | one known board per platform fetched and parsed | nightly, before the crawl |
+| Accessibility | axe-core in Playwright | core flows | every web PR |
+| Performance | Lighthouse CI (mobile), `EXPLAIN ANALYZE` checks on `search_roles` | list page, search | weekly + before beta |
+
+## 2. Critical invariants (must have tests)
+
+1. A board fetch that is `failed`, `skipped` or `success_truncated` **never** closes a role.
+2. A role closes only after 2 consecutive `success_complete` runs that don't contain it.
+3. A member can never read or write another member's `tracked_roles`, `saved_searches`, `hidden_items` or `digest_*` rows. Anonymous users can read nothing.
+4. The digest never includes the same role twice for a member, and never exceeds the daily email budget.
+5. `employer_posted_at` is only ever set from a structured ATS field.
+6. No CI log line contains an email address (a grep check on the job summary and logs during tests).
+
+## 3. Classifier evaluation
+
+- **Labelled set:** `packages/shared/classify/__fixtures__/titles.csv` holds ≥ 500 real titles, with `in_scope`, `family` and `level` labels. It is stratified across platforms, industries (deliberately including banks, insurers and pharma), and levels.
+- **Gate:** CI fails if precision < 95% or recall < 90% on in-scope detection, or if level accuracy < 90%.
+- **Production sampling:** weekly, draw 100 random newly classified titles into a review checklist. Errors become new labelled rows.
+
+## 4. Acceptance testing per milestone
+
+Each milestone's exit criteria ([ROADMAP](../product/ROADMAP.md)) are checked in a demo:
+- The PR description links to the PRD story IDs covered.
+- Screenshots or recordings for UI.
+- The owner signs off by approving the milestone tracking issue.
+
+## 5. Beta quality bar
+
+- Zero P0 bugs open for 5 days.
+- Classifier precision ≥ 95% on a fresh 200-title production sample.
+- Crawl success ≥ 97% on 5 consecutive nights.
+
+## 6. Bug triage
+
+| Severity | Definition | Response |
+|---|---|---|
+| P0 | Data leak, member can't sign in, crawl not running, wrong roles closed | fix same day |
+| P1 | Wrong classification pattern, broken filter, digest issue | fix within 3 days |
+| P2 | Cosmetic, minor UX | backlog |

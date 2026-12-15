@@ -1,0 +1,178 @@
+# Architecture / Technical Design — Atlas PM Job Radar v1
+
+| | |
+|---|---|
+| Status | Draft for review |
+| Last updated | 2026-12-15 |
+| Related | [PRD](../product/PRD.md) · [Data model](DATA_MODEL.md) · [Crawler](CRAWLER.md) · [ADRs](../adr/) |
+
+## 1. Overview
+
+The system has three moving parts and no always-on server:
+
+1. **Crawler and jobs (GitHub Actions):** scheduled TypeScript programs. They read employers' ATS endpoints, normalize the roles, and write them to Postgres. The same runner sends digest emails.
+2. **Database, auth and API (Supabase):** Postgres holds roles, companies and member data. Supabase Auth handles invite-only sign-in. Row-level security (RLS) protects member data. The web app talks to the database through Supabase's auto-generated API and a few SQL functions (RPC).
+3. **Web app (Cloudflare Pages):** a static single-page app (Vite + React + TypeScript) served from the CDN. It calls Supabase directly with the member's session token.
+
+```mermaid
+flowchart LR
+  subgraph GH[GitHub · public repo]
+    REG[(data/companies.yaml\ncompany registry)]
+    subgraph ACT[GitHub Actions · scheduled]
+      CR[crawl workflow\nsharded matrix]
+      DG[digest workflow\n07:00 ET]
+      KA[keepalive + health]
+    end
+  end
+  ATS[(Employer ATS endpoints\nGreenhouse · Lever · Ashby · Workday · Oracle · iCIMS · ...)]
+  subgraph SB[Supabase · free]
+    PG[(Postgres\nroles · companies · members)]
+    AUTH[Auth\ninvite-only]
+    EF[Edge Function\nadmin-invite · P1]
+  end
+  CF[Cloudflare Pages\nstatic SPA]
+  RS[Resend\nemail]
+  U((Member browser))
+
+  REG --> CR
+  CR -- HTTPS GET/POST --> ATS
+  CR -- service key --> PG
+  DG -- service key --> PG
+  DG --> RS --> U
+  AUTH -- magic link via Resend SMTP --> U
+  U --> CF
+  U -- anon key + session JWT --> PG
+  U --> AUTH
+  KA --> PG
+```
+
+## 2. Stack choices
+
+| Concern | Choice | Why | Alternatives considered |
+|---|---|---|---|
+| Language | TypeScript everywhere (Node 22 LTS) | One language for crawler, shared types and UI; good HTML/JSON tooling | Python crawler + TS web (two toolchains) |
+| Repo layout | pnpm workspaces monorepo | Shared `packages/shared` types and classifiers used by crawler and web | Separate repos |
+| Scheduler/compute | GitHub Actions on a public repo | Free for standard runners on public repos; 6 h per job, 20 concurrent jobs on Free ([ADR-0003](../adr/0003-public-repo-and-github-actions.md)) | Cloudflare Cron Workers (CPU limits), a VPS (not $0) |
+| Database + auth | Supabase Free (Postgres + Auth + RLS) | Real Postgres with full-text search; built-in invite flow; RLS for member privacy | Neon + separate auth; Firebase (no SQL) |
+| Web hosting | Cloudflare Pages (static) | Static requests are free and unlimited; 500 builds/month | Vercel Hobby, GitHub Pages |
+| Web framework | Vite + React + TanStack Router/Query; Tailwind | Static output, no server runtime needed; fast to build | Next.js (needs server runtime for most features), SvelteKit |
+| Email | Resend Free, used both as the Supabase Auth SMTP and for digests | 3,000/month, 100/day; simple API | Brevo, Postmark (no free tier) |
+| HTML parsing | `undici` fetch + `cheerio` | Light, no headless browser | Playwright (heavy; only if ever needed) |
+| Testing | Vitest, Playwright (web e2e), pgTAP or SQL tests for RLS | | |
+
+## 3. Components
+
+### 3.1 Company registry (`data/companies.yaml`)
+The source of truth for *what* we crawl: one entry per board (`platform`, `token`), plus company metadata and inclusion evidence. It is changed by pull request and validated in CI against a JSON Schema. A sync step upserts it into the `companies` / `boards` tables at the start of each crawl. See [COMPANY_LIST.md](COMPANY_LIST.md).
+
+### 3.2 Crawler (`packages/crawler`)
+- **Adapters**, one per ATS, implementing `listJobs(board): AsyncIterable<RawJob>` and optional `getJob(board, id)`.
+- **Pipeline:** fetch → parse → normalize (title, level, family, location, workplace type, pay) → classify in/out of scope → dedupe and link reposts → upsert → lifecycle (close or reopen) → metrics.
+- **Scheduling:** a nightly workflow. A planner job splits boards into shards by platform and size; a matrix runs the shards in parallel with per-host concurrency and pacing; a finalizer job runs lifecycle updates and the health check.
+- Full spec: [CRAWLER.md](CRAWLER.md).
+
+### 3.3 Database (`supabase/migrations`)
+Schema, indexes, RLS policies and RPC functions are managed as SQL migrations and applied by CI on merge to `main`. See [DATA_MODEL.md](DATA_MODEL.md).
+
+### 3.4 Web app (`apps/web`)
+Routes:
+- `/login` (magic link)
+- `/` (role list + filters)
+- `/roles/:id`
+- `/companies/:slug` (P1)
+- `/tracker`
+- `/searches`
+- `/settings`
+- `/admin` (admin role only: crawl status; invites are P1)
+
+Reads go through `search_roles(filters jsonb, cursor)`. It is a SQL function that applies filters, full-text search and keyset pagination, and enforces that the caller is a signed-in member. Writes (tracker, saved searches, preferences) go to tables protected by RLS.
+
+### 3.5 Digest job (`packages/jobs/digest`)
+Runs daily at 07:00 ET. For each member due a digest, it evaluates their saved searches against roles first seen since their last digest, renders one email (React Email or MJML template), and sends it via Resend. It then records `digest_sends`. A **budget guard** caps sends per day (§6). Members over budget roll to the next day with a combined digest.
+
+### 3.6 Admin
+- **v1:** invites are made in the Supabase dashboard ("Invite user"), with self sign-up disabled. Admins are marked in `members.role = 'admin'`.
+- **P1:** an `admin-invite` Supabase Edge Function checks that the caller is an admin, then calls the Auth admin API with the service key. The service key never reaches the browser.
+
+## 4. Key flows
+
+### 4.1 Nightly crawl
+```mermaid
+sequenceDiagram
+  participant S as Scheduler (cron 05:00 UTC)
+  participant P as Planner job
+  participant W as Worker jobs (matrix)
+  participant A as ATS endpoints
+  participant D as Postgres
+  S->>P: start
+  P->>D: sync registry → boards
+  P->>P: build shards (by platform/host, size)
+  P-->>W: shard list
+  loop each board in shard (paced per host)
+    W->>A: list jobs (cache-busted)
+    A-->>W: jobs | error
+    W->>D: upsert role_observations + roles (success) / board_run error (failure)
+  end
+  W-->>P: done
+  P->>D: lifecycle: close roles missing 2 successful runs; repost links; ghost flags
+  P->>D: crawl_runs summary
+  P->>P: health check → open GitHub issue on failure/drop
+```
+
+### 4.2 Sign-in (invite-only)
+1. The admin invites an email in the Supabase dashboard.
+2. Supabase Auth sends the invite through Resend SMTP.
+3. The member clicks the link, a session is created, and a trigger creates the `members` row.
+4. Later sign-ins use a magic link. With sign-ups disabled, unknown emails are rejected.
+
+### 4.3 Digest
+At 07:00 ET, the job selects members who are due. For each member, it gathers new matching roles (union of their saved searches, minus hidden items and roles already sent). If there are any, it sends one email and logs `digest_sends` and `digest_items`.
+
+## 5. Environments and configuration
+
+| Env | Web | DB | Crawler |
+|---|---|---|---|
+| Local | `vite dev` | Supabase CLI (local Docker) | runs against local DB with fixture HTTP responses |
+| Production | Cloudflare Pages (`main`) | Supabase free project | GitHub Actions on `main` |
+| Preview | Cloudflare Pages preview per PR | production DB **read-only** anon key (no writes from previews) | — |
+
+Only one hosted Supabase project is used, because the free plan allows two active projects. A second can be added for staging if needed.
+
+Secrets (never committed):
+- GitHub Actions: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `CRAWLER_CONTACT_URL`.
+- Cloudflare Pages: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (the anon key is public by design; RLS protects data).
+
+## 6. Free-tier budget
+
+Limits as published on 2026-12-15. Re-check quarterly.
+
+| Service | Free-tier limit | Our expected usage (25 members) | Headroom / guard |
+|---|---|---|---|
+| Supabase DB | 500 MB per project; 50,000 MAU; 5 GB egress; no automatic backups; **project pauses after 1 week of inactivity**; 2 active projects | ~150 MB (≈ 30k roles with trimmed descriptions, observations pruned) | Store description excerpts (≤ 4 KB) not full HTML; prune observations > 30 days; weekly export to repo artifacts; nightly crawl writes keep it active |
+| Resend | 100 emails/day, 3,000/month | ≤ 25 digests/day + sign-in links | Digest budget guard: 70/day; the rest reserved for auth emails |
+| GitHub Actions | Free on public repos; 6 h per job; 20 concurrent jobs; **scheduled workflows auto-disable after 60 days without repo activity** | ~8 shard jobs × ≤ 45 min nightly | Weekly bot commit (registry/metrics snapshot) keeps the repo active; alert if a scheduled run is missed |
+| Cloudflare Pages | 500 builds/month; static requests free and unlimited; Functions count against the Workers free daily quota | ~60 builds/month; no Functions in v1 | Build only on `main` and PRs touching `apps/web` |
+
+**Upgrade path, if needed:**
+- Supabase Pro ($25/mo) removes pausing, adds backups and 8 GB.
+- Resend Pro ($20/mo) removes the daily cap.
+
+Neither is needed at ≤ 25 members.
+
+## 7. Cross-cutting concerns
+
+- **Observability:** each crawl writes `crawl_runs` and `board_runs` rows (status, HTTP code, duration, counts). The admin page and a markdown run summary in the Actions log read from them. Logs never include member data.
+- **Idempotency:** upserts keyed by `(board_id, external_id)`. Re-running a shard is safe.
+- **Failure isolation:** one board's failure never fails its shard. A shard's failure never fails the run. Lifecycle closes roles only for boards with a successful fetch.
+- **Responsible crawling:** a clear User-Agent with a contact URL, robots.txt checks for HTML sources, per-host pacing, exponential backoff on 429/5xx, and a kill switch per company or platform in the registry.
+- **Time:** all timestamps are UTC `timestamptz`. The UI renders them in the member's local zone.
+
+## 8. Decisions and trade-offs
+
+Recorded as ADRs in [`docs/adr`](../adr/):
+- 0001 Own crawler, no third-party job datasets
+- 0002 Supabase + Cloudflare Pages + Resend on free tiers
+- 0003 Public repo, GitHub Actions as compute
+- 0004 Invite-only access with Supabase Auth
+- 0005 Static SPA instead of a server-rendered framework
+- 0006 Role lifecycle and freshness semantics

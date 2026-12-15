@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Employer removal request
+    url: https://github.com/alexmakus/atlas-pm-job-radar/issues/new?labels=removal-request&title=Removal%20request:%20
+    about: Ask us to stop listing your company's roles (honoured within 7 days)
