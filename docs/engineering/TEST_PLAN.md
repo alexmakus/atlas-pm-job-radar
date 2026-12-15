@@ -34,7 +34,7 @@
 Each milestone's exit criteria ([ROADMAP](../product/ROADMAP.md)) are checked in a demo:
 - The PR description links to the PRD story IDs covered.
 - Screenshots or recordings for UI.
-- The owner signs off by approving the milestone tracking issue.
+- The owner signs off by closing the milestone tracking issue. Individual PRs auto-merge when CI is green.
 
 ## 5. Beta quality bar
 
