@@ -7,7 +7,7 @@ An invite-only portal for **product-management roles** across the **United State
 ## What it does (v1)
 - Search and filter PM, Product Owner, Technical PM and product leadership roles, by level, location, workplace type, company, industry and pay.
 - Get daily or weekly email digests for saved searches.
-- Track your own applications privately.
+- Query the same data from your own tools through a read-only MCP server, with a personal API token.
 - See true first-seen and employer-posted dates, days open, repost flags and possible ghost jobs.
 
 ## Documentation
@@ -33,7 +33,7 @@ TypeScript monorepo (pnpm) · Supabase (Postgres, Auth, RLS) · Cloudflare Pages
 We read only public job endpoints, honour robots.txt and rate limits, identify our crawler, and link to each employer's official posting. Employers can ask to be excluded by opening an issue; requests are honoured within 7 days.
 
 ## Access
-The portal is invite-only. This repository is public; member data never lives here.
+The portal is invite-only and search only: it doesn't track applications. This repository is public; member data never lives here.
 
 ## Licence
 [MIT](LICENSE)

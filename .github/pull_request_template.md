@@ -2,7 +2,7 @@
 
 ## Linked issue / PRD stories
 Closes #
-Stories: <!-- e.g. SRCH-2, TRK-1 -->
+Stories: <!-- e.g. SRCH-2, MCP-1 -->
 
 ## How it was tested
 - [ ] Unit / contract tests
