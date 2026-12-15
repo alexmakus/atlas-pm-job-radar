@@ -6,10 +6,11 @@
 |---|---|---|
 | Job postings, companies | Public (republished facts from employers' own career sites) | Postgres catalog tables |
 | Member email | Personal | Supabase `auth.users` only |
-| Tracker notes, statuses, saved searches, hidden items | Personal; can reveal a member's job search | Postgres member tables (RLS) |
+| Saved searches | Personal; can hint at a member's job search | Postgres member tables (RLS) |
+| API tokens | Secret | Postgres, SHA-256 hash only; plaintext shown once |
 | Digest history | Personal | Postgres (RLS), 90-day retention |
 
-We don't collect resumes, phone numbers, salaries, or analytics that identify people. If web analytics are added later, they'll be cookieless and aggregate only (e.g. Cloudflare Web Analytics).
+We don't collect resumes, applications, application statuses or notes, phone numbers, salaries, or analytics that identify people. The portal is search only ([ADR-0007](../adr/0007-search-only-scope-and-mcp.md)). If web analytics are added later, they'll be cookieless and aggregate only (e.g. Cloudflare Web Analytics).
 
 ## 2. Controls
 
@@ -18,6 +19,8 @@ We don't collect resumes, phone numbers, salaries, or analytics that identify pe
 - **Keys:**
   - The service-role key lives only in GitHub Actions secrets (and the Supabase Edge Function environment).
   - The browser holds only the anon key and the member's session.
+  - The MCP Edge Function uses the service key server-side only, and only through the `mcp_*` RPCs scoped to the verified token owner.
+  - Member API tokens: high-entropy, prefixed (`apr_`) so secret scanners can spot leaks, hashed at rest, expiring, revocable, rate-limited, read-only. Never logged.
   - Secret scanning and push protection are on for the repo.
 - **Public repo hygiene:**
   - No member data, emails or secrets in code, fixtures or logs.
@@ -39,7 +42,7 @@ We don't collect resumes, phone numbers, salaries, or analytics that identify pe
 
 ## 3. Member rights
 
-- Members can see and export their tracker (CSV, P1).
+- Members can see and revoke their API tokens at any time.
 - Removal on request: the account and all member data are deleted within 7 days.
 - A short privacy note on the sign-in page explains the above in plain words.
 
@@ -58,7 +61,9 @@ We don't collect resumes, phone numbers, salaries, or analytics that identify pe
 | Threat | Mitigation |
 |---|---|
 | Uninvited user signs up | Sign-ups disabled; RLS denies anonymous access |
-| Member reads others' tracker | RLS + tests |
+| Member reads others' saved searches | RLS + tests; MCP RPCs check ownership |
+| Leaked member API token | Read-only access to the catalog and that member's saved searches; revocable; expires; rate-limited; prefix detectable by secret scanning |
+| Prompt injection via posting text reaching an MCP client | Excerpts returned in a clearly marked employer-text field; crawler logs agent-addressed text; no write tools exist to abuse |
 | Leaked service key | Only in CI secrets; rotation procedure; GitHub push protection |
 | XSS via job description | Sanitized plain text; CSP |
 | Malicious PR from a fork changes workflows to exfiltrate secrets | Secrets aren't exposed to fork PR workflows; `pull_request_target` isn't used; branch protection requires owner review |

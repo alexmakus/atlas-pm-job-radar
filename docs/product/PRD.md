@@ -4,12 +4,12 @@
 |---|---|
 | Status | Draft for review |
 | Owner | Product: repo owner · Build: Claude (AI pair) |
-| Last updated | 2026-12-15 |
+| Last updated | 2026-12-15 (scope narrowed to search only; MCP access added, see [ADR-0007](../adr/0007-search-only-scope-and-mcp.md)) |
 | Related | [Roadmap](ROADMAP.md) · [Architecture](../engineering/ARCHITECTURE.md) · [Crawler spec](../engineering/CRAWLER.md) · [Company list](../engineering/COMPANY_LIST.md) · [ADRs](../adr/) |
 
 ## 1. Summary
 
-Atlas PM Job Radar is an **invite-only web app**. It shows open product-management roles across the **United States and Canada's main tech hubs**, with a dedicated **Greater Philadelphia** view. Data comes from our own crawler, which reads employers' applicant tracking systems (ATS) directly. Members can search and filter roles, save searches that trigger email digests, and track their own applications privately. Each role carries quality signals: a true first-posted date, days open, and repost and ghost-job flags.
+Atlas PM Job Radar is an **invite-only web app**. It shows open product-management roles across the **United States and Canada's main tech hubs**, with a dedicated **Greater Philadelphia** view. Data comes from our own crawler, which reads employers' applicant tracking systems (ATS) directly. Members can search and filter roles, save searches that trigger email digests, and query the same data from their own tools through a read-only **MCP server**. The portal is a search product only: it holds no record of anyone's applications. Each role carries quality signals: a true first-posted date, days open, and repost and ghost-job flags.
 
 ## 2. Problem
 
@@ -18,7 +18,7 @@ Senior and mid-level PMs looking for work hit the same problems:
 1. **Coverage is skewed.** Aggregators and indie boards cover startups well, because Greenhouse, Lever and Ashby are easy to read. They poorly cover enterprise employers on Workday, Oracle, iCIMS, SuccessFactors or Radancy: banks, insurers, pharma, health systems, large software companies. Those employers make up most PM hiring in regional markets like Philadelphia/Wilmington.
 2. **Freshness is unreliable.** "Posted 2 days ago" on aggregators is often wrong. Reposts reset the clock, and ghost jobs stay up for months.
 3. **No regional lens.** Location filters are usually a city name or a radius. A commuter-belt view for a metro area doesn't exist.
-4. **Tracking happens somewhere else.** Candidates keep spreadsheets, so they re-discover roles they've already seen or applied to.
+4. **Search results are stuck in a browser tab.** Candidates increasingly run their search through their own tools (spreadsheets, scripts, AI assistants), and job boards don't offer a clean, trustworthy way to query them programmatically.
 
 ## 3. Goals and non-goals
 
@@ -27,12 +27,13 @@ Senior and mid-level PMs looking for work hit the same problems:
 - G2. Trustworthy freshness: every role shows a first-seen date. Where the ATS exposes it, it also shows the employer's own publish date.
 - G3. A Greater Philadelphia view that is accurate by county.
 - G4. A daily or weekly email digest of new roles matching each member's saved searches.
-- G5. A private tracker for each member.
+- G5. Read-only programmatic access over MCP, so members can pull search results into their own tools.
 - G6. Runs at **$0/month** on free tiers for up to 25 members.
 
 ### Non-goals (v1)
 - Public sign-up, SEO pages, or anonymous browsing.
 - Applying to jobs from within the app, resume parsing, or match scores.
+- **Application tracking of any kind:** saved-role lists, statuses, notes, applied dates, or hiding roles. Members keep that in their own tools; the MCP server is how they connect those tools to the portal.
 - Non-PM job families (product marketing, program management, design, engineering).
 - Countries beyond the US and Canada, and Canadian cities outside the listed hubs (except remote-Canada roles).
 - Native mobile apps (the web app must work well on phones).
@@ -43,10 +44,11 @@ Senior and mid-level PMs looking for work hit the same problems:
 
 | Persona | Description | Primary needs |
 |---|---|---|
-| **Owner / admin** | Runs the portal; invites members; is also a member and job seeker. | Invite and remove members, watch crawl health, curate the company list. |
+| **Owner / admin** | Runs the portal; invites members; is also a member. | Invite and remove members, watch crawl health, curate the company list. |
 | **Senior PM seeker** | Director / Principal / VP-level PM; remote or a specific metro. | Filter by level and location, see fresh roles daily, avoid ghost jobs. |
 | **Mid-level PM seeker** | PM / Senior PM; often open to hybrid. | Breadth, pay bands, company context. |
 | **Philly-area seeker** | Any level; wants roles commutable within Greater Philadelphia. | Regional view across PA, NJ and DE suburbs, including enterprise employers. |
+| **Tool-driven seeker** | Runs their search from their own pipeline or AI assistant. | Query roles and saved searches over MCP; get only what's new since the last check. |
 
 Expected membership: **under 25** in the first six months, all personally invited.
 
@@ -91,7 +93,7 @@ Priority: **P0** = required for v1 launch · **P1** = v1 if time allows · **P2*
 | AUTH-1 | As the admin, I invite a person by email so only people I choose can sign in. | P0 | Self sign-up is disabled. An invited email receives an invitation. Uninvited emails cannot create an account. |
 | AUTH-2 | As a member, I sign in with a one-time email link. | P0 | Link expires within 1 hour. A session persists for 30 days on the device. |
 | AUTH-3 | As a member, I can sign in with Google if my Google email was invited. | P1 | The Google email must match an invited address, or sign-in is refused. |
-| AUTH-4 | As the admin, I remove a member and their access ends. | P0 | Removed users can't sign in. Their tracker data is deleted within 7 days. |
+| AUTH-4 | As the admin, I remove a member and their access ends. | P0 | Removed users can't sign in. Their API tokens stop working immediately; their saved searches and digest history are deleted within 7 days. |
 | AUTH-5 | As the admin, I invite and remove members from an admin page instead of the database console. | P1 | Admin-only route; every action is logged. |
 
 ### 6.2 Search and browse
@@ -102,7 +104,6 @@ Priority: **P0** = required for v1 launch · **P1** = v1 if time allows · **P2*
 | SRCH-3 | I search by keyword across title, company, and description. | P0 | Postgres full-text search with prefix matching; ranks title matches above description matches. |
 | SRCH-4 | I open a role to see details and go to the official posting. | P0 | Detail view shows the normalized fields, a description excerpt, and quality signals. "Apply" links to the employer's ATS URL, never to an aggregator. |
 | SRCH-5 | I see a company page with its open roles and hiring trend. | P1 | Open-role count by week for the last 12 weeks; median days-to-close. |
-| SRCH-6 | I hide a company or role so it stops appearing for me. | P1 | Hidden items are excluded from list and digests for that member only. |
 
 ### 6.3 Saved searches and alerts
 | ID | Story | Priority | Acceptance criteria |
@@ -112,14 +113,15 @@ Priority: **P0** = required for v1 launch · **P1** = v1 if time allows · **P2*
 | ALRT-3 | I pause or unsubscribe from digests in one click. | P0 | One-click unsubscribe link in every email; also a settings toggle. |
 | ALRT-4 | Total email volume stays within the provider's free daily cap. | P0 | Digest sender enforces a daily budget that leaves headroom for sign-in emails ([ARCHITECTURE §6](../engineering/ARCHITECTURE.md#6-free-tier-budget)). |
 
-### 6.4 Personal tracker
+### 6.4 Programmatic access (MCP)
 | ID | Story | Priority | Acceptance criteria |
 |---|---|---|---|
-| TRK-1 | I save a role to my tracker. | P0 | One click from list or detail. |
-| TRK-2 | I set a status: Saved, Applied, Interviewing, Offer, Rejected, Withdrawn. | P0 | Status change records a timestamp. |
-| TRK-3 | I add private notes and an applied date. | P0 | Only I can read or write my tracker. Enforced by database row-level security, not just the UI. |
-| TRK-4 | I'm told when a role I track closes. | P1 | Tracker shows "Closed on <date>". Optionally mentioned in the digest. |
-| TRK-5 | I export my tracker to CSV. | P1 | |
+| MCP-1 | As a member, I create, name and revoke personal API tokens in settings. | P0 | Token shown once at creation; stored only as a hash. Up to 5 active tokens per member. Default expiry 90 days, maximum 365. Revocation takes effect on the next request. |
+| MCP-2 | My MCP client searches roles with the same filters and keyword search as the web app. | P0 | Tool `search_roles` accepts the PRD §6.2 filters plus `first_seen_since`; returns the SRCH-1 fields, quality signals and the official URL, paginated. |
+| MCP-3 | My MCP client fetches a role's or a company's details. | P0 | Tools `get_role` and `get_company` (open roles; trend when SRCH-5 ships). |
+| MCP-4 | My MCP client lists my saved searches and pulls roles first seen since a given time for one of them. | P0 | Tools `list_saved_searches` and `new_roles_for_saved_search(id, since)`. Only the token owner's saved searches are visible. |
+| MCP-5 | The MCP server is read-only and can't be used to change anything. | P0 | No write tools. Requests without a valid, unrevoked, unexpired token are refused. Per-token rate limit (60 requests/minute, 2,000/day). |
+| MCP-6 | I can add the server as a custom connector in Claude (web/desktop) without pasting a token. | P1 | OAuth sign-in that maps to the member's account; token flow stays available for other clients. |
 
 ### 6.5 Quality signals
 | ID | Story | Priority | Acceptance criteria |
@@ -163,7 +165,7 @@ Priority: **P0** = required for v1 launch · **P1** = v1 if time allows · **P2*
 | Classifier precision / recall | ≥ 95% / ≥ 90% |
 | Weekly active members | ≥ 60% of invited members |
 | Digest engagement | ≥ 40% of digests get at least one click |
-| Tracker adoption | ≥ 50% of members have ≥ 3 tracked roles |
+| MCP adoption | ≥ 30% of members create an API token; MCP `search_roles` p95 < 2 s |
 
 ## 9. Release plan
 
@@ -186,3 +188,4 @@ v1 ships to a **private beta** of 3–5 members, then to the full invite list on
 2. Should remote-US roles at Philly-headquartered companies appear in the Philly view by default, or only behind a toggle? Proposed: separate group, shown by default.
 3. Digest send time and timezone per member. Proposed: v1 fixed at 07:00 ET.
 4. Do we keep closed roles visible to members (e.g. for trends) and for how long? Proposed: 180 days, then summary only.
+5. OAuth for MCP-6: Supabase Auth's OAuth server support vs. a small authorization shim in the Edge Function. Decide in an ADR before M4 ends.

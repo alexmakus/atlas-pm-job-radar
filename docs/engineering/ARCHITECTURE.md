@@ -3,16 +3,19 @@
 | | |
 |---|---|
 | Status | Draft for review |
-| Last updated | 2026-12-15 |
+| Last updated | 2026-12-15 (search-only scope, MCP endpoint: [ADR-0007](../adr/0007-search-only-scope-and-mcp.md)) |
 | Related | [PRD](../product/PRD.md) · [Data model](DATA_MODEL.md) · [Crawler](CRAWLER.md) · [ADRs](../adr/) |
 
 ## 1. Overview
 
-The system has three moving parts and no always-on server:
+The system has four moving parts and no always-on server:
 
 1. **Crawler and jobs (GitHub Actions):** scheduled TypeScript programs. They read employers' ATS endpoints, normalize the roles, and write them to Postgres. The same runner sends digest emails.
 2. **Database, auth and API (Supabase):** Postgres holds roles, companies and member data. Supabase Auth handles invite-only sign-in. Row-level security (RLS) protects member data. The web app talks to the database through Supabase's auto-generated API and a few SQL functions (RPC).
 3. **Web app (Cloudflare Pages):** a static single-page app (Vite + React + TypeScript) served from the CDN. It calls Supabase directly with the member's session token.
+4. **MCP endpoint (Supabase Edge Function):** a stateless, read-only MCP server over streamable HTTP. Members' own tools authenticate with a personal API token and query the same catalog and their own saved searches.
+
+The portal is search only. It stores no applications, statuses, notes or saved roles.
 
 ```mermaid
 flowchart LR
@@ -29,10 +32,12 @@ flowchart LR
     PG[(Postgres\nroles · companies · members)]
     AUTH[Auth\ninvite-only]
     EF[Edge Function\nadmin-invite · P1]
+    MCP[Edge Function\nmcp · read-only]
   end
   CF[Cloudflare Pages\nstatic SPA]
   RS[Resend\nemail]
   U((Member browser))
+  T((Member's MCP client))
 
   REG --> CR
   CR -- HTTPS GET/POST --> ATS
@@ -44,6 +49,8 @@ flowchart LR
   U -- anon key + session JWT --> PG
   U --> AUTH
   KA --> PG
+  T -- bearer API token --> MCP
+  MCP -- service key, scoped RPCs --> PG
 ```
 
 ## 2. Stack choices
@@ -56,6 +63,7 @@ flowchart LR
 | Database + auth | Supabase Free (Postgres + Auth + RLS) | Real Postgres with full-text search; built-in invite flow; RLS for member privacy | Neon + separate auth; Firebase (no SQL) |
 | Web hosting | Cloudflare Pages (static) | Static requests are free and unlimited; 500 builds/month | Vercel Hobby, GitHub Pages |
 | Web framework | Vite + React + TanStack Router/Query; Tailwind | Static output, no server runtime needed; fast to build | Next.js (needs server runtime for most features), SvelteKit |
+| MCP server | Supabase Edge Function (Deno), official MCP TypeScript SDK, streamable HTTP, stateless | Same project and data; no extra host; free tier covers expected volume | Cloudflare Worker (second place to hold DB credentials), local stdio server (no remote clients) |
 | Email | Resend Free, used both as the Supabase Auth SMTP and for digests | 3,000/month, 100/day; simple API | Brevo, Postmark (no free tier) |
 | HTML parsing | `undici` fetch + `cheerio` | Light, no headless browser | Playwright (heavy; only if ever needed) |
 | Testing | Vitest, Playwright (web e2e), pgTAP or SQL tests for RLS | | |
@@ -80,17 +88,24 @@ Routes:
 - `/` (role list + filters)
 - `/roles/:id`
 - `/companies/:slug` (P1)
-- `/tracker`
 - `/searches`
-- `/settings`
+- `/settings` (digest preference, API tokens)
 - `/admin` (admin role only: crawl status; invites are P1)
 
-Reads go through `search_roles(filters jsonb, cursor)`. It is a SQL function that applies filters, full-text search and keyset pagination, and enforces that the caller is a signed-in member. Writes (tracker, saved searches, preferences) go to tables protected by RLS.
+Reads go through `search_roles(filters jsonb, cursor)`. It is a SQL function that applies filters, full-text search and keyset pagination, and enforces that the caller is a signed-in member. Writes (saved searches, preferences, API tokens via RPC) go to tables protected by RLS.
 
 ### 3.5 Digest job (`packages/jobs/digest`)
 Runs daily at 07:00 ET. For each member due a digest, it evaluates their saved searches against roles first seen since their last digest, renders one email (React Email or MJML template), and sends it via Resend. It then records `digest_sends`. A **budget guard** caps sends per day (§6). Members over budget roll to the next day with a combined digest.
 
-### 3.6 Admin
+### 3.6 MCP server (`supabase/functions/mcp`)
+- **Transport:** streamable HTTP, stateless (no session state between requests), JSON responses.
+- **Auth:** `Authorization: Bearer <token>`. The function hashes the token, looks it up in `api_tokens`, rejects missing, revoked or expired tokens, updates `last_used_at`, and checks the per-token rate limit.
+- **Tools (read-only):** `search_roles`, `get_role`, `get_company`, `list_saved_searches`, `new_roles_for_saved_search`. Inputs are validated against JSON Schemas; results are paginated and capped.
+- **Data access:** service key held only in the function's environment; it calls the `mcp_*` RPCs with the verified `user_id`, never raw table queries.
+- **Untrusted text:** description excerpts are returned in a field marked as employer-provided text, so the consuming agent can treat it as data, not instructions.
+- **OAuth** for adding the server as a Claude custom connector is P1 (PRD MCP-6).
+
+### 3.7 Admin
 - **v1:** invites are made in the Supabase dashboard ("Invite user"), with self sign-up disabled. Admins are marked in `members.role = 'admin'`.
 - **P1:** an `admin-invite` Supabase Edge Function checks that the caller is an admin, then calls the Auth admin API with the service key. The service key never reaches the browser.
 
@@ -126,7 +141,12 @@ sequenceDiagram
 4. Later sign-ins use a magic link. With sign-ups disabled, unknown emails are rejected.
 
 ### 4.3 Digest
-At 07:00 ET, the job selects members who are due. For each member, it gathers new matching roles (union of their saved searches, minus hidden items and roles already sent). If there are any, it sends one email and logs `digest_sends` and `digest_items`.
+At 07:00 ET, the job selects members who are due. For each member, it gathers new matching roles (union of their saved searches, minus roles already sent). If there are any, it sends one email and logs `digest_sends` and `digest_items`.
+
+### 4.4 MCP request
+1. The member creates a token in `/settings` and adds the server URL and token to their MCP client.
+2. The client calls a tool. The Edge Function verifies the token and rate limit.
+3. The function calls the matching `mcp_*` RPC with the token's `user_id` and returns the results.
 
 ## 5. Environments and configuration
 
@@ -141,6 +161,7 @@ Only one hosted Supabase project is used, because the free plan allows two activ
 Secrets (never committed):
 - GitHub Actions: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `CRAWLER_CONTACT_URL`.
 - Cloudflare Pages: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (the anon key is public by design; RLS protects data).
+- Supabase Edge Functions: the service key is provided by the platform in the function environment; nothing extra is stored.
 
 ## 6. Free-tier budget
 
@@ -151,6 +172,7 @@ Limits as published on 2026-12-15. Re-check quarterly.
 | Supabase DB | 500 MB per project; 50,000 MAU; 5 GB egress; no automatic backups; **project pauses after 1 week of inactivity**; 2 active projects | ~150 MB (≈ 30k roles with trimmed descriptions, observations pruned) | Store description excerpts (≤ 4 KB) not full HTML; prune observations > 30 days; weekly export to repo artifacts; nightly crawl writes keep it active |
 | Resend | 100 emails/day, 3,000/month | ≤ 25 digests/day + sign-in links | Digest budget guard: 70/day; the rest reserved for auth emails |
 | GitHub Actions | Free on public repos; 6 h per job; 20 concurrent jobs; **scheduled workflows auto-disable after 60 days without repo activity** | ~8 shard jobs × ≤ 45 min nightly | Weekly bot commit (registry/metrics snapshot) keeps the repo active; alert if a scheduled run is missed |
+| Supabase Edge Functions | 500,000 invocations/month on Free | a few thousand MCP calls/month | Per-token rate limits (60/min, 2,000/day) |
 | Cloudflare Pages | 500 builds/month; static requests free and unlimited; Functions count against the Workers free daily quota | ~60 builds/month; no Functions in v1 | Build only on `main` and PRs touching `apps/web` |
 
 **Upgrade path, if needed:**
@@ -176,3 +198,4 @@ Recorded as ADRs in [`docs/adr`](../adr/):
 - 0004 Invite-only access with Supabase Auth
 - 0005 Static SPA instead of a server-rendered framework
 - 0006 Role lifecycle and freshness semantics
+- 0007 Search-only scope; read-only MCP access with personal API tokens

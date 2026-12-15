@@ -11,12 +11,10 @@ erDiagram
   roles ||--o{ role_locations : at
   roles ||--o{ role_observations : seen_in
   roles }o--o| roles : repost_of
-  members ||--o{ tracked_roles : tracks
   members ||--o{ saved_searches : saves
-  members ||--o{ hidden_items : hides
+  members ||--o{ api_tokens : owns
   members ||--o{ digest_sends : receives
   digest_sends ||--o{ digest_items : contains
-  roles ||--o{ tracked_roles : ""
 ```
 
 ## 1. Catalog (public job data, readable by members)
@@ -130,11 +128,10 @@ Created by a trigger on `auth.users` insert. Email lives only in `auth.users`.
 ### `saved_searches`
 `id, user_id, name, filters jsonb, created_at`, at most 10 per user (enforced by a trigger).
 
-### `tracked_roles`
-`user_id, role_id, status (saved|applied|interviewing|offer|rejected|withdrawn), notes text, applied_on date, status_changed_at, created_at`, PK `(user_id, role_id)`.
+### `api_tokens`
+For MCP access (PRD §6.4). `id, user_id, name, token_prefix text (first 8 chars, for display), token_hash text unique (SHA-256), created_at, expires_at, last_used_at null, revoked_at null`. At most 5 active per user (trigger). The plaintext token is returned once by `create_api_token` and never stored.
 
-### `hidden_items`
-`user_id, kind (company|role), target_id, created_at`.
+There is deliberately **no** table for saved roles, application statuses, notes or hidden items: the portal holds no record of anyone's applications ([ADR-0007](../adr/0007-search-only-scope-and-mcp.md)).
 
 ### `digest_sends` / `digest_items`
 `digest_sends(id, user_id, sent_at, role_count, provider_message_id)`; `digest_items(send_id, role_id)`.
@@ -146,7 +143,8 @@ Created by a trigger on `auth.users` insert. Email lives only in `auth.users`.
 | companies, boards, roles, role_locations | SELECT where `status in ('active','open')` | SELECT all | ALL |
 | role_observations, crawl_runs, board_runs | none | SELECT | ALL |
 | members | SELECT/UPDATE own row (not `role`) | SELECT all, UPDATE `role` | ALL |
-| saved_searches, tracked_roles, hidden_items | ALL where `user_id = auth.uid()` | none (privacy by default) | ALL |
+| saved_searches | ALL where `user_id = auth.uid()` | none (privacy by default) | ALL |
+| api_tokens | SELECT own rows (never `token_hash`); create and revoke only through RPCs | none | ALL (the MCP function verifies tokens) |
 | digest_sends, digest_items | SELECT own | SELECT aggregate counts only via view | ALL |
 
 Anonymous (signed-out) users: no access to any table. The public API is closed.
@@ -159,6 +157,8 @@ RLS policies have automated tests (see [TEST_PLAN](TEST_PLAN.md)): a member can 
 - `role_detail(role_id bigint)`
 - `company_trend(company_id bigint)` (P1)
 - `admin_crawl_status()`, admin only.
+- `create_api_token(name text, days int default 90)` returns the plaintext token once; `revoke_api_token(id bigint)`. Security definer, caller's own tokens only.
+- `mcp_search_roles(user_id uuid, filters jsonb, after_cursor text, page_size int)` and `mcp_saved_search_new_roles(user_id uuid, search_id bigint, since timestamptz)`: same logic as the member functions, callable **only** by the service role from the MCP Edge Function after it has verified the token. The second checks that the saved search belongs to `user_id`.
 
 ## 5. Retention
 
@@ -168,5 +168,6 @@ RLS policies have automated tests (see [TEST_PLAN](TEST_PLAN.md)): a member can 
 | Closed roles | 180 days, then deleted (trend aggregates kept in `company_weekly_stats`) |
 | role_observations | 30 days |
 | board_runs | 90 days |
-| Member data | until the member is removed; deleted within 7 days of removal |
+| Member data (saved searches, digest history) | until the member is removed; deleted within 7 days of removal |
+| API tokens | until revoked or expired, then deleted after 30 days; all revoked immediately when a member is removed |
 | digest_items | 90 days |

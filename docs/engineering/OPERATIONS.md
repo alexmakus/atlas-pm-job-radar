@@ -29,8 +29,11 @@
 
 ### Remove a member
 1. Supabase dashboard → delete the user.
-2. Cascading deletes remove `members`, tracker, saved searches and hidden items.
+2. Cascading deletes remove `members`, saved searches, API tokens and digest history. Tokens stop working on the next request.
 3. Confirm with `select count(*) from members where user_id = '<id>'` returning 0.
+
+### Revoke a member's API tokens (suspected leak)
+`update api_tokens set revoked_at = now() where user_id = '<id>' and revoked_at is null;` Then ask the member to create a new token.
 
 ### Make someone admin
 `update members set role = 'admin' where user_id = '<id>';`
