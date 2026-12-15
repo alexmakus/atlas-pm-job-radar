@@ -1,0 +1,81 @@
+name: Discovery (qualification scan)
+
+# Scans candidate boards on their live ATS and proposes qualified companies for
+# data/companies.yaml (docs/engineering/COMPANY_LIST.md §3). The result is pushed
+# to a bot/registry-* branch; a PR is then opened from it (a PR opened with the
+# workflow's own token would not trigger CI, so auto-merge could never fire).
+#
+# Candidate sources are read at run time and never committed:
+#   - the public board list of the open-source Tolara Atlas project, pinned to a
+#     commit (no licence: used only as a list of boards to check, see COMPANY_LIST §2)
+
+on:
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: Platforms to scan (comma-separated)
+        default: greenhouse,lever,ashby
+      offset:
+        description: Skip this many candidates (for slicing a long scan)
+        default: '0'
+      limit:
+        description: Scan at most this many candidates
+        default: '5000'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: discovery
+  cancel-in-progress: false
+
+env:
+  TOLARA_COMMIT: d678c561d00961fcb9772c25322c8932e4d6c222
+
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Fetch candidate lists (not committed)
+        run: |
+          mkdir -p data/candidates
+          curl -fsSL "https://raw.githubusercontent.com/GabeTHEGeek/tolara-atlas/${TOLARA_COMMIT}/data/companies.csv" \
+            -o data/candidates/tolara-companies.csv
+          wc -l data/candidates/tolara-companies.csv
+
+      - name: Qualification scan
+        env:
+          CRAWLER_CONTACT_URL: ${{ secrets.CRAWLER_CONTACT_URL }}
+          PLATFORMS: ${{ inputs.platforms }}
+          OFFSET: ${{ inputs.offset }}
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          pnpm discovery:qualify \
+            --candidates "data/candidates/tolara-companies.csv=tolara-atlas@${TOLARA_COMMIT:0:7}" \
+            --platforms "$PLATFORMS" --offset "$OFFSET" --limit "$LIMIT"
+
+      - name: Push proposed registry changes
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          git add data/companies.yaml
+          if git diff --cached --quiet; then
+            echo "No registry changes."
+            exit 0
+          fi
+          branch="bot/registry-${RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git commit -m "data: qualification scan (run ${RUN_ID})"
+          git push origin "$branch"
+          echo "Pushed $branch. Open a PR from it to main." >> "$GITHUB_STEP_SUMMARY"

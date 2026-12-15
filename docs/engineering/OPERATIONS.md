@@ -35,6 +35,11 @@
 ### Revoke a member's API tokens (suspected leak)
 `update api_tokens set revoked_at = now() where user_id = '<id>' and revoked_at is null;` Then ask the member to create a new token.
 
+### Run a discovery (qualification) scan
+1. Actions → **Discovery (qualification scan)** → **Run workflow**. Defaults scan every Greenhouse, Lever and Ashby candidate (about 1,400 boards, roughly 30–45 minutes).
+2. If the registry changed, the run pushes a `bot/registry-<run id>` branch (see the run summary).
+3. Open a PR from that branch to `main` (Claude does this). CI validates the registry; the PR auto-merges when green.
+
 ### Database migrations
 - New files in `supabase/migrations/` apply to production automatically when merged to `main` (`db-migrate.yml`, `supabase db push`). Re-run from Actions → **Apply database migrations** → **Run workflow**.
 - Needs the repository secret `SUPABASE_DB_URL`: Supabase dashboard → **Connect** → **Session pooler** connection string, with the database password filled in.

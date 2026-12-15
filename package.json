@@ -13,7 +13,9 @@
     "typecheck": "pnpm -r --parallel typecheck",
     "test": "vitest run",
     "build": "pnpm -r build",
-    "db:test": "scripts/db-test.sh"
+    "db:test": "scripts/db-test.sh",
+    "registry:validate": "tsx packages/crawler/src/cli/validate-registry.ts",
+    "discovery:qualify": "tsx packages/crawler/src/cli/qualify.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -22,6 +24,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
     "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
     "typescript": "~6.0.0",
     "typescript-eslint": "^8.76.0",
     "vitest": "^5.1.2"

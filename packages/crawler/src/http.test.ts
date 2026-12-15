@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import { createFetchCtx, parseRobots } from './http.js';
+import { silentLog } from './test-utils.js';
+
+describe('createFetchCtx', () => {
+  it('sends the crawler User-Agent, spaces requests per host, and retries 429 with Retry-After', async () => {
+    const sleeps: number[] = [];
+    let clock = 0;
+    const seen: Array<{ url: string; ua: string | null }> = [];
+    let n = 0;
+    const fetchImpl = (async (url: string, init?: RequestInit) => {
+      seen.push({ url, ua: new Headers(init?.headers).get('user-agent') });
+      n++;
+      if (n === 1) return new Response('', { status: 429, headers: { 'retry-after': '2' } });
+      return new Response('{}', { status: 200 });
+    }) as typeof fetch;
+    const ctx = createFetchCtx({
+      contactUrl: 'https://example.test/radar',
+      perHostIntervalMs: 1000,
+      fetchImpl,
+      log: silentLog,
+      now: () => clock,
+      sleep: async (ms) => {
+        sleeps.push(ms);
+        clock += ms;
+      },
+    });
+    const a = await ctx.fetch('https://api.example.test/a');
+    const b = await ctx.fetch('https://api.example.test/b');
+    expect(a.status).toBe(200);
+    expect(b.status).toBe(200);
+    expect(seen[0]?.ua).toBe('AtlasPMJobRadar/1.0 (+https://example.test/radar)');
+    expect(sleeps).toContain(2000); // Retry-After honoured
+    expect(seen).toHaveLength(3);
+  });
+
+  it('gives up after maxRetries and returns the last response', async () => {
+    const fetchImpl = (async () => new Response('', { status: 503 })) as typeof fetch;
+    const ctx = createFetchCtx({
+      contactUrl: 'https://example.test',
+      fetchImpl,
+      maxRetries: 2,
+      log: silentLog,
+      sleep: async () => {},
+    });
+    expect((await ctx.fetch('https://x.test/')).status).toBe(503);
+  });
+});
+
+describe('parseRobots', () => {
+  it('collects Disallow rules for * and our agent only', () => {
+    const rules = parseRobots(
+      [
+        'User-agent: Googlebot',
+        'Disallow: /private',
+        '',
+        'User-agent: *',
+        'Disallow: /search',
+        'Disallow:',
+      ].join('\n'),
+    );
+    expect(rules).toEqual(['/search', '']);
+  });
+});

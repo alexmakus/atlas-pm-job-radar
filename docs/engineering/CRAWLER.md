@@ -18,7 +18,8 @@
 ```ts
 interface Adapter {
   platform: Platform;
-  listJobs(board: Board, ctx: FetchCtx): AsyncIterable<RawJob>;
+  // Whole-board fetch: any failed page throws, so a partial list never looks complete.
+  fetchBoard(board: Board, ctx: FetchCtx): Promise<ListResult & { boardName?: string }>;
   getJob?(board: Board, externalId: string, ctx: FetchCtx): Promise<RawJob | null>;
   // Returns true if the board looked complete (e.g. Greenhouse meta.total matched, Ashby closing marker present)
   completeness(result: ListResult): 'complete' | 'truncated' | 'unknown';

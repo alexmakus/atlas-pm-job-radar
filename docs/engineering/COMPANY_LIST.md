@@ -23,6 +23,7 @@ A company is **included** when all three hold:
 | Public ATS identifier lists (Greenhouse, Lever, Ashby, Workday, iCIMS, SmartRecruiters, BambooHR, Paylocity board tokens) | ~60k candidate boards | Mostly non-tech or dormant, so the qualification scan does the filtering |
 | VC portfolio job boards (a16z, Accel, Insight Partners, General Catalyst, Khosla, 8VC, Thrive, Sequoia, Bessemer, …) | Venture-backed companies with their ATS links | Satisfies the funding floor directly |
 | Public-company lists (S&P 500, Russell 1000, TSX 60/Composite) | Large enterprises | Satisfies the floor; check for a digital product org |
+| Public board list of the open-source Tolara Atlas project (`data/companies.csv`, pinned commit) | ~1,600 boards known to list PM roles (Greenhouse, Ashby, Lever, Workday, …) | No licence, so it is **read at scan time by `discovery.yml` and never committed**. Used only as a list of boards to check; every board is re-verified on the live ATS and only qualifying boards enter the registry. Apple/Meta-style prohibited sources are dropped. |
 | Hand-curated regional research | Greater Philadelphia, Wilmington, South Jersey employers | Seeded with 62 employers researched 2026-12-09 |
 | Owner and member suggestions | Ad-hoc additions | PR or issue template "Suggest a company" |
 
@@ -40,7 +41,7 @@ collect candidates → normalize & dedupe by (platform, token) and by domain
    - Canonical name resolution: the ATS-reported company name where available (Greenhouse board name, Workday site title), otherwise the website title.
    - Fix raw tokens leaking into names (e.g. `doordashusa` → DoorDash).
    - Merge by website domain, so one company can have several boards.
-3. **Qualification scan:** a one-time crawl of every candidate board with the production adapters, recording total jobs and in-scope roles. Paced and resumable, and it runs in GitHub Actions over several nights if needed. Dead boards (404, no jobs for 12 months) are marked `excluded: dormant`.
+3. **Qualification scan** (`pnpm discovery:qualify`, run by `.github/workflows/discovery.yml`): a crawl of every candidate board with the production adapters, recording total jobs and in-scope roles. Outcomes: `qualified` (≥ 1 open in-scope role → added to the registry with `last_qualified_at` and `open_pm_roles_at_scan` on the board), `no_pm_roles`, `dormant` (0 jobs), `not_found` (404/410), `error`, `unsupported` (no adapter yet). The scan only ever adds or refreshes; it never removes or pauses. Paced and resumable, and it runs in GitHub Actions over several nights if needed. Dead boards (404, no jobs for 12 months) are marked `excluded: dormant`.
 4. **Enrichment:**
    - Industry and size come from public sources: the company site, Wikidata, SEC/SEDAR filings for public companies, and the funding round on the VC board.
    - Unknown size → `size_band: unknown`. The company qualifies only via funding or public status, or after manual review.
