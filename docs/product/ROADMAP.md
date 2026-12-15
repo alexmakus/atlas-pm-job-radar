@@ -20,7 +20,7 @@ gantt
     M2 Crawler v1             :m2, 2026-12-18, 9d
     section App
     M3 Web app v1             :m3, 2026-12-22, 10d
-    M4 Alerts + MCP + quality :m4, 2026-12-28, 6d
+    M4 Alerts + quality       :m4, 2026-12-28, 6d
     section Launch
     M5 Private beta           :m5, 2027-01-04, 7d
 ```
@@ -79,19 +79,17 @@ Deliverables
 
 Exit criteria: all P0 stories in PRD §6.1 and 6.2 pass acceptance tests; Lighthouse performance ≥ 85 on mobile for the list page.
 
-## M4 — Alerts, MCP and quality signals (Dec 28–Jan 3)
+## M4 — Alerts and quality signals (Dec 28–Jan 3)
 
-**Goal:** saved searches drive email digests; the read-only MCP server is live; quality badges are visible everywhere.
+**Goal:** saved searches drive email digests; quality badges are visible everywhere.
 
 Deliverables
 - [ ] Saved searches (≤ 10 per member).
 - [ ] Digest job (GitHub Actions, 07:00 ET), daily/weekly preference, one-click unsubscribe, daily email budget guard.
-- [ ] Personal API tokens in settings (create, name, revoke; hashed; expiry).
-- [ ] MCP server (Supabase Edge Function, streamable HTTP): `search_roles`, `get_role`, `get_company`, `list_saved_searches`, `new_roles_for_saved_search`; token auth; rate limits; contract tests.
 - [ ] Repost and ghost badges, "date not published" badge, days-open.
 - [ ] Company page with 12-week trend (P1).
 
-Exit criteria: a week of digests delivered to the owner with no duplicates; email budget never exceeded in tests; an MCP client (e.g. Claude Code) can search roles and pull new roles for a saved search with a member token, and a revoked token is refused.
+Exit criteria: a week of digests delivered to the owner with no duplicates; email budget never exceeded in tests.
 
 ## M5 — Private beta (from Jan 4)
 
@@ -115,6 +113,7 @@ Beta exit criteria (gate for the full invite list)
 |---|---|
 | Coverage | More Phenom/Radancy employers; Canada employers on enterprise ATSes; a per-company "request a company" form. |
 | Signals | Pay transparency coverage by state; employer response-time crowdsourcing among members; reposting-pattern scoring per company. |
-| Experience | Admin page for invites (if not shipped as P1); OAuth for MCP if not shipped as P1; more MCP tools (company trends, Philly-view summaries). |
+| MCP | Personal API tokens and the read-only MCP server (PRD §6.4, ADR-0007); then OAuth so it works as a Claude custom connector; more tools (company trends, Philly-view summaries). First item after the beta. |
+| Experience | Admin page for invites (if not shipped as P1). |
 | Platform | iOS app sharing the same back end; push notifications. |
 | Scale | Paid tiers if membership grows beyond free limits (see ARCHITECTURE §6 upgrade path). |

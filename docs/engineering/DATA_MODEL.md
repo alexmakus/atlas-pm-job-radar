@@ -129,7 +129,7 @@ Created by a trigger on `auth.users` insert. Email lives only in `auth.users`.
 `id, user_id, name, filters jsonb, created_at`, at most 10 per user (enforced by a trigger).
 
 ### `api_tokens`
-For MCP access (PRD §6.4). `id, user_id, name, token_prefix text (first 8 chars, for display), token_hash text unique (SHA-256), created_at, expires_at, last_used_at null, revoked_at null`. At most 5 active per user (trigger). The plaintext token is returned once by `create_api_token` and never stored.
+**After v1; not in the v1 migrations.** For MCP access (PRD §6.4). `id, user_id, name, token_prefix text (first 8 chars, for display), token_hash text unique (SHA-256), created_at, expires_at, last_used_at null, revoked_at null`. At most 5 active per user (trigger). The plaintext token is returned once by `create_api_token` and never stored.
 
 There is deliberately **no** table for saved roles, application statuses, notes or hidden items: the portal holds no record of anyone's applications ([ADR-0007](../adr/0007-search-only-scope-and-mcp.md)).
 
@@ -158,7 +158,7 @@ RLS policies have automated tests (see [TEST_PLAN](TEST_PLAN.md)): a member can 
 - `company_trend(company_id bigint)` (P1)
 - `admin_crawl_status()`, admin only.
 - `create_api_token(name text, days int default 90)` returns the plaintext token once; `revoke_api_token(id bigint)`. Security definer, caller's own tokens only.
-- `mcp_search_roles(user_id uuid, filters jsonb, after_cursor text, page_size int)` and `mcp_saved_search_new_roles(user_id uuid, search_id bigint, since timestamptz)`: same logic as the member functions, callable **only** by the service role from the MCP Edge Function after it has verified the token. The second checks that the saved search belongs to `user_id`.
+- *(After v1)* `mcp_search_roles(user_id uuid, filters jsonb, after_cursor text, page_size int)` and `mcp_saved_search_new_roles(user_id uuid, search_id bigint, since timestamptz)`: same logic as the member functions, callable **only** by the service role from the MCP Edge Function after it has verified the token. The second checks that the saved search belongs to `user_id`.
 
 ## 5. Retention
 

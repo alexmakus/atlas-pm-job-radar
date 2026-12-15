@@ -8,7 +8,7 @@
 | Adapter contract | Vitest + recorded HTTP fixtures (`fixtures/<platform>/*.json|html`) | each ATS adapter: normal, empty, truncated, 404, 429, malformed | every PR |
 | Database | Supabase CLI local + SQL tests (pgTAP) | migrations apply cleanly; RLS policies; `search_roles` filters and pagination | every PR touching `supabase/` |
 | End-to-end | Playwright against local stack with seed data | sign-in (magic link via local inbucket), search/filter, detail, saved search, API token create/revoke | every PR touching `apps/web`; nightly |
-| MCP contract | Vitest + MCP SDK client against the local Edge Function | each tool: valid call, bad input, pagination, missing/revoked/expired token, rate limit | every PR touching `supabase/functions/mcp` |
+| MCP contract (after v1) | Vitest + MCP SDK client against the local Edge Function | each tool: valid call, bad input, pagination, missing/revoked/expired token, rate limit | every PR touching `supabase/functions/mcp` |
 | Live smoke | scheduled workflow | one known board per platform fetched and parsed | nightly, before the crawl |
 | Accessibility | axe-core in Playwright | core flows | every web PR |
 | Performance | Lighthouse CI (mobile), `EXPLAIN ANALYZE` checks on `search_roles` | list page, search | weekly + before beta |
@@ -18,7 +18,7 @@
 1. A board fetch that is `failed`, `skipped` or `success_truncated` **never** closes a role.
 2. A role closes only after 2 consecutive `success_complete` runs that don't contain it.
 3. A member can never read or write another member's `saved_searches`, `api_tokens` or `digest_*` rows. Anonymous users can read nothing.
-4. The MCP server refuses missing, revoked and expired tokens; never returns another member's saved searches; exposes no write tools; and never logs a token.
+4. *(When MCP ships)* The MCP server refuses missing, revoked and expired tokens; never returns another member's saved searches; exposes no write tools; and never logs a token.
 5. The digest never includes the same role twice for a member, and never exceeds the daily email budget.
 6. `employer_posted_at` is only ever set from a structured ATS field.
 7. No CI log line contains an email address (a grep check on the job summary and logs during tests).
