@@ -1,7 +1,7 @@
 # Contributing and engineering workflow
 
 ## Roles
-- **Owner (product):** sets priorities, reviews and approves PRs, accepts milestones.
+- **Owner (product):** sets priorities, accepts milestones, and reviews merged work after the fact (any merge can be reverted).
 - **Claude (engineering):** writes specs and code, opens PRs, keeps docs current.
 
 ## Planning
@@ -15,7 +15,9 @@
 - Significant technical decisions get an ADR in `docs/adr/`.
 
 ## Branches and commits
-- `main` is protected: PR required, CI green, owner approval.
+- `main` is protected: PR required, the `Lint, typecheck, test, build` check must pass, branch up to date, no direct pushes or force pushes.
+- **Auto-merge:** every PR has auto-merge (squash) turned on when it's opened, and merges as soon as CI is green. No approval is required.
+- Because nothing waits for a human, the PR author is responsible for the checks below *before* opening the PR. Call out database migrations, workflow or security changes, and spec/ADR changes in the PR title (`[migration]`, `[workflow]`, `[spec]`) so they're easy to spot in notifications.
 - Branch names: `feat/<short>`, `fix/<short>`, `chore/<short>`, `docs/<short>`.
 - [Conventional Commits](https://www.conventionalcommits.org/): `feat(crawler): add workday adapter`.
 - Squash-merge, with the PR title as the commit message.
@@ -31,7 +33,7 @@
 - [ ] RLS tests updated if any table or policy changed.
 - [ ] No secrets, member data or emails in code, fixtures or logs.
 - [ ] Docs updated (PRD, spec, ADR, runbook as relevant).
-- [ ] Owner approved.
+- [ ] Migrations, workflow and spec changes flagged in the PR title.
 
 ## Code conventions
 - TypeScript strict mode. No `any` without a comment explaining why.
