@@ -1,0 +1,172 @@
+# Data model
+
+Postgres on Supabase. Migrations live in `supabase/migrations/NNNN_name.sql`. All timestamps are `timestamptz` in UTC. Names are snake_case.
+
+```mermaid
+erDiagram
+  companies ||--o{ boards : has
+  boards ||--o{ roles : lists
+  boards ||--o{ board_runs : crawled_in
+  crawl_runs ||--o{ board_runs : contains
+  roles ||--o{ role_locations : at
+  roles ||--o{ role_observations : seen_in
+  roles }o--o| roles : repost_of
+  members ||--o{ tracked_roles : tracks
+  members ||--o{ saved_searches : saves
+  members ||--o{ hidden_items : hides
+  members ||--o{ digest_sends : receives
+  digest_sends ||--o{ digest_items : contains
+  roles ||--o{ tracked_roles : ""
+```
+
+## 1. Catalog (public job data, readable by members)
+
+### `companies`
+| Column | Type | Notes |
+|---|---|---|
+| id | bigint PK | |
+| slug | text unique | url-safe, stable |
+| name | text | canonical display name |
+| website | text | |
+| hq_city, hq_region, hq_country | text | region = state/province code |
+| hq_county | text null | for Philly view of "local employers" |
+| industry | text | from the controlled list in COMPANY_LIST §4 |
+| size_band | text | `1-49`, `50-199`, `200-999`, `1k-10k`, `10k+` |
+| funding_stage | text null | `seed`, `a`, `b+`, `public`, `private_large` |
+| is_tech_heavy | boolean | inclusion evidence |
+| is_philly_curated | boolean | always included |
+| status | text | `active`, `paused`, `excluded` |
+| inclusion_reason | text | short evidence note |
+| created_at, updated_at | timestamptz | |
+
+### `boards`
+One company can have several boards (e.g. Fanatics has 3).
+| Column | Type | Notes |
+|---|---|---|
+| id | bigint PK | |
+| company_id | FK companies | |
+| platform | text | `greenhouse`, `lever`, `ashby`, `workday`, `oracle`, `smartrecruiters`, `icims`, `successfactors`, `eightfold`, `phenom`, `radancy`, `bamboohr`, `jobvite`, `rippling`, `custom:*` |
+| token | text | platform-specific id (e.g. `tenant\|wd5\|site`) |
+| unique(platform, token) | | |
+| enabled | boolean | kill switch |
+| last_success_at | timestamptz | |
+| consecutive_failures | int | |
+
+### `roles`
+| Column | Type | Notes |
+|---|---|---|
+| id | bigint PK | |
+| board_id | FK boards | |
+| external_id | text | ATS job id; `unique(board_id, external_id)` |
+| title | text | as published |
+| family | text | `pm`, `po`, `tpm`, `leadership` |
+| level | text | see PRD §5.1 |
+| classifier_version | text | for re-classification |
+| url | text | official posting URL |
+| apply_url | text null | if different |
+| workplace_type | text | `remote`, `hybrid`, `onsite`, `unknown` |
+| remote_scope | text null | `us`, `ca`, `us_ca`, `global` |
+| employment_type | text null | |
+| pay_min, pay_max | integer null | annualized, in `pay_currency` |
+| pay_currency | char(3) null | USD/CAD |
+| pay_source | text null | `ats_field`, `description` |
+| description_excerpt | text | sanitized plain text, ≤ 4 KB |
+| description_hash | text | change detection |
+| employer_posted_at | timestamptz null | only from a structured ATS field |
+| posted_at_precision | text null | `exact`, `day`, `relative` (Workday "Posted 3 Days Ago"), `none` |
+| first_seen_at | timestamptz | our crawler |
+| last_seen_at | timestamptz | last successful crawl containing it |
+| closed_at | timestamptz null | set by lifecycle |
+| status | text | `open`, `closed` |
+| repost_of_id | FK roles null | earliest linked role |
+| original_first_seen_at | timestamptz | min across repost chain |
+| is_ghost_suspect | boolean | computed nightly |
+| search_tsv | tsvector | generated: title (A), company (A), excerpt (C) |
+
+Indexes:
+- `status, first_seen_at desc`
+- GIN on `search_tsv`
+- `(family, level)`
+- `company_id` via board
+
+### `role_locations`
+A role can list several locations.
+| Column | Type | Notes |
+|---|---|---|
+| role_id | FK | |
+| raw | text | as published |
+| country | char(2) | `US`, `CA` |
+| region | text | state/province code |
+| city | text null | |
+| county_fips | text null | US only |
+| ca_hub | text null | `toronto`, `vancouver`, `montreal`, `ottawa`, `waterloo`, `calgary` |
+| in_philly_metro | boolean | county in the Philly list |
+| is_remote | boolean | |
+
+### `role_observations`
+| role_id | run_id | seen_at |
+|---|---|---|
+
+Pruned after 30 days. Used for lifecycle and debugging.
+
+### `crawl_runs`, `board_runs`
+Run metadata: started/finished, board counts, roles opened/closed/updated, per-board HTTP status, error class, duration, items returned, `meta_total` when the ATS reports one.
+
+## 2. Member data (private, protected by RLS)
+
+### `members`
+| Column | Type | Notes |
+|---|---|---|
+| user_id | uuid PK = auth.users.id | |
+| display_name | text null | |
+| role | text | `member`, `admin` |
+| digest_frequency | text | `daily`, `weekly`, `off` (default `weekly`) |
+| digest_last_sent_at | timestamptz null | |
+| unsubscribe_token | uuid | for one-click unsubscribe |
+| created_at | timestamptz | |
+
+Created by a trigger on `auth.users` insert. Email lives only in `auth.users`.
+
+### `saved_searches`
+`id, user_id, name, filters jsonb, created_at`, at most 10 per user (enforced by a trigger).
+
+### `tracked_roles`
+`user_id, role_id, status (saved|applied|interviewing|offer|rejected|withdrawn), notes text, applied_on date, status_changed_at, created_at`, PK `(user_id, role_id)`.
+
+### `hidden_items`
+`user_id, kind (company|role), target_id, created_at`.
+
+### `digest_sends` / `digest_items`
+`digest_sends(id, user_id, sent_at, role_count, provider_message_id)`; `digest_items(send_id, role_id)`.
+
+## 3. Row-level security
+
+| Table | Member (authenticated) | Admin | Service role (CI jobs) |
+|---|---|---|---|
+| companies, boards, roles, role_locations | SELECT where `status in ('active','open')` | SELECT all | ALL |
+| role_observations, crawl_runs, board_runs | none | SELECT | ALL |
+| members | SELECT/UPDATE own row (not `role`) | SELECT all, UPDATE `role` | ALL |
+| saved_searches, tracked_roles, hidden_items | ALL where `user_id = auth.uid()` | none (privacy by default) | ALL |
+| digest_sends, digest_items | SELECT own | SELECT aggregate counts only via view | ALL |
+
+Anonymous (signed-out) users: no access to any table. The public API is closed.
+
+RLS policies have automated tests (see [TEST_PLAN](TEST_PLAN.md)): a member can never read another member's rows, and an anonymous user can read nothing.
+
+## 4. RPC functions
+
+- `search_roles(filters jsonb, after_cursor text, page_size int default 50)` returns rows plus `next_cursor`. Security invoker; requires `auth.uid() is not null`.
+- `role_detail(role_id bigint)`
+- `company_trend(company_id bigint)` (P1)
+- `admin_crawl_status()`, admin only.
+
+## 5. Retention
+
+| Data | Retention |
+|---|---|
+| Open roles | while open |
+| Closed roles | 180 days, then deleted (trend aggregates kept in `company_weekly_stats`) |
+| role_observations | 30 days |
+| board_runs | 90 days |
+| Member data | until the member is removed; deleted within 7 days of removal |
+| digest_items | 90 days |

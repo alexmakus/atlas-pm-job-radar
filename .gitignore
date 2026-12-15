@@ -1,0 +1,15 @@
+# Dependencies and builds
+node_modules/
+dist/
+.turbo/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Candidate seed data: local-only (provenance; see CLAUDE.md and docs/engineering/COMPANY_LIST.md)
+data/candidates/
+
+# OS / editor
+.DS_Store
