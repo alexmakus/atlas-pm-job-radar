@@ -35,7 +35,7 @@ collect candidates → normalize & dedupe by (platform, token) and by domain
 → write data/companies.yaml → CI validation → sync to DB
 ```
 
-1. **Collect** into `data/candidates/*.csv`, with source and date for each row.
+1. **Collect** into `data/candidates/*.csv`, with source and date for each row. This folder is local-only and gitignored: some candidate lists are derived from the unlicensed Tolara Atlas repo, so only companies that pass our own qualification scan and enrichment are committed (in `data/companies.yaml`).
 2. **Normalize:**
    - Canonical name resolution: the ATS-reported company name where available (Greenhouse board name, Workday site title), otherwise the website title.
    - Fix raw tokens leaking into names (e.g. `doordashusa` → DoorDash).
