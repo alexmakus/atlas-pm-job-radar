@@ -28,6 +28,8 @@ export interface RawJob {
     source: 'ats_field' | 'description';
   };
   descriptionHtml?: string;
+  /** Platform-specific handle for `Adapter.getJob` (e.g. a Workday posting path). */
+  detailRef?: string;
   raw?: unknown;
 }
 
@@ -64,6 +66,7 @@ export interface BoardFetchResult extends ListResult {
 export interface Adapter {
   platform: Platform;
   fetchBoard(board: Board, ctx: FetchCtx): Promise<BoardFetchResult>;
-  getJob?(board: Board, externalId: string, ctx: FetchCtx): Promise<RawJob | null>;
+  /** Fetch one posting's full detail, given the job's `detailRef` (or external id). */
+  getJob?(board: Board, ref: string, ctx: FetchCtx): Promise<RawJob | null>;
   completeness(result: ListResult): Completeness;
 }
