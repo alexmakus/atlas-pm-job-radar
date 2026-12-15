@@ -6,7 +6,7 @@
 |---|---|---|---|
 | Unit | Vitest | classifier, level mapper, location parser, pay parser, lifecycle rules, digest selection | every PR |
 | Adapter contract | Vitest + recorded HTTP fixtures (`fixtures/<platform>/*.json|html`) | each ATS adapter: normal, empty, truncated, 404, 429, malformed | every PR |
-| Database | Supabase CLI local + SQL tests (pgTAP) | migrations apply cleanly; RLS policies; `search_roles` filters and pagination | every PR touching `supabase/` |
+| Database | Supabase CLI local + plain SQL tests (`supabase/sql-tests`, run by `scripts/db-test.sh`) | migrations apply cleanly; RLS policies; `search_roles` filters and pagination | every PR touching `supabase/` |
 | End-to-end | Playwright against local stack with seed data | sign-in (magic link via local inbucket), search/filter, detail, saved search, API token create/revoke | every PR touching `apps/web`; nightly |
 | MCP contract (after v1) | Vitest + MCP SDK client against the local Edge Function | each tool: valid call, bad input, pagination, missing/revoked/expired token, rate limit | every PR touching `supabase/functions/mcp` |
 | Live smoke | scheduled workflow | one known board per platform fetched and parsed | nightly, before the crawl |

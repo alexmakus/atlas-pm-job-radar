@@ -33,3 +33,19 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: pnpm audit --audit-level high
+
+  db:
+    name: Database migrations and RLS tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
+        with:
+          version: latest
+      - name: Start local Supabase database (applies migrations)
+        run: supabase db start
+      - name: Run SQL tests
+        run: scripts/db-test.sh postgresql://postgres:postgres@127.0.0.1:54322/postgres

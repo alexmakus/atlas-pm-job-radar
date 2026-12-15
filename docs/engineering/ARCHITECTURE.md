@@ -160,7 +160,7 @@ At 07:00 ET, the job selects members who are due. For each member, it gathers ne
 Only one hosted Supabase project is used, because the free plan allows two active projects. A second can be added for staging if needed.
 
 Secrets (never committed):
-- GitHub Actions: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `CRAWLER_CONTACT_URL`.
+- GitHub Actions: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `CRAWLER_CONTACT_URL`, `SUPABASE_DB_URL` (Session pooler connection string; used only by `db-migrate.yml`).
 - Cloudflare Workers Builds (build variables): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (the anon key is public by design; RLS protects data).
 - Supabase Edge Functions: the service key is provided by the platform in the function environment; nothing extra is stored.
 
