@@ -47,6 +47,9 @@ const EXCLUDED_PLATFORMS = new Set(['apple', 'meta', 'linkedin', 'indeed', 'glas
  * Boards that are job aggregators or recruiting agencies rather than employers: they
  * repost other companies' roles (PRD §5.3, ADR-0001). Key: `platform:token`.
  */
+/** Detail requests allowed per board to resolve vague locations. */
+const MAX_DETAIL_LOOKUPS = 10;
+
 export const EXCLUDED_BOARDS = new Set([
   'ashby:jobgether',
   'greenhouse:jobgether',
@@ -146,6 +149,21 @@ export async function qualifyBoard(candidate: Candidate, ctx: FetchCtx): Promise
     const result = await adapter.fetchBoard(board, ctx);
     const completeness = adapter.completeness(result);
     const pmJobs = result.jobs.filter((j) => classifyTitle(j.title).inScope);
+    // Resolve vague list locations ("3 Locations") from the detail endpoint, capped per board.
+    if (adapter.getJob) {
+      let lookups = 0;
+      for (const job of pmJobs) {
+        if (lookups >= MAX_DETAIL_LOOKUPS) break;
+        if (!job.detailRef || rolesRegion(job.locations) !== 'unknown') continue;
+        lookups++;
+        try {
+          const detail = await adapter.getJob(board, job.detailRef, ctx);
+          if (detail?.locations.length) job.locations = detail.locations;
+        } catch {
+          // Keep the list location; the role simply stays "unclear".
+        }
+      }
+    }
     const regions = pmJobs.map((j) => rolesRegion(j.locations));
     const usCa = pmJobs.filter((_, i) => regions[i] === 'us_ca');
     const unclear = regions.filter((r) => r === 'unknown').length;

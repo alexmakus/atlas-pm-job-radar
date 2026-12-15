@@ -36,7 +36,7 @@
 `update api_tokens set revoked_at = now() where user_id = '<id>' and revoked_at is null;` Then ask the member to create a new token.
 
 ### Run a discovery (qualification) scan
-1. Actions → **Discovery (qualification scan)** → **Run workflow**, or push a `scan/<anything>` branch cut from `main` (runs with the defaults). Defaults scan every Greenhouse, Lever and Ashby candidate (about 1,400 boards, roughly 30–45 minutes).
+1. Actions → **Discovery (qualification scan)** → **Run workflow**, or push a `scan/<anything>` branch cut from `main` (runs with the defaults). Defaults scan every Greenhouse, Lever, Ashby and Workday candidate (about 1,500 boards, roughly 25–45 minutes). Workday boards are searched for "product", and up to 10 PM postings per board with vague locations ("3 Locations") are looked up individually.
 2. If the registry changed, the run pushes a `bot/registry-<run id>` branch (see the run summary).
 3. Open a PR from that branch to `main` (Claude does this). CI validates the registry; the PR auto-merges when green.
 

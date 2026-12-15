@@ -24,7 +24,7 @@ import {
 const { values } = parseArgs({
   options: {
     candidates: { type: 'string', multiple: true, default: [] },
-    platforms: { type: 'string', default: 'greenhouse,lever,ashby' },
+    platforms: { type: 'string', default: 'greenhouse,lever,ashby,workday' },
     offset: { type: 'string', default: '0' },
     limit: { type: 'string', default: '100000' },
     registry: { type: 'string', default: 'data/companies.yaml' },
