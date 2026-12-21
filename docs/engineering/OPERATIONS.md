@@ -7,7 +7,7 @@
 | `crawl.yml` | 05:00 daily | nightly crawl (planner → shards → finalizer) |
 | `digest.yml` | 12:00 daily (≈ 07:00 ET, 08:00 during EDT; adjust at DST) | send daily/weekly digests |
 | `smoke.yml` | 04:30 daily | one known board per platform; fails fast if an adapter broke |
-| `keepalive.yml` | Mondays 06:00 | commit a small metrics snapshot (`data/stats/weekly.json`) so scheduled workflows stay enabled; light DB query |
+| `keepalive.yml` | 09:17 daily | light read query on the database so Supabase Free doesn't pause the project (needed until the nightly crawl writes daily). The weekly metrics-snapshot commit that keeps scheduled workflows enabled is still to come. |
 | `discovery.yml` | Sundays 07:00 | rotating qualification scan → opens a PR with proposed additions and removals |
 | `backup.yml` | Sundays 08:00 | `pg_dump` of catalog tables + member tables → encrypted artifact (90-day retention) |
 
@@ -15,7 +15,7 @@
 
 | Hazard | Countermeasure | How you'd notice |
 |---|---|---|
-| Supabase pauses a project after a week of low activity | the nightly crawl writes every day; the keepalive also queries | crawl fails with a connection error → health issue |
+| Supabase pauses a project after a week of low activity | daily `keepalive.yml` query; later the nightly crawl writes every day as well | Supabase emails a pause warning; keepalive or crawl fails with a connection error. If paused, restore from the dashboard, then run `keepalive.yml` manually |
 | GitHub disables scheduled workflows after 60 days without repo activity | weekly keepalive commit by the bot | `smoke.yml` missing for > 36 h → owner email from the GitHub notification on the keepalive failure; check the Actions tab monthly |
 | Resend daily cap (100/day) | digest budget guard at 70/day | `digest_sends` shortfall in the job summary |
 | No automatic backups on Supabase Free | weekly `backup.yml` | backup job failure issue |
