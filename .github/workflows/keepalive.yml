@@ -1,0 +1,40 @@
+name: Keepalive (database)
+
+# Supabase Free pauses a project after about a week without enough activity.
+# Until the nightly crawl writes to the database every day, this job runs a
+# light read query daily so the project stays active. Counts only; no personal
+# data is printed. Needs the SUPABASE_DB_URL repository secret (Session pooler URL).
+
+on:
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keepalive
+  cancel-in-progress: true
+
+jobs:
+  ping-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check secret
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::error::SUPABASE_DB_URL secret is not set. See docs/engineering/OPERATIONS.md."
+            exit 1
+          fi
+      - name: Query the database
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -At -c \
+            "select 'companies=' || count(*) from public.companies;" \
+            -c "select 'roles=' || count(*) from public.roles;" \
+            -c "select 'db_time=' || now();" | tee -a "$GITHUB_STEP_SUMMARY"
