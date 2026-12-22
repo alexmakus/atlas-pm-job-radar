@@ -3,6 +3,9 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormatsModule from 'ajv-formats';
 import { parse, stringify } from 'yaml';
 
+/** One of the controlled industries in data/schema/companies.schema.json. */
+export type Industry = string;
+
 export interface RegistryBoard {
   platform: string;
   token: string;

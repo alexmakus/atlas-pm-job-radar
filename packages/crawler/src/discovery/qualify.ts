@@ -1,7 +1,8 @@
 import { classifyTitle, rolesRegion } from '@radar/shared';
 import { adapters } from '../adapters/index.js';
+import type { Seed } from './resolve.js';
 import { HttpError } from '../http.js';
-import { slugify, type RegistryCompany } from '../registry.js';
+import { slugify, type RegistryBoard, type RegistryCompany } from '../registry.js';
 import type { Platform } from '@radar/shared';
 import type { Board, Completeness, FetchCtx } from '../types.js';
 
@@ -11,6 +12,8 @@ export interface Candidate {
   platform: string;
   token: string;
   source: string;
+  /** Facts from our own employer list; absent for boards from ATS lists. */
+  seed?: Seed;
 }
 
 export type Outcome =
@@ -47,6 +50,8 @@ const EXCLUDED_PLATFORMS = new Set(['apple', 'meta', 'linkedin', 'indeed', 'glas
  * Boards that are job aggregators or recruiting agencies rather than employers: they
  * repost other companies' roles (PRD §5.3, ADR-0001). Key: `platform:token`.
  */
+/** Jobs read per board where the ATS pages its results (most relevant come first). */
+const SAMPLE_LIMIT = 200;
 /** Detail requests allowed per board to resolve vague locations. */
 const MAX_DETAIL_LOOKUPS = 10;
 
@@ -144,6 +149,7 @@ export async function qualifyBoard(candidate: Candidate, ctx: FetchCtx): Promise
     companyId: 0,
     platform: candidate.platform as Platform,
     token: candidate.token,
+    sampleLimit: SAMPLE_LIMIT,
   };
   try {
     const result = await adapter.fetchBoard(board, ctx);
@@ -238,10 +244,14 @@ export function mergeQualified(
   let added = 0;
   let refreshed = 0;
   for (const r of results) {
-    if (r.outcome !== 'qualified') continue;
+    const seed = r.candidate.seed;
+    // Curated Philadelphia employers stay on the list whenever their board is readable (§1).
+    const readable = r.totalJobs !== undefined && r.totalJobs > 0;
+    if (r.outcome !== 'qualified' && !(seed?.philly && readable)) continue;
     const key = `${r.candidate.platform}:${r.candidate.token}`;
     const existing = byBoard.get(key);
     if (existing) {
+      applySeed(existing.company, seed);
       const b = existing.company.boards[existing.index];
       if (b) {
         b.last_qualified_at = scanDate;
@@ -250,7 +260,21 @@ export function mergeQualified(
       refreshed++;
       continue;
     }
-    const name = cleanCompanyName(r.boardName || r.candidate.name);
+    const board: RegistryBoard = {
+      platform: r.candidate.platform,
+      token: r.candidate.token,
+      enabled: true,
+      last_qualified_at: scanDate,
+      open_pm_roles_at_scan: r.usCaPmRoles ?? 0,
+    };
+    // A second board of an employer we already list belongs to the same company.
+    const owner = seed && out.find((c) => c.website === `https://${seed.website}`);
+    if (owner) {
+      byBoard.set(key, { company: owner, index: owner.boards.push(board) - 1 });
+      added++;
+      continue;
+    }
+    const name = seed ? seed.name : cleanCompanyName(r.boardName || r.candidate.name);
     let slug = slugify(name) || slugify(r.candidate.token);
     if (slugs.has(slug)) slug = `${slug}-${slugify(r.candidate.platform)}`;
     let n = 2;
@@ -265,22 +289,42 @@ export function mergeQualified(
       is_philly_curated: false,
       status: 'active',
       inclusion_reason: `Qualification scan ${scanDate}: ${r.usCaPmRoles} open in-scope PM role(s) in the US/Canada on the live board`,
-      boards: [
-        {
-          platform: r.candidate.platform,
-          token: r.candidate.token,
-          enabled: true,
-          last_qualified_at: scanDate,
-          open_pm_roles_at_scan: r.usCaPmRoles ?? 0,
-        },
-      ],
+      boards: [board],
       reviewed_at: null,
     };
+    applySeed(company, seed);
     out.push(company);
     byBoard.set(key, { company, index: 0 });
     added++;
   }
   return { registry: out, added, refreshed };
+}
+
+function applySeed(company: RegistryCompany, seed: Seed | undefined): void {
+  if (!seed) return;
+  company.website ??= `https://${seed.website}`;
+  if (seed.industry) company.industry ??= seed.industry;
+  if (seed.philly) company.is_philly_curated = true;
+}
+
+/**
+ * Big employers often run several Workday sites that repeat the same jobs. Keep the
+ * site with the most US/Canada PM roles per tenant.
+ */
+export function bestSitePerTenant(results: QualifyResult[]): QualifyResult[] {
+  const best = new Map<string, QualifyResult>();
+  const out: QualifyResult[] = [];
+  for (const r of results) {
+    if (r.candidate.platform !== 'workday' || !r.candidate.seed) {
+      out.push(r);
+      continue;
+    }
+    const tenant = r.candidate.token.split('|')[0] ?? '';
+    const score = (x: QualifyResult) => (x.usCaPmRoles ?? -1) * 1e6 + (x.totalJobs ?? -1);
+    const prev = best.get(tenant);
+    if (!prev || score(r) > score(prev)) best.set(tenant, r);
+  }
+  return [...out, ...best.values()];
 }
 
 export function summarize(results: QualifyResult[]): Record<string, number> {

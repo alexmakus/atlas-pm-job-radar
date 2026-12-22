@@ -105,7 +105,7 @@ export const workday: Adapter = {
     const now = new Date();
     const jobs: RawJob[] = [];
     let total: number | undefined;
-    for (let offset = 0; offset < MAX_JOBS; offset += PAGE) {
+    for (let offset = 0; offset < (board.sampleLimit ?? MAX_JOBS); offset += PAGE) {
       // A failed page throws: a partial board must fail as a whole (ATS reference).
       const page = await postJson<WdList>(ctx, `${api}/jobs`, {
         appliedFacets: {},

@@ -31,6 +31,11 @@ export class HttpError extends Error {
   }
 }
 
+/** Hosts that share one rate limit are paced as one (every Workday tenant is one service). */
+export function paceKey(host: string): string {
+  return host.endsWith('.myworkdayjobs.com') ? 'myworkdayjobs.com' : host;
+}
+
 const defaultSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /**
@@ -57,7 +62,7 @@ export function createFetchCtx(opts: FetchCtxOptions): FetchCtx {
   }
 
   async function oneRequest(url: string, init: RequestInit | undefined): Promise<Response> {
-    const host = new URL(url).host;
+    const host = paceKey(new URL(url).host);
     const wait = (nextAt.get(host) ?? 0) - now();
     if (wait > 0) await sleep(wait);
     nextAt.set(host, now() + intervalFor(host));
@@ -94,7 +99,7 @@ export function createFetchCtx(opts: FetchCtxOptions): FetchCtx {
   }
 
   function politeFetch(url: string, init?: RequestInit): Promise<Response> {
-    const host = new URL(url).host;
+    const host = paceKey(new URL(url).host);
     const prev = queues.get(host) ?? Promise.resolve();
     const next = prev.catch(() => undefined).then(() => withRetries(url, init));
     queues.set(host, next);
