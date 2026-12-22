@@ -3,26 +3,34 @@
  * its live ATS, and adds boards with open in-scope PM roles to data/companies.yaml.
  *
  *   pnpm discovery:qualify --candidates data/candidates/x.csv[=source] [...]
+ *     [--seeds data/seeds/employers.csv] [--identifiers dir]
  *     [--platforms greenhouse,lever,ashby] [--offset 0] [--limit 500]
  *     [--registry data/companies.yaml] [--report data/candidates/report.json]
  *
  * Needs CRAWLER_CONTACT_URL (used in the User-Agent).
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { createFetchCtx, consoleLogger } from '../http.js';
 import { loadRegistry, saveRegistry, validateRegistry } from '../registry.js';
+import { resolveSeed, seedsFromRows, type IdentifierLists } from '../discovery/resolve.js';
 import {
+  bestSitePerTenant,
   candidatesFromRows,
   mergeQualified,
   parseCsv,
   prepareCandidates,
   qualifyAll,
   summarize,
+  type Candidate,
 } from '../discovery/qualify.js';
 
 const { values } = parseArgs({
   options: {
+    /** Our own employer list: names and websites, resolved to boards at run time. */
+    seeds: { type: 'string', multiple: true, default: [] },
+    /** Directory of <platform>_tokens.json identifier lists to look seeds up in. */
+    identifiers: { type: 'string' },
     candidates: { type: 'string', multiple: true, default: [] },
     platforms: { type: 'string', default: 'greenhouse,lever,ashby,workday' },
     offset: { type: 'string', default: '0' },
@@ -41,28 +49,73 @@ if (!contactUrl) {
 }
 
 const platforms = new Set(values.platforms.split(',').map((p) => p.trim()));
+// `--platforms` filters the candidate CSVs only; seeds are scanned on any readable platform.
 const all = values.candidates.flatMap((spec) => {
   const [path = '', source = path] = spec.split('=');
   return candidatesFromRows(parseCsv(readFileSync(path, 'utf8')), source);
 });
-const candidates = prepareCandidates(all)
+const listed = prepareCandidates(all)
   .filter((c) => platforms.has(c.platform))
   .slice(Number(values.offset), Number(values.offset) + Number(values.limit));
-
-consoleLogger.info('qualification scan starting', {
-  candidates: candidates.length,
-  platforms: [...platforms],
-});
 
 const ctx = createFetchCtx({
   contactUrl,
   perHostIntervalMs: 500,
   // ATS reference notes: Greenhouse rate-limits hard on parallel calls.
-  hostIntervalMs: { 'boards-api.greenhouse.io': 1000 },
+  // Workday limits by caller across all tenants: 62 of 102 boards got 429 when paced per host.
+  hostIntervalMs: { 'boards-api.greenhouse.io': 1000, 'myworkdayjobs.com': 1000 },
+  maxRetries: 5,
 });
 
-const results = await qualifyAll(candidates, ctx, Number(values.concurrency), (r, done) => {
+const lists: IdentifierLists = {};
+if (values.identifiers) {
+  for (const platform of ['greenhouse', 'lever', 'ashby', 'workday', 'icims']) {
+    const file = `${values.identifiers}/${platform}_tokens.json`;
+    if (existsSync(file)) lists[platform] = JSON.parse(readFileSync(file, 'utf8')) as string[];
+  }
+}
+const seeds = values.seeds.flatMap((f) => seedsFromRows(parseCsv(readFileSync(f, 'utf8'))));
+// Careers pages: many hosts, one or two pages each, so fail fast instead of retrying.
+const pageCtx = createFetchCtx({ contactUrl, maxRetries: 0, timeoutMs: 12_000 });
+const resolved: Candidate[] = [];
+let nextSeed = 0;
+await Promise.all(
+  Array.from({ length: Math.min(16, seeds.length) }, async () => {
+    for (let seed = seeds[nextSeed++]; seed; seed = seeds[nextSeed++]) {
+      const r = await resolveSeed(seed, pageCtx, ctx, lists);
+      consoleLogger.info('resolved', {
+        name: seed.name,
+        method: r.method,
+        boards: r.boards.map((b) => `${b.platform}:${b.token}`),
+        otherAts: r.otherAts,
+        pages: r.pagesRead,
+      });
+      for (const b of r.boards) {
+        resolved.push({ ...b, name: seed.name, source: `employer list (${r.method})`, seed });
+      }
+    }
+  }),
+);
+// Seeds first, so their curated facts win over the same board from another list.
+const candidates = prepareCandidates([...resolved, ...listed]);
+consoleLogger.info('qualification scan starting', {
+  seeds: seeds.length,
+  fromSeeds: resolved.length,
+  candidates: candidates.length,
+  platforms: [...platforms],
+});
+
+const scanned = await qualifyAll(candidates, ctx, Number(values.concurrency), (r, done) => {
   if (done % 50 === 0) consoleLogger.info('progress', { done, of: candidates.length });
+  if (r.candidate.seed)
+    consoleLogger.info('seed board', {
+      name: r.candidate.name,
+      board: `${r.candidate.platform}:${r.candidate.token}`,
+      outcome: r.outcome,
+      jobs: r.totalJobs,
+      pm: r.usCaPmRoles,
+      sample: r.sampleTitles,
+    });
   if (r.outcome === 'error')
     consoleLogger.warn('board error', {
       board: `${r.candidate.platform}:${r.candidate.token}`,
@@ -70,6 +123,7 @@ const results = await qualifyAll(candidates, ctx, Number(values.concurrency), (r
     });
 });
 
+const results = bestSitePerTenant(scanned);
 const scanDate = new Date().toISOString().slice(0, 10);
 const before = loadRegistry(values.registry);
 const { registry, added, refreshed } = mergeQualified(before, results, scanDate);

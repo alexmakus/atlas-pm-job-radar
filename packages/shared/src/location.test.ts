@@ -19,6 +19,10 @@ describe('matchUsCa', () => {
     'Conshohocken, PA',
     'North America',
     'Seattle or Remote',
+    'Boise, ID',
+    'Wilmington, DE',
+    'Athens, GA',
+    'US-PA-Philadelphia',
   ])('%s is US/CA', (loc) => expect(matchUsCa(loc)).toBe('us_ca'));
 
   it.each([
@@ -30,6 +34,10 @@ describe('matchUsCa', () => {
     'Remote - EMEA',
     'São Paulo',
     'Dubai',
+    'Jakarta, ID',
+    'Berlin, DE',
+    'Tel Aviv, IL',
+    'Bengaluru, KA, IN',
   ])('%s is elsewhere', (loc) => expect(matchUsCa(loc)).toBe('other'));
 
   it.each(['Remote', 'Anywhere', 'Hybrid', '', 'HQ'])('%s is unknown', (loc) =>

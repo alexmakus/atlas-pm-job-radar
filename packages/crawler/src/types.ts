@@ -6,6 +6,11 @@ export interface Board {
   companyId: number;
   platform: Platform;
   token: string;
+  /**
+   * Stop after about this many jobs. Discovery only samples a board, and a capped read
+   * reports as truncated, so it can never close roles.
+   */
+  sampleLimit?: number;
 }
 
 export type PostedAtPrecision = 'exact' | 'day' | 'relative';

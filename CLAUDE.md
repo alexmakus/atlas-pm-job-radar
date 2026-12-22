@@ -25,8 +25,9 @@ Node 22 (`.nvmrc`) and pnpm (version pinned in `package.json`; `corepack enable`
 - Deploy: automatic on merge to `main` (Cloudflare Workers Builds runs `pnpm run build`, then `npx wrangler deploy` using `wrangler.jsonc`). Check config locally with `npx wrangler deploy --dry-run`.
 - Web app locally: `pnpm --filter @radar/web dev`
 - Company registry: `pnpm registry:validate` checks `data/companies.yaml` against `data/schema/companies.schema.json`.
+- Employers to look for: `data/seeds/employers.csv` (names and websites; boards are found at scan time).
 - Qualification scan: `CRAWLER_CONTACT_URL=<url> pnpm discovery:qualify --candidates <csv>[=source] [--platforms greenhouse,lever,ashby]` (needs network to ATS hosts; normally run by `discovery.yml`).
-- Adapters live in `packages/crawler/src/adapters/` (Greenhouse, Lever, Ashby, Workday so far); tests use `fakeCtx` from `src/test-utils.ts`, never the network.
+- Adapters live in `packages/crawler/src/adapters/` (Greenhouse, Lever, Ashby, Workday, Oracle, SmartRecruiters, iCIMS, Rippling, BambooHR so far); tests use `fakeCtx` from `src/test-utils.ts`, never the network.
 - Database: migrations in `supabase/migrations/` (timestamped, forward-only). SQL tests in `supabase/sql-tests/*.test.sql` (plain SQL; a failed assertion raises).
   - With Docker: `supabase db start`, then `pnpm db:test postgresql://postgres:postgres@127.0.0.1:54322/postgres`.
   - Without Docker, on a plain local Postgres with an empty database: `pnpm db:test --local <db-url>` (applies a minimal Supabase stub, then the migrations).

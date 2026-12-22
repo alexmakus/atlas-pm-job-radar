@@ -218,6 +218,45 @@ const OTHER = [
   'emea',
   'apac',
   'latam',
+  'selangor',
+  'petaling jaya',
+  'chennai',
+  'noida',
+  'haifa',
+  'herzliya',
+  'jerusalem',
+  'hamburg',
+  'frankfurt',
+  'cologne',
+  'bogota',
+  'bogotá',
+  'medellin',
+  'medellín',
+  'buenos aires',
+  'krakow',
+  'kraków',
+  'bucharest',
+  'romania',
+  'budapest',
+  'hungary',
+  'prague',
+  'czech',
+  'ukraine',
+  'kyiv',
+  'belgium',
+  'brussels',
+  'austria',
+  'vienna',
+  'norway',
+  'oslo',
+  'finland',
+  'helsinki',
+  'greece',
+  'athens',
+  'costa rica',
+  'pakistan',
+  'bangladesh',
+  'sri lanka',
   'europe',
   'asia',
 ];
@@ -244,10 +283,21 @@ const CODE = new RegExp(
   `(^|[,/(\\-–]\\s*)(${[...Object.keys(US_STATES), ...Object.keys(CA_PROVINCES)].join('|')})(\\s*[,)/\\-–]|\\s*$)`,
 );
 
+/** State codes that are also ISO codes of countries with large tech hubs. */
+const COUNTRY_CODES = new Set(['DE', 'IN', 'ID', 'IL', 'CO', 'AR']);
+const NAMES_US_CA = /\b(usa?|united states|canada)\b/;
+
 export function matchUsCa(raw: string): RegionMatch {
   const original = raw.trim();
   if (!original) return 'unknown';
-  if (CODE.test(original)) return 'us_ca';
+  const code = CODE.exec(original)?.[2];
+  // "Jakarta, ID" or "Berlin, DE": these state codes are also country codes, so a
+  // foreign place name next to one means the country.
+  const lower = original.toLowerCase();
+  const foreign =
+    code !== undefined && COUNTRY_CODES.has(code) && OTHER_WORDS.some((re) => re.test(lower));
+  if (foreign && !NAMES_US_CA.test(lower)) return 'other';
+  if (code !== undefined) return 'us_ca';
   const s = original.toLowerCase();
   // "Georgia" (country) and "Washington" are ambiguous; state lists win, which is fine here.
   if (US_CA_WORDS.some((re) => re.test(s))) return 'us_ca';

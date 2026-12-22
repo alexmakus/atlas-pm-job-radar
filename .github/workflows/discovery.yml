@@ -6,19 +6,23 @@ name: Discovery (qualification scan)
 # workflow's own token would not trigger CI, so auto-merge could never fire).
 #
 # Candidate sources are read at run time and never committed:
+#   - data/seeds/employers.csv: our own employer list (committed), names and websites
+#     only; job boards are found from each employer's careers page at run time
 #   - the public board list of the open-source Tolara Atlas project, pinned to a
-#     commit (no licence: used only as a list of boards to check, see COMPANY_LIST §2)
+#     commit (no licence: used only as a list of boards to check, see COMPANY_LIST §2),
+#     and its public ATS identifier lists, used to look up our own seeds by name
 
 on:
   # Pushing a scan/* branch (cut from main) starts a scan with the defaults below,
-  # so a scan can be requested without the Actions UI.
+  # so a scan can be requested without the Actions UI. A scan/seeds-* branch scans our
+  # employer list plus the Workday part of the public list, not every startup board.
   push:
     branches: ['scan/**']
   workflow_dispatch:
     inputs:
       platforms:
-        description: Platforms to scan (comma-separated)
-        default: greenhouse,lever,ashby,workday
+        description: Platforms to scan from the public list (our employer list is always scanned)
+        default: greenhouse,lever,ashby,workday,oracle,smartrecruiters,icims,rippling,bamboohr
       offset:
         description: Skip this many candidates (for slicing a long scan)
         default: '0'
@@ -34,12 +38,13 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  ALL_PLATFORMS: greenhouse,lever,ashby,workday,oracle,smartrecruiters,icims,rippling,bamboohr
   TOLARA_COMMIT: d678c561d00961fcb9772c25322c8932e4d6c222
 
 jobs:
   qualify:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -52,6 +57,11 @@ jobs:
       - name: Fetch candidate lists (not committed)
         run: |
           mkdir -p data/candidates
+          base="https://raw.githubusercontent.com/GabeTHEGeek/tolara-atlas/${TOLARA_COMMIT}/data"
+          mkdir -p data/candidates/ids
+          for p in greenhouse lever ashby workday icims; do
+            curl -fsSL "$base/discovery/${p}_tokens.json" -o "data/candidates/ids/${p}_tokens.json"
+          done
           curl -fsSL "https://raw.githubusercontent.com/GabeTHEGeek/tolara-atlas/${TOLARA_COMMIT}/data/companies.csv" \
             -o data/candidates/tolara-companies.csv
           wc -l data/candidates/tolara-companies.csv
@@ -59,11 +69,12 @@ jobs:
       - name: Qualification scan
         env:
           CRAWLER_CONTACT_URL: ${{ secrets.CRAWLER_CONTACT_URL }}
-          PLATFORMS: ${{ inputs.platforms || 'greenhouse,lever,ashby,workday' }}
+          PLATFORMS: ${{ inputs.platforms || (startsWith(github.ref_name, 'scan/seeds-') && 'workday') || env.ALL_PLATFORMS }}
           OFFSET: ${{ inputs.offset || '0' }}
           LIMIT: ${{ inputs.limit || '5000' }}
         run: |
           pnpm discovery:qualify \
+            --seeds data/seeds/employers.csv --identifiers data/candidates/ids \
             --candidates "data/candidates/tolara-companies.csv=tolara-atlas@${TOLARA_COMMIT:0:7}" \
             --platforms "$PLATFORMS" --offset "$OFFSET" --limit "$LIMIT"
 
