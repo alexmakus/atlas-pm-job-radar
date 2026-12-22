@@ -73,7 +73,7 @@ jobs:
           PLATFORMS: ${{ inputs.platforms || ((startsWith(github.ref_name, 'scan/seeds-') || startsWith(github.ref_name, 'scan/pending-')) && 'workday') || env.ALL_PLATFORMS }}
           OFFSET: ${{ inputs.offset || '0' }}
           LIMIT: ${{ inputs.limit || '5000' }}
-          PENDING: ${{ startsWith(github.ref_name, 'scan/pending-') && '--boards data/seeds/boards.csv --new-only' || '' }}
+          PENDING: ${{ startsWith(github.ref_name, 'scan/pending-') && '--boards data/seeds/boards.csv --new-only --workday-interval 20 --max-minutes 110' || '' }}
         run: |
           pnpm discovery:qualify \
             --seeds data/seeds/employers.csv --identifiers data/candidates/ids $PENDING \

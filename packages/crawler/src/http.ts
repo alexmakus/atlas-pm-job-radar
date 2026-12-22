@@ -8,6 +8,8 @@ export interface FetchCtxOptions {
   /** Per-host overrides, e.g. Greenhouse 1 req/s. */
   hostIntervalMs?: Record<string, number>;
   maxRetries?: number;
+  /** Wait for a paused host instead of answering 429 at once (unhurried scans). */
+  waitOutPauses?: boolean;
   /** Per-host retry limits, keyed like `hostIntervalMs`. */
   hostMaxRetries?: Record<string, number>;
   timeoutMs?: number;
@@ -84,7 +86,11 @@ export function createFetchCtx(opts: FetchCtxOptions): FetchCtx {
   async function withRetries(url: string, init: RequestInit | undefined): Promise<Response> {
     const key = paceKey(new URL(url).host);
     const retries = opts.hostMaxRetries?.[key] ?? maxRetries;
-    if ((restUntil.get(key) ?? 0) > now()) return new Response(null, { status: 429 });
+    const rest = (restUntil.get(key) ?? 0) - now();
+    if (rest > 0) {
+      if (!opts.waitOutPauses) return new Response(null, { status: 429 });
+      await sleep(rest);
+    }
     for (let attempt = 0; ; attempt++) {
       let res: Response | undefined;
       try {

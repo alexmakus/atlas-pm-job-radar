@@ -205,6 +205,7 @@ export async function qualifyAll(
   ctx: FetchCtx,
   concurrency = 8,
   onResult?: (r: QualifyResult, done: number) => void,
+  deadline = Infinity,
 ): Promise<QualifyResult[]> {
   const results: QualifyResult[] = new Array(candidates.length);
   let next = 0;
@@ -214,7 +215,10 @@ export async function qualifyAll(
       const i = next++;
       const c = candidates[i];
       if (!c) continue;
-      results[i] = await qualifyBoard(c, ctx);
+      results[i] =
+        Date.now() > deadline
+          ? { candidate: c, outcome: 'error', error: 'out of time' }
+          : await qualifyBoard(c, ctx);
       done++;
       onResult?.(results[i], done);
     }
