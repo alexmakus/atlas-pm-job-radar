@@ -64,6 +64,13 @@ describe('crawlBoard', () => {
     );
     expect(r).toMatchObject({ outcome: 'failed', httpStatus: 404, roles: [] });
   });
+  it('treats throttling as not reached', async () => {
+    const r = await crawlBoard(
+      board('lever', 'a'),
+      fakeCtx(() => ({ status: 429 })),
+    );
+    expect(r).toMatchObject({ outcome: 'skipped', roles: [] });
+  });
   it('is not complete when a vague location could not be resolved', async () => {
     const ctx = fakeCtx((u) =>
       u.pathname.endsWith('/jobs')

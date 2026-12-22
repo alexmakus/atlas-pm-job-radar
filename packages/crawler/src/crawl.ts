@@ -69,6 +69,10 @@ export async function crawlBoard(board: Board, ctx: FetchCtx): Promise<BoardResu
       total: result.reportedTotal ?? null,
     });
   } catch (err) {
+    // Throttled is "not reached", not "broken": the board goes to the front tomorrow.
+    if (err instanceof HttpError && err.status === 429) {
+      return done({ outcome: 'skipped', httpStatus: 429, error: 'throttled' });
+    }
     return done({
       outcome: 'failed',
       httpStatus: err instanceof HttpError ? err.status : null,

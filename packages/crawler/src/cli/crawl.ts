@@ -36,8 +36,8 @@ const env = (name: string): string => {
 const started = Date.now();
 const ctx = createFetchCtx({
   contactUrl: env('CRAWLER_CONTACT_URL'),
-  hostIntervalMs: { 'boards-api.greenhouse.io': 1000, 'myworkdayjobs.com': 1000 },
-  maxRetries: 5,
+  hostIntervalMs: { 'boards-api.greenhouse.io': 1000, 'myworkdayjobs.com': 3000 },
+  hostMaxRetries: { 'myworkdayjobs.com': 1 },
 });
 const db = values['dry-run']
   ? null

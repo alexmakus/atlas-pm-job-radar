@@ -69,7 +69,7 @@ registry sync → plan shards → for each board: fetch → parse → normalize 
 ```
 
 ### 4.1 Sharding and scheduling
-> **v1 as built (2026-12-22):** one job (`crawl.yml`, 06:23 UTC), no shards. Platforms run side by side with per-host pacing, and all Workday tenants share one 1 req/s queue, because Workday limits by caller. Shards run on separate machines and would each get their own limit, so they stay an option if a run nears the 170-minute budget. Boards not reached are `skipped` and go first the next night.
+> **v1 as built (2026-12-22):** one job (`crawl.yml`, 06:23 UTC), no shards. Platforms run side by side with per-host pacing, and all Workday tenants share one queue (one request every 3 seconds), because Workday limits by caller. Shards run on separate machines and would each get their own limit, so they stay an option if a run nears the 170-minute budget. Boards not reached or throttled (429) are `skipped` and go first the next night. Workday often refuses shared cloud addresses, so its employers may refresh every few days rather than nightly.
 
 - The planner groups boards by **host** (so pacing is per host) and balances shards by estimated request count. Target: ≤ 8 shards, each ≤ 45 minutes.
 - Greenhouse, Lever and Ashby each get their own shard(s). Workday tenants are spread across shards; each tenant still gets one request at a time.
