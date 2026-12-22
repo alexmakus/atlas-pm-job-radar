@@ -29,6 +29,10 @@ const { values } = parseArgs({
   options: {
     /** Our own employer list: names and websites, resolved to boards at run time. */
     seeds: { type: 'string', multiple: true, default: [] },
+    /** Boards already found for our employers (name,platform,token), waiting to be read. */
+    boards: { type: 'string' },
+    /** Leave out boards that are already in the registry. */
+    'new-only': { type: 'boolean', default: false },
     /** Directory of <platform>_tokens.json identifier lists to look seeds up in. */
     identifiers: { type: 'string' },
     candidates: { type: 'string', multiple: true, default: [] },
@@ -64,7 +68,7 @@ const ctx = createFetchCtx({
   // ATS reference notes: Greenhouse rate-limits hard on parallel calls.
   // Workday limits by caller across all tenants: 62 of 102 boards got 429 when paced per host.
   hostIntervalMs: { 'boards-api.greenhouse.io': 1000, 'myworkdayjobs.com': 1000 },
-  maxRetries: 5,
+  hostMaxRetries: { 'myworkdayjobs.com': 1 },
 });
 
 const lists: IdentifierLists = {};
@@ -74,7 +78,17 @@ if (values.identifiers) {
     if (existsSync(file)) lists[platform] = JSON.parse(readFileSync(file, 'utf8')) as string[];
   }
 }
-const seeds = values.seeds.flatMap((f) => seedsFromRows(parseCsv(readFileSync(f, 'utf8'))));
+const employers = values.seeds.flatMap((f) => seedsFromRows(parseCsv(readFileSync(f, 'utf8'))));
+const byName = new Map(employers.map((s) => [s.name, s]));
+const known = values.boards
+  ? candidatesFromRows(parseCsv(readFileSync(values.boards, 'utf8')), 'employer list')
+  : [];
+for (const c of known) {
+  const seed = byName.get(c.name);
+  if (seed) c.seed = seed;
+}
+// With --boards, read just those; without it, look every employer's board up again.
+const seeds = values.boards ? [] : employers;
 // Careers pages: many hosts, one or two pages each, so fail fast instead of retrying.
 const pageCtx = createFetchCtx({ contactUrl, maxRetries: 0, timeoutMs: 12_000 });
 const resolved: Candidate[] = [];
@@ -97,7 +111,14 @@ await Promise.all(
   }),
 );
 // Seeds first, so their curated facts win over the same board from another list.
-const candidates = prepareCandidates([...resolved, ...listed]);
+const inRegistry = new Set(
+  loadRegistry(values.registry).flatMap((c) =>
+    c.boards.map((b) => `${b.platform}:${b.token}`.toLowerCase()),
+  ),
+);
+const candidates = prepareCandidates([...known, ...resolved, ...listed]).filter(
+  (c) => !values['new-only'] || !inRegistry.has(`${c.platform}:${c.token}`.toLowerCase()),
+);
 consoleLogger.info('qualification scan starting', {
   seeds: seeds.length,
   fromSeeds: resolved.length,

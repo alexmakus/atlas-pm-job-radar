@@ -40,7 +40,7 @@
 2. If the registry changed, the run pushes a `bot/registry-<run id>` branch (see the run summary).
 3. Open a PR from that branch to `main` (Claude does this). CI validates the registry; the PR auto-merges when green.
 
-To add employers, append rows to `data/seeds/employers.csv` (name and website are enough), merge, then push a `scan/seeds-<anything>` branch. The run log has one `resolved` line per employer (which board was found and how, or which unsupported job system it uses) and one `seed board` line per board scanned.
+To add employers, append rows to `data/seeds/employers.csv` (name and website are enough), merge, then push a `scan/seeds-<anything>` branch. To retry boards that were throttled, push a `scan/pending-<anything>` branch. The run log has one `resolved` line per employer (which board was found and how, or which unsupported job system it uses) and one `seed board` line per board scanned.
 
 ### Database migrations
 - New files in `supabase/migrations/` apply to production automatically when merged to `main` (`db-migrate.yml`, `supabase db push`). Re-run from Actions → **Apply database migrations** → **Run workflow**.

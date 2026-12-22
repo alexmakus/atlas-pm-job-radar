@@ -101,11 +101,15 @@ async function postJson<T>(ctx: FetchCtx, url: string, body: unknown): Promise<T
 export const workday: Adapter = {
   platform: 'workday',
   async fetchBoard(board: Board, ctx: FetchCtx): Promise<BoardFetchResult> {
-    const { api, web, searchText } = parseWorkdayToken(board.token);
+    const token = parseWorkdayToken(board.token);
+    const { api, web } = token;
+    // A sample asks for the most relevant PM postings and stops after one page.
+    const searchText = board.sampleLimit ? 'product manager' : token.searchText;
+    const max = board.sampleLimit ? PAGE : MAX_JOBS;
     const now = new Date();
     const jobs: RawJob[] = [];
     let total: number | undefined;
-    for (let offset = 0; offset < (board.sampleLimit ?? MAX_JOBS); offset += PAGE) {
+    for (let offset = 0; offset < max; offset += PAGE) {
       // A failed page throws: a partial board must fail as a whole (ATS reference).
       const page = await postJson<WdList>(ctx, `${api}/jobs`, {
         appliedFacets: {},
@@ -116,7 +120,12 @@ export const workday: Adapter = {
       // Workday reports total on the first page only.
       if (offset === 0 && typeof page.total === 'number') total = page.total;
       const postings = page.jobPostings ?? [];
-      jobs.push(...postings.map((p) => mapWorkdayPosting(p, web, now)));
+      // Some tenants list placeholder rows without a title.
+      jobs.push(
+        ...postings
+          .filter((p) => p.title && p.externalPath)
+          .map((p) => mapWorkdayPosting(p, web, now)),
+      );
       if (postings.length < PAGE || (total !== undefined && jobs.length >= total)) break;
     }
     const result: BoardFetchResult = { jobs };

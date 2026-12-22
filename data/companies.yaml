@@ -121,6 +121,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 2
   reviewed_at: null
+- slug: acronis
+  name: Acronis
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: open in-scope PM roles with no country given on the live board"
+  boards:
+    - platform: workday
+      token: acronis|wd502|acronis_careers
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://acronis.com
+  industry: Software/SaaS
 - slug: adaptive-shield
   name: Adaptive Shield
   size_band: unknown
@@ -151,6 +168,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 4
   reviewed_at: null
+- slug: addigy
+  name: Addigy
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: open in-scope PM roles with no country given on the live board"
+  boards:
+    - platform: bamboohr
+      token: addigy
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://addigy.com
+  industry: Software/SaaS
 - slug: adhoclabs
   name: Adhoclabs
   size_band: unknown
@@ -178,9 +212,11 @@
     - platform: greenhouse
       token: adyen
       enabled: true
-      last_qualified_at: 2026-12-15
+      last_qualified_at: 2026-12-22
       open_pm_roles_at_scan: 4
   reviewed_at: null
+  website: https://adyen.com
+  industry: Fintech
 - slug: aegis-ai
   name: Aegis AI
   size_band: unknown
@@ -346,6 +382,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: alarm-com
+  name: Alarm.com
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 2 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: alarmcom
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 2
+  reviewed_at: null
+  website: https://alarm.com
+  industry: Industrial/IoT
 - slug: alchemy
   name: Alchemy
   size_band: unknown
@@ -571,6 +624,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 10
   reviewed_at: null
+- slug: anyscale
+  name: Anyscale
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: ashby
+      token: anyscale
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://anyscale.com
+  industry: AI/ML
 - slug: apex-technology
   name: Apex Technology
   size_band: unknown
@@ -586,6 +656,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: appian
+  name: Appian
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 2 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: appian
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 2
+  reviewed_at: null
+  website: https://appian.com
+  industry: Software/SaaS
 - slug: applied-compute
   name: Applied Compute
   size_band: unknown
@@ -676,6 +763,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: arctic-wolf
+  name: Arctic Wolf
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 2 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: arcticwolf|wd1|External
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 2
+  reviewed_at: null
+  website: https://arcticwolf.com
+  industry: Cybersecurity
 - slug: arlo
   name: Arlo
   size_band: unknown
@@ -901,6 +1005,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: avidxchange
+  name: AvidXchange
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: avidxchangeinc
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://avidxchange.com
+  industry: Fintech
 - slug: avoca
   name: Avoca
   size_band: unknown
@@ -916,6 +1037,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: axon
+  name: Axon
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 24 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: axon
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 24
+  reviewed_at: null
+  website: https://axon.com
+  industry: Software/SaaS
 - slug: babbel
   name: Babbel
   size_band: unknown
@@ -1051,6 +1189,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 6
   reviewed_at: null
+- slug: best-egg
+  name: Best Egg
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: true
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 0 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: lever
+      token: BestEgg
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://bestegg.com
+  industry: Fintech
 - slug: bestow
   name: Bestow
   size_band: unknown
@@ -1111,6 +1266,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: bigcommerce
+  name: BigCommerce
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: bigcommerce|wd12|Commerce
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://bigcommerce.com
+  industry: Software/SaaS
 - slug: bill
   name: BILL
   size_band: unknown
@@ -1141,6 +1313,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: billtrust
+  name: Billtrust
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: true
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 0 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: billtrust
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://billtrust.com
+  industry: Fintech
 - slug: binti
   name: Binti
   size_band: unknown
@@ -1171,6 +1360,40 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 6
   reviewed_at: null
+- slug: bitly
+  name: Bitly
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: bamboohr
+      token: bitly
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://bitly.com
+  industry: Software/SaaS
+- slug: bitwarden
+  name: Bitwarden
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 2 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: bitwarden
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 2
+  reviewed_at: null
+  website: https://bitwarden.com
+  industry: Cybersecurity
 - slug: bjak
   name: Bjak
   size_band: unknown
@@ -1201,6 +1424,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 2
   reviewed_at: null
+- slug: black-duck
+  name: Black Duck
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: true
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 2 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: blackduck
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 2
+  reviewed_at: null
+  website: https://blackduck.com
+  industry: Software/SaaS
 - slug: blacksky
   name: BlackSky
   size_band: unknown
@@ -1231,6 +1471,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: block
+  name: Block
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: block
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://block.xyz
+  industry: Fintech
 - slug: bobyard
   name: Bobyard
   size_band: unknown
@@ -1531,6 +1788,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: candidly
+  name: Candidly
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: true
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 0 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: candidly
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://getcandidly.com
+  industry: Fintech
 - slug: cantina
   name: Cantina
   size_band: unknown
@@ -1591,6 +1865,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: cerebras
+  name: Cerebras
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: ashby
+      token: cerebras
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://cerebras.ai
+  industry: AI/ML
 - slug: certifyos
   name: CertifyOS
   size_band: unknown
@@ -1741,6 +2032,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: children-s-hospital-of-philadelphia
+  name: Children's Hospital of Philadelphia
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: true
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 0 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: chop|wd108|CHOPExternalCareers
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://chop.edu
+  industry: Healthcare Provider
 - slug: chime-financial-inc
   name: Chime Financial, Inc
   size_band: unknown
@@ -1756,6 +2064,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 6
   reviewed_at: null
+- slug: chubb
+  name: Chubb
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: true
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 3 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: oracle
+      token: fa-ewgu-saasfaprod1.fa.ocs.oraclecloud.com|CX_2001
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 3
+  reviewed_at: null
+  website: https://chubb.com
+  industry: Insurance
 - slug: cinder
   name: Cinder
   size_band: unknown
@@ -1786,6 +2111,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: citizens-bank
+  name: Citizens Bank
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: true
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 10 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: oracle
+      token: hcgn.fa.us2.oraclecloud.com|CX_1
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 10
+  reviewed_at: null
+  website: https://citizensbank.com
+  industry: Financial Services
 - slug: civilgrid
   name: Civilgrid
   size_band: unknown
@@ -2131,6 +2473,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: connectwise
+  name: ConnectWise
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 2 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: connectwise
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 2
+  reviewed_at: null
+  website: https://connectwise.com
+  industry: Software/SaaS
 - slug: constant-contact
   name: Constant Contact
   size_band: unknown
@@ -2161,6 +2520,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: controlup
+  name: ControlUp
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: lever
+      token: controlup
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://controlup.com
+  industry: Software/SaaS
 - slug: convex
   name: Convex
   size_band: unknown
@@ -2326,6 +2702,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 5
   reviewed_at: null
+- slug: csc
+  name: CSC
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: true
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: oracle
+      token: hczw.fa.us2.oraclecloud.com|CX_1001
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://cscglobal.com
+  industry: Software/SaaS
 - slug: curri
   name: Curri
   size_band: unknown
@@ -2356,6 +2749,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: d2l
+  name: D2L
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: d2l
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://d2l.com
+  industry: Education
 - slug: dashlane
   name: Dashlane
   size_band: unknown
@@ -2506,6 +2916,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 2
   reviewed_at: null
+- slug: digitalocean
+  name: DigitalOcean
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 8 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: digitalocean98
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 8
+  reviewed_at: null
+  website: https://digitalocean.com
+  industry: Developer Tools
 - slug: distrokid
   name: DistroKid
   size_band: unknown
@@ -2536,6 +2963,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: docebo
+  name: Docebo
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: ashby
+      token: docebo
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://docebo.com
+  industry: Software/SaaS
 - slug: docker
   name: Docker
   size_band: unknown
@@ -2716,6 +3160,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: dun-and-bradstreet
+  name: Dun & Bradstreet
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: lever
+      token: dnb
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://dnb.com
+  industry: Professional Services/IT Services
 - slug: dune-analytics
   name: Dune Analytics
   size_band: unknown
@@ -2836,6 +3297,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 7
   reviewed_at: null
+- slug: element-84
+  name: Element 84
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: true
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 0 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: ashby
+      token: element84
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://element84.com
+  industry: Software/SaaS
 - slug: eliseai
   name: Eliseai
   size_band: unknown
@@ -2941,6 +3419,40 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 2
   reviewed_at: null
+- slug: emoney-advisor
+  name: eMoney Advisor
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: true
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: open in-scope PM roles with no country given on the live board"
+  boards:
+    - platform: greenhouse
+      token: emoneyadvisor
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://emoneyadvisor.com
+  industry: Software/SaaS
+- slug: energage
+  name: Energage
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: true
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 0 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: energage
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://energage.com
+  industry: Software/SaaS
 - slug: engine
   name: Engine
   size_band: unknown
@@ -3031,6 +3543,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: everbridge
+  name: Everbridge
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: lever
+      token: everbridge
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://everbridge.com
+  industry: Software/SaaS
 - slug: everlaw
   name: Everlaw
   size_band: unknown
@@ -3136,6 +3665,43 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 5
   reviewed_at: null
+- slug: fanatics
+  name: Fanatics
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: true
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 0 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: fanaticsinc
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+    - platform: greenhouse
+      token: fanaticscommerce
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 7
+    - platform: oracle
+      token: fa-exki-saasfaprod1.fa.ocs.oraclecloud.com|CX_1
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+    - platform: greenhouse
+      token: fanaticsfbg
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 5
+    - platform: greenhouse
+      token: fanaticscollectibles
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 5
+  reviewed_at: null
+  website: https://fanaticsinc.com
+  industry: Retail/E-commerce
 - slug: fanduel
   name: FanDuel
   size_band: unknown
@@ -3271,6 +3837,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 3
   reviewed_at: null
+- slug: fingerpaint
+  name: Fingerpaint
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: true
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: ashby
+      token: fingerpaint
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://fingerpaint.com
+  industry: Health Tech
 - slug: fireworks
   name: Fireworks
   size_band: unknown
@@ -3466,6 +4049,40 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 2
   reviewed_at: null
+- slug: flywire
+  name: Flywire
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 2 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: flywire|wd108|flywirecareers
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 2
+  reviewed_at: null
+  website: https://flywire.com
+  industry: Fintech
+- slug: fmc
+  name: FMC
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: true
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: fmc|wd12|FMC
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://fmc.com
+  industry: Industrial/IoT
 - slug: formlabs
   name: Formlabs
   size_band: unknown
@@ -3481,6 +4098,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 7
   reviewed_at: null
+- slug: fortinet
+  name: Fortinet
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 2 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: oracle
+      token: edel.fa.us2.oraclecloud.com|CX_2001
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 2
+  reviewed_at: null
+  website: https://fortinet.com
+  industry: Cybersecurity
 - slug: forus
   name: Forus
   size_band: unknown
@@ -3511,6 +4145,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 3
   reviewed_at: null
+- slug: foxit
+  name: Foxit
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: lever
+      token: foxitsoftware
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://foxit.com
+  industry: Software/SaaS
 - slug: fullstory
   name: FullStory
   size_band: unknown
@@ -3706,6 +4357,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: gopuff
+  name: Gopuff
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: true
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 0 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: lever
+      token: gopuff
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://gopuff.com
+  industry: Retail/E-commerce
 - slug: govwell
   name: Govwell
   size_band: unknown
@@ -3811,6 +4479,40 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 3
   reviewed_at: null
+- slug: halcyon
+  name: Halcyon
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: halcyon
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://halcyon.ai
+  industry: Cybersecurity
+- slug: hamilton-lane
+  name: Hamilton Lane
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: true
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 2 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: hamiltonlane|wd108|search
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 2
+  reviewed_at: null
+  website: https://hamiltonlane.com
+  industry: Financial Services
 - slug: handshake
   name: Handshake
   size_band: unknown
@@ -3826,6 +4528,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: harness
+  name: Harness
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 3 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: harnessinc
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 3
+  reviewed_at: null
+  website: https://harness.io
+  industry: Developer Tools
 - slug: harvey-ai
   name: Harvey AI
   size_band: unknown
@@ -4081,6 +4800,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 2
   reviewed_at: null
+- slug: honeywell
+  name: Honeywell
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 6 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: oracle
+      token: ibqbjb.fa.ocs.oraclecloud.com|Honeywell
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 6
+  reviewed_at: null
+  website: https://honeywell.com
+  industry: Hardware/Devices
 - slug: hopper
   name: Hopper
   size_band: unknown
@@ -4336,6 +5072,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: instructure
+  name: Instructure
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: ashby
+      token: instructure
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://instructure.com
+  industry: Education
 - slug: itron
   name: Itron
   size_band: unknown
@@ -4426,6 +5179,40 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 4
   reviewed_at: null
+- slug: jobber
+  name: Jobber
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: ashby
+      token: jobber
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://getjobber.com
+  industry: Software/SaaS
+- slug: jpmorgan-chase
+  name: JPMorgan Chase
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: true
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 77 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: oracle
+      token: jpmc.fa.oraclecloud.com|CX_1001
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 77
+  reviewed_at: null
+  website: https://jpmorganchase.com
+  industry: Financial Services
 - slug: judi-health
   name: Judi Health
   size_band: unknown
@@ -4486,6 +5273,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: kabam
+  name: Kabam
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: lever
+      token: kabam
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://kabam.com
+  industry: Gaming
 - slug: kalshi
   name: Kalshi
   size_band: unknown
@@ -4516,6 +5320,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 2
   reviewed_at: null
+- slug: kayak
+  name: Kayak
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: open in-scope PM roles with no country given on the live board"
+  boards:
+    - platform: ashby
+      token: kayak
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://kayak.com
+  industry: Internet/Consumer
 - slug: keenable-ai
   name: keenable.ai
   size_band: unknown
@@ -4651,6 +5472,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 2
   reviewed_at: null
+- slug: komodo-health
+  name: Komodo Health
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 4 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: komodohealth
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 4
+  reviewed_at: null
+  website: https://komodohealth.com
+  industry: Health Tech
 - slug: kong-api
   name: Kong API
   size_band: unknown
@@ -4756,6 +5594,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: later
+  name: Later
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 2 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: later
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 2
+  reviewed_at: null
+  website: https://later.com
+  industry: Software/SaaS
 - slug: lattice
   name: Lattice
   size_band: unknown
@@ -5161,6 +6016,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 3
   reviewed_at: null
+- slug: mark43
+  name: Mark43
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: open in-scope PM roles with no country given on the live board"
+  boards:
+    - platform: greenhouse
+      token: mark43
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://mark43.com
+  industry: Software/SaaS
 - slug: match-group
   name: Match Group
   size_band: unknown
@@ -5446,6 +6318,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: misfits-market
+  name: Misfits Market
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: true
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 0 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: misfitsmarket
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://misfitsmarket.com
+  industry: Retail/E-commerce
 - slug: mistral-ai
   name: Mistral AI
   size_band: unknown
@@ -5686,6 +6575,28 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: nasdaq
+  name: Nasdaq
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: true
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 4 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: nasdaq
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 4
+    - platform: workday
+      token: nasdaq|wd1|global_external_site
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://nasdaq.com
+  industry: Financial Services
 - slug: natera
   name: Natera
   size_band: unknown
@@ -5761,6 +6672,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 2
   reviewed_at: null
+- slug: nerdwallet
+  name: NerdWallet
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 4 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: ashby
+      token: nerdwallet
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 4
+  reviewed_at: null
+  website: https://nerdwallet.com
+  industry: Fintech
 - slug: neros-technologies
   name: Neros Technologies
   size_band: unknown
@@ -5836,6 +6764,57 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 2
   reviewed_at: null
+- slug: neuroflow
+  name: NeuroFlow
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: true
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 0 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: rippling
+      token: neuroflow
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://neuroflow.com
+  industry: Health Tech
+- slug: new-relic
+  name: New Relic
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: newrelic
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://newrelic.com
+  industry: Developer Tools
+- slug: nextdoor
+  name: Nextdoor
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: nextdoor
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://nextdoor.com
+  industry: Internet/Consumer
 - slug: nexxa
   name: Nexxa
   size_band: unknown
@@ -5851,6 +6830,40 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: nice
+  name: NICE
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 5 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: nice
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 5
+  reviewed_at: null
+  website: https://nice.com
+  industry: Software/SaaS
+- slug: ninjaone
+  name: NinjaOne
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 3 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: ninjaone
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 3
+  reviewed_at: null
+  website: https://ninjaone.com
+  industry: Software/SaaS
 - slug: nmi
   name: NMI
   size_band: unknown
@@ -6181,6 +7194,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 2
   reviewed_at: null
+- slug: onestream
+  name: OneStream
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: onestream
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://onestream.com
+  industry: Software/SaaS
 - slug: onetrust
   name: OneTrust
   size_band: unknown
@@ -6271,6 +7301,40 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 3
   reviewed_at: null
+- slug: oracle
+  name: Oracle
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 76 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: oracle
+      token: eeho.fa.us2.oraclecloud.com|jobsearch
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 76
+  reviewed_at: null
+  website: https://oracle.com
+  industry: Software/SaaS
+- slug: orasure
+  name: OraSure
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: true
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 0 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: lever
+      token: dnagenotek
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://orasure.com
+  industry: Health Tech
 - slug: oscar-health
   name: Oscar Health
   size_band: unknown
@@ -6301,6 +7365,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 2
   reviewed_at: null
+- slug: otter-ai
+  name: Otter.ai
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: otterai
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://otter.ai
+  industry: AI/ML
 - slug: oura
   name: ŌURA
   size_band: unknown
@@ -6541,6 +7622,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 3
   reviewed_at: null
+- slug: penn-mutual
+  name: Penn Mutual
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: true
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 0 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: pennmutual|wd1|_penn-careers
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://pennmutual.com
+  industry: Insurance
 - slug: percepta
   name: Percepta
   size_band: unknown
@@ -6556,6 +7654,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 2
   reviewed_at: null
+- slug: perforce
+  name: Perforce
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: lever
+      token: perforce
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://perforce.com
+  industry: Software/SaaS
 - slug: permitflow
   name: PermitFlow
   size_band: unknown
@@ -6571,6 +7686,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: perpay
+  name: Perpay
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: true
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: perpay
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://perpay.com
+  industry: Fintech
 - slug: perplexity
   name: Perplexity
   size_band: unknown
@@ -6616,6 +7748,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: phreesia
+  name: Phreesia
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: open in-scope PM roles with no country given on the live board"
+  boards:
+    - platform: workday
+      token: phreesia|wd1|PhreesiaCanada
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://phreesia.com
+  industry: Health Tech
 - slug: picarro-inc
   name: Picarro, Inc
   size_band: unknown
@@ -6901,6 +8050,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: proscia
+  name: Proscia
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: true
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 0 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: bamboohr
+      token: proscia
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://proscia.com
+  industry: Software/SaaS
 - slug: prosper-ai
   name: Prosper AI
   size_band: unknown
@@ -6961,6 +8127,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: quantum-health
+  name: Quantum Health
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: lever
+      token: quantum-health
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://quantum-health.com
+  industry: Health Tech
 - slug: quince
   name: Quince
   size_band: unknown
@@ -6991,6 +8174,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 2
   reviewed_at: null
+- slug: qvc
+  name: QVC
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: true
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 0 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: qvc|wd5|QVCEurope
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://qvcgrp.com
+  industry: Media/Entertainment
 - slug: rad-ai
   name: Rad AI
   size_band: unknown
@@ -7006,6 +8206,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: radian
+  name: Radian
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: true
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 0 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: compass|wd501|Radian_External_Career_Site
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://radian.com
+  industry: Insurance
 - slug: rain
   name: Rain
   size_band: unknown
@@ -7066,6 +8283,40 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: read-ai
+  name: Read AI
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: ashby
+      token: read-ai
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://read.ai
+  industry: AI/ML
+- slug: readdle
+  name: Readdle
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: open in-scope PM roles with no country given on the live board"
+  boards:
+    - platform: ashby
+      token: readdle
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://readdle.com
+  industry: Software/SaaS
 - slug: rebar
   name: Rebar
   size_band: unknown
@@ -7216,6 +8467,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 2
   reviewed_at: null
+- slug: replit
+  name: Replit
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: ashby
+      token: replit
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://replit.com
+  industry: Developer Tools
 - slug: revel
   name: Revel
   size_band: unknown
@@ -7426,6 +8694,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 9
   reviewed_at: null
+- slug: rubrik
+  name: Rubrik
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 6 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: rubrik
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 6
+  reviewed_at: null
+  website: https://rubrik.com
+  industry: Software/SaaS
 - slug: rula
   name: Rula
   size_band: unknown
@@ -7486,6 +8771,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 15
   reviewed_at: null
+- slug: sambanova
+  name: SambaNova
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 3 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: sambanovasystems
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 3
+  reviewed_at: null
+  website: https://sambanova.ai
+  industry: AI/ML
 - slug: samsara
   name: Samsara
   size_band: unknown
@@ -7591,6 +8893,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 2
   reviewed_at: null
+- slug: saviynt
+  name: Saviynt
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 2 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: lever
+      token: saviynt
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 2
+  reviewed_at: null
+  website: https://saviynt.com
+  industry: Cybersecurity
 - slug: savvy
   name: Savvy
   size_band: unknown
@@ -7666,6 +8985,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 4
   reviewed_at: null
+- slug: secureframe
+  name: Secureframe
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 2 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: ashby
+      token: secureframe
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 2
+  reviewed_at: null
+  website: https://secureframe.com
+  industry: Cybersecurity
 - slug: sekai
   name: Sekai
   size_band: unknown
@@ -7741,6 +9077,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 2
   reviewed_at: null
+- slug: servicetitan
+  name: ServiceTitan
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 4 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: ashby
+      token: ServiceTitan
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 4
+  reviewed_at: null
+  website: https://servicetitan.com
+  industry: Software/SaaS
 - slug: sesame-care
   name: Sesame Care
   size_band: unknown
@@ -8101,6 +9454,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: sourcegraph
+  name: Sourcegraph
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: open in-scope PM roles with no country given on the live board"
+  boards:
+    - platform: greenhouse
+      token: sourcegraph91
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://sourcegraph.com
+  industry: Developer Tools
 - slug: spacex
   name: SpaceX
   size_band: unknown
@@ -8311,6 +9681,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 3
   reviewed_at: null
+- slug: strava
+  name: Strava
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: open in-scope PM roles with no country given on the live board"
+  boards:
+    - platform: ashby
+      token: strava
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://strava.com
+  industry: Internet/Consumer
 - slug: stripe
   name: Stripe
   size_band: unknown
@@ -8341,6 +9728,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 7
   reviewed_at: null
+- slug: subaru-of-america
+  name: Subaru of America
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: true
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 0 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: oracle
+      token: hcal.fa.us2.oraclecloud.com|CX_1
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://subaru.com
+  industry: Logistics/Mobility
 - slug: substack
   name: Substack
   size_band: unknown
@@ -8401,6 +9805,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 2
   reviewed_at: null
+- slug: supabase
+  name: Supabase
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: open in-scope PM roles with no country given on the live board"
+  boards:
+    - platform: ashby
+      token: supabase
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://supabase.com
+  industry: Developer Tools
 - slug: surge-ai
   name: Surge AI
   size_band: unknown
@@ -8551,6 +9972,40 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 5
   reviewed_at: null
+- slug: teladoc-health
+  name: Teladoc Health
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: teladoc|wd503|teladochealth_is_hiring
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://teladochealth.com
+  industry: Health Tech
+- slug: tempo-software
+  name: Tempo Software
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 2 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: ashby
+      token: tempo-io
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 2
+  reviewed_at: null
+  website: https://tempo.io
+  industry: Software/SaaS
 - slug: temporal
   name: Temporal
   size_band: unknown
@@ -8566,6 +10021,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 8
   reviewed_at: null
+- slug: tenable
+  name: Tenable
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: tenableinc
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://tenable.com
+  industry: Cybersecurity
 - slug: tendo
   name: Tendo
   size_band: unknown
@@ -8581,6 +10053,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 2
   reviewed_at: null
+- slug: tenna
+  name: Tenna
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: open in-scope PM roles with no country given on the live board"
+  boards:
+    - platform: lever
+      token: tenna
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://tenna.com
+  industry: Software/SaaS
 - slug: tennr
   name: Tennr
   size_band: unknown
@@ -9001,6 +10490,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 5
   reviewed_at: null
+- slug: twin-health
+  name: Twin Health
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 2 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: twinhealth
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 2
+  reviewed_at: null
+  website: https://twinhealth.com
+  industry: Health Tech
 - slug: twitch
   name: Twitch
   size_band: unknown
@@ -9046,6 +10552,40 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: uber
+  name: Uber
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 32 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: oracle
+      token: iaziqy.fa.ocs.oraclecloud.com|UberCareers
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 32
+  reviewed_at: null
+  website: https://uber.com
+  industry: Internet/Consumer
+- slug: ubiquiti
+  name: Ubiquiti
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: open in-scope PM roles with no country given on the live board"
+  boards:
+    - platform: greenhouse
+      token: ubiquiti
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://ui.com
+  industry: Hardware/Devices
 - slug: uipath
   name: UiPath
   size_band: unknown
@@ -9106,6 +10646,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: upstart
+  name: Upstart
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: upstart
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://upstart.com
+  industry: Fintech
 - slug: valon
   name: Valon
   size_band: unknown
@@ -9151,6 +10708,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 3
   reviewed_at: null
+- slug: veeam
+  name: Veeam
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 2 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: greenhouse
+      token: veeamsoftware
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 2
+  reviewed_at: null
+  website: https://veeam.com
+  industry: Software/SaaS
 - slug: veeva-systems
   name: Veeva Systems
   size_band: unknown
@@ -9181,6 +10755,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 2
   reviewed_at: null
+- slug: veradigm
+  name: Veradigm
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 3 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: veradigm|wd12|VR
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 3
+  reviewed_at: null
+  website: https://veradigm.com
+  industry: Health Tech
 - slug: vercel
   name: Vercel
   size_band: unknown
@@ -9211,6 +10802,40 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 2
   reviewed_at: null
+- slug: verint
+  name: Verint
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: ashby
+      token: verint
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://verint.com
+  industry: Software/SaaS
+- slug: verisk
+  name: Verisk
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 2 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: oracle
+      token: fa-ewmy-saasfaprod1.fa.ocs.oraclecloud.com|CX_1
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 2
+  reviewed_at: null
+  website: https://verisk.com
+  industry: Software/SaaS
 - slug: verkada
   name: Verkada
   size_band: unknown
@@ -9571,6 +11196,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 7
   reviewed_at: null
+- slug: workiva
+  name: Workiva
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 4 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: workiva|wd503|careers
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 4
+  reviewed_at: null
+  website: https://workiva.com
+  industry: Software/SaaS
 - slug: workos
   name: WorkOS
   size_band: unknown
@@ -9631,6 +11273,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: xero
+  name: Xero
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: ashby
+      token: xero
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://xero.com
+  industry: Software/SaaS
 - slug: xsolla
   name: Xsolla
   size_band: unknown
@@ -9646,6 +11305,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 5
   reviewed_at: null
+- slug: xtium
+  name: XTIUM
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: true
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 0 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: atsg|wd108|XTIUMCareers
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 0
+  reviewed_at: null
+  website: https://xtium.com
+  industry: Software/SaaS
 - slug: yext
   name: Yext
   size_band: unknown
@@ -9676,6 +11352,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 4
   reviewed_at: null
+- slug: zelis
+  name: Zelis
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 3 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: zelis|wd115|ZelisCareers
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 3
+  reviewed_at: null
+  website: https://zelis.com
+  industry: Health Tech
 - slug: zeta-global
   name: Zeta Global
   size_band: unknown

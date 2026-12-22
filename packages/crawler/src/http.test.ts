@@ -34,6 +34,27 @@ describe('createFetchCtx', () => {
     expect(seen).toHaveLength(3);
   });
 
+  it('leaves a host alone after repeated 429s, then tries again', async () => {
+    let clock = 0;
+    let calls = 0;
+    const ctx = createFetchCtx({
+      contactUrl: 'https://example.test',
+      fetchImpl: (async () => {
+        calls++;
+        return new Response('', { status: 429 });
+      }) as typeof fetch,
+      hostMaxRetries: { 'myworkdayjobs.com': 0 },
+      log: silentLog,
+      now: () => clock,
+      sleep: async (ms) => void (clock += ms),
+    });
+    for (let i = 0; i < 20; i++) await ctx.fetch(`https://t${i}.wd1.myworkdayjobs.com/`);
+    expect(calls).toBe(5);
+    clock += 5 * 60_000;
+    await ctx.fetch('https://z.wd1.myworkdayjobs.com/');
+    expect(calls).toBe(6);
+  });
+
   it('gives up after maxRetries and returns the last response', async () => {
     const fetchImpl = (async () => new Response('', { status: 503 })) as typeof fetch;
     const ctx = createFetchCtx({
