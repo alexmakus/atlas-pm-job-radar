@@ -1,0 +1,122 @@
+name,platform,token
+Activision,workday,activision|wd1|CentralTech
+Activision,workday,xboxgaming|wd1|CentralTech
+Adobe,workday,adobe|wd5|external_experienced
+Agilent,workday,agilent|wd5|Agilent_Careers
+Alation,workday,alation|wd503|ExternalSite
+Alkami,workday,alkami|wd12|Alkami
+Arctic Wolf,workday,arcticwolf|wd1|External
+Availity,workday,availity|wd1|Availity_Careers_India
+Availity,workday,availity|wd1|Availity_Careers_US
+Avalara,workday,avalara|wd1|avalara_careers
+Axalta,workday,axalta|wd1|en
+Bank of America,workday,ghr|wd1|lateral-us
+Barclays,workday,barclays|wd3|External_Career_Site_Barclays
+Bentley Systems,workday,bentleysystems|wd5|bentley
+BigCommerce,workday,bigcommerce|wd12|Commerce
+BlackLine,workday,blackline|wd108|BlackLineCareers
+Blackbaud,workday,blackbaud|wd1|ExternalCareers
+Bose,workday,boseallaboutme|wd503|Bose_Careers
+Boston Dynamics,workday,bostondynamics|wd1|Boston_Dynamics
+Bristol Myers Squibb,workday,bristolmyerssquibb|wd5|BMS
+Broadridge,workday,broadridge|wd5|Careers
+CCC Intelligent Solutions,workday,cccis|wd1|broadbean_external
+Campbell's,workday,campbellsoup|wd5|ExternalCareers_GlobalSite
+Cengage,workday,cengage|wd5|CengageEMEACareers
+Cengage,workday,cengage|wd5|CengageNorthAmericaCareers
+Chewy,workday,chewy|wd5|External
+Children's Hospital of Philadelphia,workday,chop|wd108|CHOPExternalCareers
+Cigna,workday,cigna|wd5|cignacareers
+Cisco,workday,cisco|wd5|Cisco_Careers
+Citi,workday,citi|wd5|2
+Citrix,workday,tibco|wd5|Cloud_Software_Group
+Cloudera,workday,cloudera|wd5|External_Career
+College Board,workday,collegeboard|wd1|Careers
+Comcast,workday,comcast|wd115|Comcast_Careers
+CrowdStrike,workday,crowdstrike|wd5|crowdstrikecareers
+Customers Bank,workday,customersbank|wd1|customersbankcareers
+DuPont,workday,dupont|wd5|Jobs
+ESET,workday,eset|wd3|ESET_External
+Elevance Health,workday,elevancehealth|wd1|ANT
+Elsevier,workday,relx|wd3|ElsevierJobs
+Epicor,workday,epicorsoftware|wd5|epicorjobs
+Evolent,workday,evolent|wd1|External
+Extreme Networks,workday,extremenetworks|wd503|Extreme_Networks
+FIS,workday,fis|wd5|SearchJobs
+FMC,workday,fmc|wd12|FMC
+Fiserv,workday,fiserv|wd5|EXT
+Five Below,workday,fivebelow|wd1|fivebelowcareers
+Flexera,workday,flexerasoftware|wd1|FlexeraSoftware
+Flywire,workday,flywire|wd108|flywirecareers
+Forrester,workday,forrester|wd501|careers
+Genesys,workday,genesys|wd1|Genesys
+Global Payments,workday,tsys|wd1|TSYS
+Globus Medical,workday,globusmedical|wd5|GMED_Careers
+GoTo,workday,goto|wd5|GoToCareers
+HPE,workday,hpe|wd5|Jobsathpe
+Hamilton Lane,workday,hamiltonlane|wd108|search
+Health Catalyst,workday,healthcatalyst|wd5|healthcatalystcareers
+Holman,workday,holmanautogroup|wd1|HolmanEnterprisesCareers
+Intel,workday,intel|wd1|External
+Johnson & Johnson,workday,jj|wd5|JJ
+Johnson Controls,workday,jci|wd5|JCI
+LendingClub,workday,happen|wd1|External
+Logitech,workday,logitech|wd5|Logitech
+M&T Bank,workday,mtb|wd5|MTB
+Mastercard,workday,mastercard|wd1|CorporateCareers
+Merck,workday,msd|wd5|SearchJobs
+Motorola Solutions,workday,motorolasolutions|wd5|Careers
+Navient,workday,navient|wd1|Navient_Jobs
+OutSystems,workday,outsystems|wd503|OutSystems
+PTC,workday,ptc|wd1|PTC
+Palo Alto Networks,workday,paloaltonetworks|wd5|panwexternalcareers
+Penn Mutual,workday,pennmutual|wd1|_penn-careers
+Phreesia,workday,phreesia|wd1|Phreesia
+Phreesia,workday,phreesia|wd1|PhreesiaCanada
+Phreesia,workday,phreesia|wd1|PhreesiaIndia
+Pitney Bowes,workday,pitneybowes|wd1|PBCareers
+Pluralsight,workday,pluralsight|wd1|Careers
+Proofpoint,workday,proofpoint|wd5|proofpointcareers
+Q2,workday,q2ebanking|wd5|Q2
+QVC,workday,qvc|wd5|QRG
+QVC,workday,qvc|wd5|QVCEurope
+Qualys,workday,qualys|wd5|Careers
+Rackspace Technology,workday,rackspace|wd1|External
+Radian,workday,compass|wd501|Radian_External_Career_Site
+Red Hat,workday,redhat|wd5|jobs
+Relativity,workday,kcura|wd1|External_Career_Site
+RingCentral,workday,ringcentral|wd1|RingCentral_Careers
+SEI,workday,seic|wd1|SEI_Global_Services
+SOTI,workday,soti|wd3|Careers
+SS&C Technologies,workday,ssctech|wd1|SSCTechnologies
+SUSE,workday,suse|wd3|Jobsatsuse
+SailPoint,workday,sailpoint|wd1|SailPoint
+Sallie Mae,workday,sallie-mae|wd5|Careers
+Samsung Electronics America,workday,sec|wd3|Samsung_Careers
+SciPlay,workday,lnw|wd5|SciPlayExternalCareersSite
+Siemens Healthineers,workday,onehealthineers|wd3|SHSJB
+Snap,workday,snapchat|wd1|snap
+Sonos,workday,sonos|wd1|Sonos
+Sprinklr,workday,sprinklr|wd1|careers
+TD Bank,workday,td|wd3|TD_Bank_Careers
+Teladoc Health,workday,teladoc|wd1|teladochealth_is_hiring
+Teladoc Health,workday,teladoc|wd503|teladochealth_is_hiring
+Thomson Reuters,workday,thomsonreuters|wd5|External_Career_Site
+Trellix,workday,trellix|wd1|EnterpriseCareers
+Trimble,workday,trimble|wd1|TrimbleCareers
+Unisys,workday,unisys|wd5|External
+Unity,workday,unitytech|wd1|Unity
+Veradigm,workday,veradigm|wd12|VR
+Vertex Inc,workday,vertexinc|wd1|VertexInc
+Virtua Health,workday,virtua|wd1|Virtua_Health_External_Career_Site
+Visa,workday,visa|wd5|Visa
+WP Engine,workday,wpengine|wd1|WP_Engine
+WSFS Bank,workday,wsfsbank|wd1|wsfscareers
+Warner Bros. Discovery,workday,warnerbros|wd5|global
+Wolters Kluwer,workday,wk|wd3|External
+Workday,workday,workday|wd5|Workday
+XTIUM,workday,atsg|wd108|XTIUMCareers
+Zelis,workday,zelis|wd115|ZelisCareers
+Zendesk,workday,zendesk|wd1|zendesk
+Zillow,workday,zillow|wd5|Zillow_Group_External
+athenahealth,workday,athenahealth|wd1|External

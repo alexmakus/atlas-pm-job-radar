@@ -15,7 +15,8 @@ name: Discovery (qualification scan)
 on:
   # Pushing a scan/* branch (cut from main) starts a scan with the defaults below,
   # so a scan can be requested without the Actions UI. A scan/seeds-* branch scans our
-  # employer list plus the Workday part of the public list, not every startup board.
+  # employer list plus the Workday part of the public list, not every startup board. A scan/pending-* branch reads only boards we
+  # already know about but haven't read yet (data/seeds/boards.csv and public Workday boards).
   push:
     branches: ['scan/**']
   workflow_dispatch:
@@ -69,12 +70,13 @@ jobs:
       - name: Qualification scan
         env:
           CRAWLER_CONTACT_URL: ${{ secrets.CRAWLER_CONTACT_URL }}
-          PLATFORMS: ${{ inputs.platforms || (startsWith(github.ref_name, 'scan/seeds-') && 'workday') || env.ALL_PLATFORMS }}
+          PLATFORMS: ${{ inputs.platforms || ((startsWith(github.ref_name, 'scan/seeds-') || startsWith(github.ref_name, 'scan/pending-')) && 'workday') || env.ALL_PLATFORMS }}
           OFFSET: ${{ inputs.offset || '0' }}
           LIMIT: ${{ inputs.limit || '5000' }}
+          PENDING: ${{ startsWith(github.ref_name, 'scan/pending-') && '--boards data/seeds/boards.csv --new-only' || '' }}
         run: |
           pnpm discovery:qualify \
-            --seeds data/seeds/employers.csv --identifiers data/candidates/ids \
+            --seeds data/seeds/employers.csv --identifiers data/candidates/ids $PENDING \
             --candidates "data/candidates/tolara-companies.csv=tolara-atlas@${TOLARA_COMMIT:0:7}" \
             --platforms "$PLATFORMS" --offset "$OFFSET" --limit "$LIMIT"
 

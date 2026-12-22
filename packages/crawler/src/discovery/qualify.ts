@@ -247,7 +247,9 @@ export function mergeQualified(
     const seed = r.candidate.seed;
     // Curated Philadelphia employers stay on the list whenever their board is readable (§1).
     const readable = r.totalJobs !== undefined && r.totalJobs > 0;
-    if (r.outcome !== 'qualified' && !(seed?.philly && readable)) continue;
+    // Employers we picked ourselves also count when their PM roles just say "Remote".
+    const unclear = seed !== undefined && r.outcome === 'pm_roles_location_unclear';
+    if (r.outcome !== 'qualified' && !unclear && !(seed?.philly && readable)) continue;
     const key = `${r.candidate.platform}:${r.candidate.token}`;
     const existing = byBoard.get(key);
     if (existing) {
@@ -265,7 +267,7 @@ export function mergeQualified(
       token: r.candidate.token,
       enabled: true,
       last_qualified_at: scanDate,
-      open_pm_roles_at_scan: r.usCaPmRoles ?? 0,
+      open_pm_roles_at_scan: (r.usCaPmRoles ?? 0) + (seed ? (r.unclearPmRoles ?? 0) : 0),
     };
     // A second board of an employer we already list belongs to the same company.
     const owner = seed && out.find((c) => c.website === `https://${seed.website}`);
@@ -288,7 +290,7 @@ export function mergeQualified(
       is_tech_heavy: null,
       is_philly_curated: false,
       status: 'active',
-      inclusion_reason: `Qualification scan ${scanDate}: ${r.usCaPmRoles} open in-scope PM role(s) in the US/Canada on the live board`,
+      inclusion_reason: `Qualification scan ${scanDate}: ${board.open_pm_roles_at_scan} open in-scope PM role(s) ${unclear ? 'with no country given' : 'in the US/Canada'} on the live board`,
       boards: [board],
       reviewed_at: null,
     };

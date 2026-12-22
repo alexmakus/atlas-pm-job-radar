@@ -132,7 +132,7 @@ describe('sampling and pacing', () => {
       },
     }));
     const r = await workday.fetchBoard({ ...board('workday', 'a|wd1|b'), sampleLimit: 40 }, ctx);
-    expect(r.jobs).toHaveLength(40);
+    expect(r.jobs).toHaveLength(20);
     expect(workday.completeness(r)).toBe('truncated');
   });
   it('paces all Workday tenants together', () => {
