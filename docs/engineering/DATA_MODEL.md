@@ -161,6 +161,8 @@ RLS policies have automated tests (see [TEST_PLAN](TEST_PLAN.md)): a member can 
 - `create_api_token(name text, days int default 90)` returns the plaintext token once; `revoke_api_token(id bigint)`. Security definer, caller's own tokens only.
 - *(After v1)* `mcp_search_roles(user_id uuid, filters jsonb, after_cursor text, page_size int)` and `mcp_saved_search_new_roles(user_id uuid, search_id bigint, since timestamptz)`: same logic as the member functions, callable **only** by the service role from the MCP Edge Function after it has verified the token. The second checks that the saved search belongs to `user_id`.
 
+Crawler write path, callable **only** by the service role: `sync_registry(companies)` mirrors `data/companies.yaml` and returns the boards to crawl; `ingest_board(run, board, outcome, jobs, …)` applies one board read (upsert, misses, closures, reposts); `finalize_run(run, status, counts)` sets ghost flags, totals and applies retention. `roles.missed_runs` counts consecutive complete reads without the role.
+
 ## 5. Retention
 
 | Data | Retention |

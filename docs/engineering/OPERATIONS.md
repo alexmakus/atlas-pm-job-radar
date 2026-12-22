@@ -42,6 +42,10 @@
 
 To add employers, append rows to `data/seeds/employers.csv` (name and website are enough), merge, then push a `scan/seeds-<anything>` branch. The run log has one `resolved` line per employer (which board was found and how, or which unsupported job system it uses) and one `seed board` line per board scanned.
 
+### Nightly crawl
+- `crawl.yml` runs daily at 06:23 UTC. By hand: Actions → **Nightly crawl** → **Run workflow**, or push a `crawl/<anything>` branch cut from `main`.
+- The run summary shows boards read and failed per platform, and roles opened, updated and closed. The job fails when under 80% of boards could be read or a database write failed; roles are safe either way (ADR-0006).
+
 ### Database migrations
 - New files in `supabase/migrations/` apply to production automatically when merged to `main` (`db-migrate.yml`, `supabase db push`). Re-run from Actions → **Apply database migrations** → **Run workflow**.
 - Needs the repository secret `SUPABASE_DB_URL`: Supabase dashboard → **Connect** → **Session pooler** connection string, with the database password filled in.
