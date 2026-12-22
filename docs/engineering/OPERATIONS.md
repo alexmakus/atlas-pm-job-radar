@@ -40,7 +40,7 @@
 2. If the registry changed, the run pushes a `bot/registry-<run id>` branch (see the run summary).
 3. Open a PR from that branch to `main` (Claude does this). CI validates the registry; the PR auto-merges when green.
 
-To add employers, append rows to `data/seeds/employers.csv` (name and website are enough), merge, then push a `scan/seeds-<anything>` branch. The run log has one `resolved` line per employer (which board was found and how, or which unsupported job system it uses) and one `seed board` line per board scanned.
+To add employers, append rows to `data/seeds/employers.csv` (name and website are enough), merge, then push a `scan/seeds-<anything>` branch. To retry boards that were throttled, push a `scan/pending-<anything>` branch. The run log has one `resolved` line per employer (which board was found and how, or which unsupported job system it uses) and one `seed board` line per board scanned.
 
 ### Nightly crawl
 - `crawl.yml` runs daily at 06:23 UTC. By hand: Actions → **Nightly crawl** → **Run workflow**, or push a `crawl/<anything>` branch cut from `main`.

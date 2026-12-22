@@ -8,6 +8,10 @@ export interface FetchCtxOptions {
   /** Per-host overrides, e.g. Greenhouse 1 req/s. */
   hostIntervalMs?: Record<string, number>;
   maxRetries?: number;
+  /** Wait for a paused host instead of answering 429 at once (unhurried scans). */
+  waitOutPauses?: boolean;
+  /** Per-host retry limits, keyed like `hostIntervalMs`. */
+  hostMaxRetries?: Record<string, number>;
   timeoutMs?: number;
   log?: Logger;
   /** Injected for tests. */
@@ -30,6 +34,10 @@ export class HttpError extends Error {
     super(`HTTP ${status} for ${url}`);
   }
 }
+
+/** Requests in a row refused with 429 before a host is paused, and for how long. */
+const MAX_STRIKES = 5;
+const REST_MS = 5 * 60_000;
 
 /** Hosts that share one rate limit are paced as one (every Workday tenant is one service). */
 export function paceKey(host: string): string {
@@ -55,6 +63,9 @@ export function createFetchCtx(opts: FetchCtxOptions): FetchCtx {
   // Per-host serialization: each host has a promise chain and a next-allowed time.
   const queues = new Map<string, Promise<unknown>>();
   const nextAt = new Map<string, number>();
+  // A host that keeps answering 429 is left alone for a while instead of being asked again.
+  const strikes = new Map<string, number>();
+  const restUntil = new Map<string, number>();
   const robotsCache = new Map<string, Promise<string[]>>();
 
   function intervalFor(host: string): number {
@@ -73,18 +84,37 @@ export function createFetchCtx(opts: FetchCtxOptions): FetchCtx {
   }
 
   async function withRetries(url: string, init: RequestInit | undefined): Promise<Response> {
+    const key = paceKey(new URL(url).host);
+    const retries = opts.hostMaxRetries?.[key] ?? maxRetries;
+    const rest = (restUntil.get(key) ?? 0) - now();
+    if (rest > 0) {
+      if (!opts.waitOutPauses) return new Response(null, { status: 429 });
+      await sleep(rest);
+    }
     for (let attempt = 0; ; attempt++) {
       let res: Response | undefined;
       try {
         res = await oneRequest(url, init);
       } catch (err) {
-        if (attempt >= maxRetries) throw err;
+        if (attempt >= retries) throw err;
         log.warn('fetch error, retrying', { url, attempt, error: String(err) });
         await sleep(1000 * 2 ** attempt);
         continue;
       }
+      if (res.status !== 429) strikes.delete(key);
       if (res.status !== 429 && res.status < 500) return res;
-      if (attempt >= maxRetries) return res;
+      if (attempt >= retries) {
+        if (res.status === 429) {
+          const n = (strikes.get(key) ?? 0) + 1;
+          strikes.set(key, n);
+          if (n >= MAX_STRIKES) {
+            strikes.delete(key);
+            restUntil.set(key, now() + REST_MS);
+            log.warn('host keeps throttling, pausing it', { host: key, minutes: REST_MS / 60_000 });
+          }
+        }
+        return res;
+      }
       const retryAfter = Number(res.headers.get('retry-after'));
       const backoff =
         Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 1000 * 2 ** attempt;

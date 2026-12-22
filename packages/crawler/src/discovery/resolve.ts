@@ -230,8 +230,7 @@ export async function boardNamesEmployer(
     if (result.jobs.length === 0) return false;
     const want = norm(seed.name);
     const got = norm(result.boardName ?? '');
-    if (got)
-      return got === want || (want.length > 4 && (got.startsWith(want) || want.startsWith(got)));
+    if (got) return got === want || (want.length > 4 && got.startsWith(want));
     if (ref.platform === 'workday' || ref.platform === 'icims') return true;
     const sample = result.jobs.slice(0, 10);
     const hits = sample.filter((j) => {
