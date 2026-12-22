@@ -55,6 +55,26 @@ describe('createFetchCtx', () => {
     expect(calls).toBe(6);
   });
 
+  it('can wait out a pause so every request is still made', async () => {
+    let clock = 0;
+    let calls = 0;
+    const ctx = createFetchCtx({
+      contactUrl: 'https://example.test',
+      fetchImpl: (async () => {
+        calls++;
+        return new Response('', { status: calls <= 5 ? 429 : 200 });
+      }) as typeof fetch,
+      maxRetries: 0,
+      waitOutPauses: true,
+      log: silentLog,
+      now: () => clock,
+      sleep: async (ms) => void (clock += ms),
+    });
+    for (let i = 0; i < 6; i++) await ctx.fetch('https://t.test/');
+    expect(calls).toBe(6);
+    expect(clock).toBeGreaterThanOrEqual(5 * 60_000);
+  });
+
   it('gives up after maxRetries and returns the last response', async () => {
     const fetchImpl = (async () => new Response('', { status: 503 })) as typeof fetch;
     const ctx = createFetchCtx({

@@ -43,6 +43,10 @@ const { values } = parseArgs({
     schema: { type: 'string', default: 'data/schema/companies.schema.json' },
     report: { type: 'string', default: 'data/candidates/qualify-report.json' },
     concurrency: { type: 'string', default: '8' },
+    /** Seconds between Workday requests. It throttles shared cloud addresses hard. */
+    'workday-interval': { type: 'string', default: '1' },
+    /** Stop reading boards after this long, so results are always saved. */
+    'max-minutes': { type: 'string', default: '200' },
   },
 });
 
@@ -62,13 +66,16 @@ const listed = prepareCandidates(all)
   .filter((c) => platforms.has(c.platform))
   .slice(Number(values.offset), Number(values.offset) + Number(values.limit));
 
+const started = Date.now();
+const workdaySeconds = Number(values['workday-interval']);
 const ctx = createFetchCtx({
   contactUrl,
   perHostIntervalMs: 500,
   // ATS reference notes: Greenhouse rate-limits hard on parallel calls.
   // Workday limits by caller across all tenants: 62 of 102 boards got 429 when paced per host.
-  hostIntervalMs: { 'boards-api.greenhouse.io': 1000, 'myworkdayjobs.com': 1000 },
-  hostMaxRetries: { 'myworkdayjobs.com': 1 },
+  hostIntervalMs: { 'boards-api.greenhouse.io': 1000, 'myworkdayjobs.com': workdaySeconds * 1000 },
+  hostMaxRetries: { 'myworkdayjobs.com': workdaySeconds > 5 ? 0 : 1 },
+  waitOutPauses: workdaySeconds > 5,
 });
 
 const lists: IdentifierLists = {};
@@ -126,23 +133,29 @@ consoleLogger.info('qualification scan starting', {
   platforms: [...platforms],
 });
 
-const scanned = await qualifyAll(candidates, ctx, Number(values.concurrency), (r, done) => {
-  if (done % 50 === 0) consoleLogger.info('progress', { done, of: candidates.length });
-  if (r.candidate.seed)
-    consoleLogger.info('seed board', {
-      name: r.candidate.name,
-      board: `${r.candidate.platform}:${r.candidate.token}`,
-      outcome: r.outcome,
-      jobs: r.totalJobs,
-      pm: r.usCaPmRoles,
-      sample: r.sampleTitles,
-    });
-  if (r.outcome === 'error')
-    consoleLogger.warn('board error', {
-      board: `${r.candidate.platform}:${r.candidate.token}`,
-      error: r.error,
-    });
-});
+const scanned = await qualifyAll(
+  candidates,
+  ctx,
+  Number(values.concurrency),
+  (r, done) => {
+    if (done % 50 === 0) consoleLogger.info('progress', { done, of: candidates.length });
+    if (r.candidate.seed)
+      consoleLogger.info('seed board', {
+        name: r.candidate.name,
+        board: `${r.candidate.platform}:${r.candidate.token}`,
+        outcome: r.outcome,
+        jobs: r.totalJobs,
+        pm: r.usCaPmRoles,
+        sample: r.sampleTitles,
+      });
+    if (r.outcome === 'error')
+      consoleLogger.warn('board error', {
+        board: `${r.candidate.platform}:${r.candidate.token}`,
+        error: r.error,
+      });
+  },
+  started + Number(values['max-minutes']) * 60_000,
+);
 
 const results = bestSitePerTenant(scanned);
 const scanDate = new Date().toISOString().slice(0, 10);
