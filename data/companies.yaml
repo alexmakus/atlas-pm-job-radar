@@ -436,6 +436,21 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 8
   reviewed_at: null
+- slug: alteryx
+  name: Alteryx
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-15: 4 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: alteryx|wd108|AlteryxCareers
+      enabled: true
+      last_qualified_at: 2026-12-15
+      open_pm_roles_at_scan: 4
+  reviewed_at: null
 - slug: altimate
   name: Altimate
   size_band: unknown
@@ -1531,6 +1546,21 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 2
   reviewed_at: null
+- slug: capital-one
+  name: Capital One
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-15: 17 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: capitalone|wd12|capital_one
+      enabled: true
+      last_qualified_at: 2026-12-15
+      open_pm_roles_at_scan: 17
+  reviewed_at: null
 - slug: cardless
   name: Cardless
   size_band: unknown
@@ -2056,6 +2086,36 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 2
   reviewed_at: null
+- slug: compugroup-medical
+  name: CompuGroup Medical
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-15: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: cgm|wd3|cgm
+      enabled: true
+      last_qualified_at: 2026-12-15
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+- slug: computer-services-inc
+  name: Computer Services Inc.
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-15: 3 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: csiweb|wd1|csi_careers
+      enabled: true
+      last_qualified_at: 2026-12-15
+      open_pm_roles_at_scan: 3
+  reviewed_at: null
 - slug: condor
   name: Condor
   size_band: unknown
@@ -2160,6 +2220,21 @@
       enabled: true
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 10
+  reviewed_at: null
+- slug: cotality
+  name: Cotality
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-15: 2 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: cotality|wd115|Global
+      enabled: true
+      last_qualified_at: 2026-12-15
+      open_pm_roles_at_scan: 2
   reviewed_at: null
 - slug: couchbase-inc
   name: Couchbase, Inc.
@@ -2626,6 +2701,21 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 9
   reviewed_at: null
+- slug: duck-creek-technologies
+  name: Duck Creek Technologies
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-15: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: duckcreek|wd1|duckcreekcareers
+      enabled: true
+      last_qualified_at: 2026-12-15
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
 - slug: dune-analytics
   name: Dune Analytics
   size_band: unknown
@@ -3001,6 +3091,21 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 2
   reviewed_at: null
+- slug: expedia-group
+  name: Expedia Group
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-15: 11 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: expedia|wd108|search
+      enabled: true
+      last_qualified_at: 2026-12-15
+      open_pm_roles_at_scan: 11
+  reviewed_at: null
 - slug: factory
   name: Factory
   size_band: unknown
@@ -3060,6 +3165,21 @@
       enabled: true
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 5
+  reviewed_at: null
+- slug: federal-home-loan-bank-of-new-york
+  name: Federal Home Loan Bank of New York
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-15: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: fhlbny|wd1|fhlbny
+      enabled: true
+      last_qualified_at: 2026-12-15
+      open_pm_roles_at_scan: 1
   reviewed_at: null
 - slug: fermat
   name: FERMÀT
@@ -4216,6 +4336,21 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: itron
+  name: Itron
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-15: 4 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: itron|wd5|itron
+      enabled: true
+      last_qualified_at: 2026-12-15
+      open_pm_roles_at_scan: 4
+  reviewed_at: null
 - slug: ixl-learning
   name: IXL Learning
   size_band: unknown
@@ -4812,6 +4947,21 @@
   boards:
     - platform: ashby
       token: linero
+      enabled: true
+      last_qualified_at: 2026-12-15
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+- slug: litera
+  name: Litera
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-15: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: litera|wd12|Litera_Careers
       enabled: true
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
@@ -5986,6 +6136,21 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: omnissa
+  name: Omnissa
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-15: 2 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: omnissa|wd501|Omnissa_External_Career_Site
+      enabled: true
+      last_qualified_at: 2026-12-15
+      open_pm_roles_at_scan: 2
+  reviewed_at: null
 - slug: onbe
   name: Onbe
   size_band: unknown
@@ -6646,6 +6811,21 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: postman
+  name: Postman
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-15: 2 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: postman|wd108|careers
+      enabled: true
+      last_qualified_at: 2026-12-15
+      open_pm_roles_at_scan: 2
+  reviewed_at: null
 - slug: pramaana-labs
   name: Pramaana Labs
   size_band: unknown
@@ -6675,6 +6855,21 @@
       enabled: true
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
+  reviewed_at: null
+- slug: procore
+  name: Procore
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-15: 4 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: procore|wd12|Procore_External_Careers
+      enabled: true
+      last_qualified_at: 2026-12-15
+      open_pm_roles_at_scan: 4
   reviewed_at: null
 - slug: propel
   name: Propel
@@ -7276,6 +7471,21 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: salesforce
+  name: Salesforce
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-15: 15 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: salesforce|wd12|External_Career_Site|product
+      enabled: true
+      last_qualified_at: 2026-12-15
+      open_pm_roles_at_scan: 15
+  reviewed_at: null
 - slug: samsara
   name: Samsara
   size_band: unknown
@@ -7711,6 +7921,21 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
   reviewed_at: null
+- slug: slack
+  name: Slack
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-15: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: salesforce|wd12|Slack
+      enabled: true
+      last_qualified_at: 2026-12-15
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
 - slug: sleep-doctor
   name: Sleep Doctor
   size_band: unknown
@@ -7964,7 +8189,7 @@
       token: spoton
       enabled: true
       last_qualified_at: 2026-12-15
-      open_pm_roles_at_scan: 3
+      open_pm_roles_at_scan: 2
   reviewed_at: null
 - slug: sprig
   name: Sprig
@@ -8386,6 +8611,21 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 2
   reviewed_at: null
+- slug: texas-capital-bank
+  name: Texas Capital Bank
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-15: 4 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: texascapitalbank|wd12|careers
+      enabled: true
+      last_qualified_at: 2026-12-15
+      open_pm_roles_at_scan: 4
+  reviewed_at: null
 - slug: thatch
   name: Thatch
   size_band: unknown
@@ -8715,6 +8955,21 @@
       enabled: true
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 1
+  reviewed_at: null
+- slug: turo
+  name: Turo
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-15: 4 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: turo|wd12|turo_careers
+      enabled: true
+      last_qualified_at: 2026-12-15
+      open_pm_roles_at_scan: 4
   reviewed_at: null
 - slug: twenty
   name: Twenty
