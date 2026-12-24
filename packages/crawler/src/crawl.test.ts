@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { crawlAll, crawlBoard, interleave, type BoardResult } from './crawl.js';
-import { createDb } from './db.js';
+import { createDb, projectUrl } from './db.js';
 import { normalizeJob } from './normalize.js';
 import { board, fakeCtx } from './test-utils.js';
 import type { RawJob } from './types.js';
@@ -109,6 +109,21 @@ it('skips boards after the deadline', async () => {
 it('interleaves platforms', () => {
   const order = interleave([board('lever', 'a'), board('lever', 'b'), board('ashby', 'c')]);
   expect(order.map((b) => b.token)).toEqual(['a', 'c', 'b']);
+});
+
+describe('projectUrl', () => {
+  const ref = 'abcdefghijklmnopqrst';
+  it.each([
+    `https://${ref}.supabase.co`,
+    `${ref}.supabase.co`,
+    ` "https://${ref}.supabase.co/" `.trim(),
+    `https://${ref}.supabase.co/rest/v1/`,
+    ref,
+  ])('%s', (raw) => expect(projectUrl(raw)).toBe(`https://${ref}.supabase.co`));
+  it('rejects anything else without repeating it', () => {
+    expect(() => projectUrl('postgresql://u:secret@db.test/x')).toThrow(/^SUPABASE_URL should/);
+    expect(() => projectUrl('radar')).toThrow(/^SUPABASE_URL should/);
+  });
 });
 
 describe('createDb', () => {

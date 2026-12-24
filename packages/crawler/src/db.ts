@@ -4,14 +4,31 @@ export interface Db {
   startRun(): Promise<number>;
 }
 
+/**
+ * Accepts the project URL as people paste it: with or without https://, a trailing
+ * slash or /rest/v1, or just the project ref. Never echoes the value in the error.
+ */
+export function projectUrl(raw: string): string {
+  let s = raw.trim().replace(/^["']|["']$/g, '');
+  if (/^[a-z]{20}$/.test(s)) s = `${s}.supabase.co`;
+  if (!/^[a-z]+:\/\//i.test(s)) s = `https://${s}`;
+  let url: URL | undefined;
+  try {
+    url = new URL(s);
+  } catch {
+    // Reported below without the value.
+  }
+  if (!url || !/^https?:$/.test(url.protocol) || !url.hostname.includes('.')) {
+    throw new Error('SUPABASE_URL should look like https://<project-ref>.supabase.co');
+  }
+  return url.origin;
+}
+
 export function createDb(url: string, key: string, fetchImpl: typeof fetch = fetch): Db {
   const headers: Record<string, string> = { apikey: key, 'content-type': 'application/json' };
   // New-style secret keys (sb_secret_...) aren't JWTs and go in `apikey` only.
   if (!key.startsWith('sb_')) headers.authorization = `Bearer ${key}`;
-  const base = `${url
-    .trim()
-    .replace(/\/+$/, '')
-    .replace(/\/rest\/v1$/, '')}/rest/v1`;
+  const base = `${projectUrl(url)}/rest/v1`;
 
   async function post<T>(
     path: string,
