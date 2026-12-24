@@ -1,0 +1,122 @@
+import { rolesRegion, classifyTitle, type Platform } from '@radar/shared';
+import { adapters } from './adapters/index.js';
+import { mayCloseRoles } from './completeness.js';
+import { HttpError } from './http.js';
+import { normalizeJob, type NormalizedRole } from './normalize.js';
+import type { Board, FetchCtx } from './types.js';
+
+export type BoardOutcome = 'success_complete' | 'success_truncated' | 'failed' | 'skipped';
+
+export interface BoardResult {
+  board: Board;
+  outcome: BoardOutcome;
+  roles: NormalizedRole[];
+  items: number | null;
+  total: number | null;
+  durationMs: number;
+  httpStatus: number | null;
+  error: string | null;
+}
+
+/** Detail pages read per board and night, for vague locations like "3 Locations". */
+const MAX_DETAILS = 25;
+
+export async function crawlBoard(board: Board, ctx: FetchCtx): Promise<BoardResult> {
+  const started = Date.now();
+  const done = (r: Partial<BoardResult> & { outcome: BoardOutcome }): BoardResult => ({
+    board,
+    roles: [],
+    items: null,
+    total: null,
+    httpStatus: null,
+    error: null,
+    ...r,
+    durationMs: Date.now() - started,
+  });
+  const adapter = adapters[board.platform as Platform];
+  if (!adapter) return done({ outcome: 'skipped', error: `no adapter for ${board.platform}` });
+  try {
+    const result = await adapter.fetchBoard(board, ctx);
+    let details = 0;
+    // If a vague location can't be resolved, the role is unreadable tonight, not gone.
+    let unresolved = false;
+    for (const job of result.jobs) {
+      if (!job.detailRef || !adapter.getJob || !classifyTitle(job.title).inScope) continue;
+      if (rolesRegion(job.locations) !== 'unknown') continue;
+      if (details++ >= MAX_DETAILS) {
+        unresolved = true;
+        break;
+      }
+      try {
+        const detail = await adapter.getJob(board, job.detailRef, ctx);
+        if (detail?.locations.length) job.locations = detail.locations;
+        if (detail?.descriptionHtml) job.descriptionHtml = detail.descriptionHtml;
+        if (detail?.workplaceHint) job.workplaceHint = detail.workplaceHint;
+      } catch {
+        unresolved = true;
+      }
+    }
+    const roles = new Map<string, NormalizedRole>();
+    for (const job of result.jobs) {
+      const role = normalizeJob(job);
+      if (role) roles.set(role.external_id, role);
+    }
+    const complete = mayCloseRoles(adapter.completeness(result)) && !unresolved;
+    return done({
+      outcome: complete ? 'success_complete' : 'success_truncated',
+      roles: [...roles.values()],
+      items: result.jobs.length,
+      total: result.reportedTotal ?? null,
+    });
+  } catch (err) {
+    // Throttled is "not reached", not "broken": the board goes to the front tomorrow.
+    if (err instanceof HttpError && err.status === 429) {
+      return done({ outcome: 'skipped', httpStatus: 429, error: 'throttled' });
+    }
+    return done({
+      outcome: 'failed',
+      httpStatus: err instanceof HttpError ? err.status : null,
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+}
+
+/** Crawl boards with bounded concurrency until the deadline; the rest are `skipped`. */
+export async function crawlAll(
+  boards: Board[],
+  ctx: FetchCtx,
+  onResult: (r: BoardResult) => Promise<void>,
+  opts: { concurrency?: number; deadline?: number } = {},
+): Promise<void> {
+  let next = 0;
+  const worker = async () => {
+    for (let b = boards[next++]; b; b = boards[next++]) {
+      const late = opts.deadline !== undefined && Date.now() > opts.deadline;
+      await onResult(
+        late
+          ? {
+              board: b,
+              outcome: 'skipped',
+              roles: [],
+              items: null,
+              total: null,
+              durationMs: 0,
+              httpStatus: null,
+              error: 'run budget used up',
+            }
+          : await crawlBoard(b, ctx),
+      );
+    }
+  };
+  await Promise.all(Array.from({ length: opts.concurrency ?? 12 }, worker));
+}
+
+/** Run different platforms side by side instead of queueing 300 boards of one host. */
+export function interleave(boards: Board[]): Board[] {
+  const groups = new Map<string, Board[]>();
+  for (const b of boards) groups.set(b.platform, [...(groups.get(b.platform) ?? []), b]);
+  return [...groups.values()]
+    .flatMap((g) => g.map((board, i) => ({ board, at: (i + 0.5) / g.length })))
+    .sort((a, b) => a.at - b.at)
+    .map((x) => x.board);
+}

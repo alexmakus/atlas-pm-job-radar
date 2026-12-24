@@ -1,0 +1,131 @@
+import { describe, expect, it } from 'vitest';
+import { crawlAll, crawlBoard, interleave, type BoardResult } from './crawl.js';
+import { createDb } from './db.js';
+import { normalizeJob } from './normalize.js';
+import { board, fakeCtx } from './test-utils.js';
+import type { RawJob } from './types.js';
+
+const raw = (over: Partial<RawJob> = {}): RawJob => ({
+  externalId: '1',
+  title: 'Senior Product Manager',
+  url: 'https://x.test/1',
+  locations: ['Philadelphia, PA'],
+  ...over,
+});
+
+describe('normalizeJob', () => {
+  it('keeps PM roles in the US and Canada only', () => {
+    expect(normalizeJob(raw())).toMatchObject({ level: 'senior', workplace_type: 'unknown' });
+    expect(normalizeJob(raw({ title: 'Data Engineer' }))).toBeNull();
+    expect(normalizeJob(raw({ locations: ['London, UK'] }))).toBeNull();
+    expect(normalizeJob(raw({ locations: ['Remote'] }))?.remote_scope).toBeNull();
+    expect(normalizeJob(raw({ locations: [] }))).not.toBeNull();
+  });
+  it('drops foreign places from a mixed list', () => {
+    const r = normalizeJob(raw({ locations: ['London, UK', 'Remote - US', 'Toronto, ON'] }));
+    expect(r?.locations.map((l) => l.raw)).toEqual(['Remote - US', 'Toronto, ON']);
+    expect(r).toMatchObject({ workplace_type: 'remote', remote_scope: 'us_ca' });
+  });
+  it.each([
+    ['The range is $180,000 - $220,000 per year', 180000, 220000, 'USD'],
+    ['Base: $150K–$190K plus equity', 150000, 190000, 'USD'],
+    ['CA$140,000 to CA$170,000', 140000, 170000, 'CAD'],
+    ['Zone 1 $200,000-$240,000, Zone 2 $170,000-$210,000', 170000, 240000, 'USD'],
+    ['We raised $50,000,000 and pay $45 - $60 an hour', null, null, null],
+  ])('pay: %s', (text, pay_min, pay_max, pay_currency) => {
+    expect(normalizeJob(raw({ descriptionHtml: `&lt;p&gt;${text}&lt;/p&gt;` }))).toMatchObject({
+      pay_min,
+      pay_max,
+      pay_currency,
+    });
+  });
+});
+
+describe('crawlBoard', () => {
+  const postings = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      id: String(i),
+      text: 'Product Manager',
+      hostedUrl: 'https://x',
+      categories: { location: 'Austin, TX' },
+    }));
+  it('reports a complete read', async () => {
+    const r = await crawlBoard(
+      board('lever', 'a'),
+      fakeCtx(() => ({ body: postings(3) })),
+    );
+    expect(r).toMatchObject({ outcome: 'success_complete', items: 3 });
+    expect(r.roles).toHaveLength(3);
+  });
+  it('reports failure with no roles', async () => {
+    const r = await crawlBoard(
+      board('lever', 'a'),
+      fakeCtx(() => undefined),
+    );
+    expect(r).toMatchObject({ outcome: 'failed', httpStatus: 404, roles: [] });
+  });
+  it('treats throttling as not reached', async () => {
+    const r = await crawlBoard(
+      board('lever', 'a'),
+      fakeCtx(() => ({ status: 429 })),
+    );
+    expect(r).toMatchObject({ outcome: 'skipped', roles: [] });
+  });
+  it('is not complete when a vague location could not be resolved', async () => {
+    const ctx = fakeCtx((u) =>
+      u.pathname.endsWith('/jobs')
+        ? {
+            body: {
+              total: 1,
+              jobPostings: [
+                {
+                  title: 'Product Manager',
+                  externalPath: '/job/a_1',
+                  locationsText: '2 Locations',
+                },
+              ],
+            },
+          }
+        : { status: 500 },
+    );
+    const r = await crawlBoard(board('workday', 'a|wd1|b'), ctx);
+    expect(r.outcome).toBe('success_truncated');
+  });
+});
+
+it('skips boards after the deadline', async () => {
+  const seen: BoardResult[] = [];
+  await crawlAll(
+    [board('lever', 'a')],
+    fakeCtx(() => undefined),
+    async (r) => void seen.push(r),
+    {
+      deadline: 0,
+    },
+  );
+  expect(seen.map((r) => r.outcome)).toEqual(['skipped']);
+});
+
+it('interleaves platforms', () => {
+  const order = interleave([board('lever', 'a'), board('lever', 'b'), board('ashby', 'c')]);
+  expect(order.map((b) => b.token)).toEqual(['a', 'c', 'b']);
+});
+
+describe('createDb', () => {
+  const capture = (key: string) => {
+    let headers = new Headers();
+    const f = (async (_: string, init?: RequestInit) => {
+      headers = new Headers(init?.headers);
+      return new Response('[{"id":7}]');
+    }) as typeof fetch;
+    return { db: createDb('https://p.test/', key, f), auth: () => headers.get('authorization') };
+  };
+  it('sends legacy JWT keys as a bearer token, new secret keys only as apikey', async () => {
+    const old = capture('eyJ.x.y');
+    expect(await old.db.startRun()).toBe(7);
+    expect(old.auth()).toBe('Bearer eyJ.x.y');
+    const fresh = capture('sb_secret_x');
+    await fresh.db.startRun();
+    expect(fresh.auth()).toBeNull();
+  });
+});

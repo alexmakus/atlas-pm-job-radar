@@ -15,7 +15,8 @@
     "build": "pnpm -r build",
     "db:test": "scripts/db-test.sh",
     "registry:validate": "tsx packages/crawler/src/cli/validate-registry.ts",
-    "discovery:qualify": "tsx packages/crawler/src/cli/qualify.ts"
+    "discovery:qualify": "tsx packages/crawler/src/cli/qualify.ts",
+    "crawl": "tsx packages/crawler/src/cli/crawl.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

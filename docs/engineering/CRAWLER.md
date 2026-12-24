@@ -57,6 +57,8 @@ Endpoint details and pitfalls are in [ATS reference notes](ats-reference.md). Pr
 
 **Explicitly excluded sources:** any site whose terms or robots.txt prohibit automated access (e.g. Apple, Meta careers), LinkedIn, Indeed, Glassdoor and other aggregators.
 
+**v1 as built:** Workday, Oracle, SmartRecruiters and iCIMS are searched once for `product`, which is wider than the phrases below and needs one pass.
+
 **Search terms for keyword-filtered ATSes** (Workday, Oracle, iCIMS, RMK): `product manager`, `product owner`, `product management`, `head of product`, `vp product`, `chief product`. Results are merged by external id.
 
 ## 4. Pipeline
@@ -67,6 +69,8 @@ registry sync → plan shards → for each board: fetch → parse → normalize 
 ```
 
 ### 4.1 Sharding and scheduling
+> **v1 as built (2026-12-22):** one job (`crawl.yml`, 06:23 UTC), no shards. Platforms run side by side with per-host pacing, and all Workday tenants share one queue (one request every 3 seconds), because Workday limits by caller. Shards run on separate machines and would each get their own limit, so they stay an option if a run nears the 170-minute budget. Boards not reached or throttled (429) are `skipped` and go first the next night. Workday often refuses shared cloud addresses, so its employers may refresh every few days rather than nightly.
+
 - The planner groups boards by **host** (so pacing is per host) and balances shards by estimated request count. Target: ≤ 8 shards, each ≤ 45 minutes.
 - Greenhouse, Lever and Ashby each get their own shard(s). Workday tenants are spread across shards; each tenant still gets one request at a time.
 - The run budget is 3 hours of wall time. Boards not reached are recorded as `skipped` (not failures) and are prioritized at the front of the next run.
@@ -98,7 +102,7 @@ The classifier lives in `packages/shared/classify` and is used by both crawler a
 
 - **Parsing:** split multi-location strings. Recognise `Remote - US`, `United States (Remote)`, `Remote, Canada`, province and state names and codes, and Workday/Oracle structured location fields where they exist.
 - **Geocoding:** offline gazetteer only (no paid API):
-  - US: Census places → county FIPS.
+  - US: Census places → county FIPS. *v1 as built:* only the nine Philly-view counties are resolved, from a hand-kept list of their towns and postal names (`packages/shared/src/places.ts`).
   - Canada: CMA definitions for the six hubs.
   - City names are ambiguous (e.g. *Newark*, *Wilmington*, *Media*), so a city match requires the state.
 - **Philly view:** `in_philly_metro = county_fips ∈ {42101, 42017, 42029, 42045, 42091, 34005, 34007, 34015, 10003}`.
@@ -110,10 +114,12 @@ The classifier lives in `packages/shared/classify` and is used by both crawler a
 
 - **Identity:** `(board_id, external_id)`. Re-seeing the same id updates the role and its `last_seen_at`.
 - **Cross-board duplicates** (same company on two boards): same company + normalized title + overlapping location, both open → show once and keep the earliest `first_seen_at`. Implemented as a `canonical_role_id` view, not by deleting rows.
-- **Repost:** a new role whose company, normalized title and location set match a role that **closed within the last 60 days**, or that is still open under a different id. Link `repost_of_id` to the earliest role in the chain, and set `original_first_seen_at = min(chain.first_seen_at, chain.employer_posted_at)`.
+- **Repost:** a new role whose company, normalized title and location set match a role that **closed within the last 60 days**, or that is open but missing from the current read of the same board. A role still listed next to the new one is a separate opening, not a repost. Link `repost_of_id` to the earliest role in the chain, and set `original_first_seen_at = min(chain.first_seen_at, chain.employer_posted_at)`.
 - **Ghost suspect:** `status = open` and (`now - original_first_seen_at ≥ 90 days`, or `repost_of_id is not null and now - original_first_seen_at ≥ 45 days`).
 
 ## 8. Lifecycle
+
+Implemented in SQL (`ingest_board`), one transaction per board; tested in `supabase/sql-tests/ingest.test.sql`.
 
 | Event | Rule |
 |---|---|

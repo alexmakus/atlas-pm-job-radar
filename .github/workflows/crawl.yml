@@ -1,0 +1,40 @@
+name: Nightly crawl
+
+# Reads every board in data/companies.yaml and stores the roles (CRAWLER.md §4).
+# Counts only in the logs. Needs SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and
+# CRAWLER_CONTACT_URL. Pushing a crawl/* branch cut from main starts a run by hand.
+
+on:
+  schedule:
+    - cron: '23 6 * * *'
+  push:
+    branches: ['crawl/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crawl
+  cancel-in-progress: false
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Crawl
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          CRAWLER_CONTACT_URL: ${{ secrets.CRAWLER_CONTACT_URL }}
+        run: pnpm crawl
