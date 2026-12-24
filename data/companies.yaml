@@ -8422,6 +8422,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 2
   reviewed_at: null
+- slug: relativity
+  name: Relativity
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 3 open in-scope PM role(s) with no country given on the live board"
+  boards:
+    - platform: workday
+      token: kcura|wd1|External_Career_Site
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 3
+  reviewed_at: null
+  website: https://relativity.com
+  industry: Software/SaaS
 - slug: relativity-space
   name: Relativity Space
   size_band: unknown
@@ -8940,6 +8957,23 @@
       last_qualified_at: 2026-12-15
       open_pm_roles_at_scan: 4
   reviewed_at: null
+- slug: sciplay
+  name: SciPlay
+  size_band: unknown
+  funding_stage: unknown
+  is_tech_heavy: null
+  is_philly_curated: false
+  status: active
+  inclusion_reason: "Qualification scan 2026-12-22: 1 open in-scope PM role(s) in the US/Canada on the live board"
+  boards:
+    - platform: workday
+      token: lnw|wd5|SciPlayExternalCareersSite
+      enabled: true
+      last_qualified_at: 2026-12-22
+      open_pm_roles_at_scan: 1
+  reviewed_at: null
+  website: https://sciplay.com
+  industry: Gaming
 - slug: scopely
   name: Scopely
   size_band: unknown
