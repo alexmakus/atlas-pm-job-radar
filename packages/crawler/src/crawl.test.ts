@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { crawlAll, crawlBoard, interleave, type BoardResult } from './crawl.js';
-import { createDb, projectUrl } from './db.js';
+import { createDb, describeFetchError, projectUrl } from './db.js';
 import { normalizeJob } from './normalize.js';
 import { board, fakeCtx } from './test-utils.js';
 import type { RawJob } from './types.js';
@@ -119,10 +119,29 @@ describe('projectUrl', () => {
     ` "https://${ref}.supabase.co/" `.trim(),
     `https://${ref}.supabase.co/rest/v1/`,
     ref,
+    `db.${ref}.supabase.co`,
+    `https://db.${ref}.supabase.co:5432`,
+    `https://supabase.com/dashboard/project/${ref}/settings/api`,
+    `postgresql://postgres.${ref}:pw@aws-0-us-east-1.pooler.supabase.com:5432/postgres`,
+    `postgresql://postgres:pw@db.${ref}.supabase.co:5432/postgres`,
   ])('%s', (raw) => expect(projectUrl(raw)).toBe(`https://${ref}.supabase.co`));
   it('rejects anything else without repeating it', () => {
     expect(() => projectUrl('postgresql://u:secret@db.test/x')).toThrow(/^SUPABASE_URL should/);
+    expect(() => projectUrl('postgresql://u:secret@db.test/x')).not.toThrow(/secret/);
     expect(() => projectUrl('radar')).toThrow(/^SUPABASE_URL should/);
+  });
+});
+
+describe('describeFetchError', () => {
+  it('names the network cause with a hint and no URL', () => {
+    const err = new TypeError('fetch failed', { cause: { code: 'ENOTFOUND' } });
+    expect(describeFetchError(err)).toMatch(/ENOTFOUND: host not found/);
+    const v6 = new TypeError('fetch failed', { cause: { code: 'ENETUNREACH' } });
+    expect(describeFetchError(v6)).toMatch(/IPv6-only/);
+    const other = new TypeError('fetch failed', {
+      cause: { message: 'bad https://x.supabase.co/a' },
+    });
+    expect(describeFetchError(other)).not.toMatch(/supabase\.co/);
   });
 });
 
