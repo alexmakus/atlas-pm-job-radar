@@ -1,4 +1,4 @@
-/** Minimal Supabase client for the crawler: RPCs and one insert, over PostgREST. */
+/** Minimal Supabase client for the crawler: RPCs only, over PostgREST (the role has no table grants). */
 export interface Db {
   rpc<T>(fn: string, args: Record<string, unknown>): Promise<T>;
   startRun(): Promise<number>;
@@ -104,17 +104,6 @@ export function createDb(url: string, key: string, fetchImpl: typeof fetch = fet
   }
   return {
     rpc: (fn, args) => post(`rpc/${fn}`, args),
-    async startRun() {
-      const rows = await post<Array<{ id: number }>>(
-        'crawl_runs?select=id',
-        {},
-        {
-          prefer: 'return=representation',
-        },
-      );
-      const id = rows[0]?.id;
-      if (id === undefined) throw new Error('could not create a crawl run');
-      return id;
-    },
+    startRun: () => post<number>('rpc/start_run', {}),
   };
 }

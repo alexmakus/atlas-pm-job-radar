@@ -85,11 +85,30 @@ begin
   end if;
 end $$;
 
+-- The crawler's own role can do a whole run with no table grants, as in production.
+do $$
+begin
+  if has_table_privilege('service_role', 'public.crawl_runs', 'INSERT') then
+    raise notice 'service_role has table grants here; production does not';
+  end if;
+end $$;
+revoke all on all tables in schema public from service_role;
+set local role service_role;
+do $$
+declare v_run bigint; v_board bigint;
+begin
+  select id into v_board from public.sync_registry(pg_temp.registry(array['zz-a'])) limit 1;
+  v_run := public.start_run();
+  perform public.ingest_board(v_run, v_board, 'success_complete', jsonb_build_array(pg_temp.job('1')));
+  perform public.finalize_run(v_run, 'succeeded', '{}');
+end $$;
+reset role;
+
 -- Members can't reach the write path.
 set local role authenticated;
 do $$
 begin
-  perform public.ingest_board(1, 1, 'failed', '[]');
+  perform public.start_run();
   raise exception 'FAIL: a member could write crawl data';
 exception when insufficient_privilege then null;
 end $$;
