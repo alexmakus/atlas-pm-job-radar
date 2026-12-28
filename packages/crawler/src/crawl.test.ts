@@ -150,7 +150,7 @@ describe('createDb', () => {
     let headers = new Headers();
     const f = (async (_: string, init?: RequestInit) => {
       headers = new Headers(init?.headers);
-      return new Response('[{"id":7}]');
+      return new Response('7');
     }) as typeof fetch;
     return { db: createDb('https://p.test/', key, f), auth: () => headers.get('authorization') };
   };
