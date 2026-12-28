@@ -32,9 +32,27 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The database connection string is proven daily by keepalive.yml and names the
+      # project (user postgres.<ref>), so the API address can't drift from it. Only the
+      # address leaves this step; SUPABASE_URL is the fallback.
+      - name: Find the project address
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          FALLBACK_URL: ${{ secrets.SUPABASE_URL }}
+        run: |
+          ref="$(printf '%s' "$DB_URL" | sed -nE 's#^[[:space:]]*postgres(ql)?://postgres\.([a-z0-9]{20})[:@].*#\2#p; s#.*@db\.([a-z0-9]{20})\.supabase\.co.*#\1#p' | head -n1)"
+          if [ -n "$ref" ]; then
+            echo "::add-mask::$ref"
+            url="https://$ref.supabase.co"
+            echo "Address taken from SUPABASE_DB_URL."
+          else
+            url="$FALLBACK_URL"
+            echo "::warning::No project in SUPABASE_DB_URL; using SUPABASE_URL."
+          fi
+          echo "PROJECT_URL=$url" >> "$GITHUB_ENV"
       - name: Crawl
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_URL: ${{ env.PROJECT_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           CRAWLER_CONTACT_URL: ${{ secrets.CRAWLER_CONTACT_URL }}
         run: pnpm crawl
