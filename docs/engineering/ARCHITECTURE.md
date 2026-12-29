@@ -84,13 +84,14 @@ Schema, indexes, RLS policies and RPC functions are managed as SQL migrations an
 
 ### 3.4 Web app (`apps/web`)
 Routes:
-- `/login` (magic link)
 - `/` (role list + filters)
 - `/roles/:id`
 - `/companies/:slug` (P1)
 - `/searches`
 - `/settings` (digest preference, API tokens)
 - `/admin` (admin role only: crawl status; invites are P1)
+
+There is no login route. Every address shows the sign-in form until the member is signed in, and the email link returns to the address it was requested from, so shared links survive signing in.
 
 Reads go through `search_roles(filters jsonb, cursor)`. It is a SQL function that applies filters, full-text search and keyset pagination, and enforces that the caller is a signed-in member. Writes (saved searches, preferences, API tokens via RPC) go to tables protected by RLS.
 
@@ -139,7 +140,9 @@ sequenceDiagram
 1. The admin invites an email in the Supabase dashboard.
 2. Supabase Auth sends the invite through Resend SMTP.
 3. The member clicks the link, a session is created, and a trigger creates the `members` row.
-4. Later sign-ins use a magic link. With sign-ups disabled, unknown emails are rejected.
+4. Later sign-ins use a magic link. With sign-ups disabled, unknown emails are rejected. So are invited emails whose invite link was never opened; the app tells the two apart.
+
+Links use Supabase's implicit flow, not PKCE. Dashboard invites can't use PKCE, and a PKCE link only works in the browser that requested it.
 
 ### 4.3 Digest
 At 07:00 ET, the job selects members who are due. For each member, it gathers new matching roles (union of their saved searches, minus roles already sent). If there are any, it sends one email and logs `digest_sends` and `digest_items`.

@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { validateRegistry } from '../registry.js';
 import { board as _board, fakeCtx } from '../test-utils.js';
@@ -12,7 +13,9 @@ import {
 } from './qualify.js';
 
 void _board;
-const SCHEMA = new URL('../../../../data/schema/companies.schema.json', import.meta.url).pathname;
+const SCHEMA = fileURLToPath(
+  new URL('../../../../data/schema/companies.schema.json', import.meta.url),
+);
 
 describe('candidate loading', () => {
   it('parses quoted CSV and accepts company or name columns', () => {
