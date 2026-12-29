@@ -6,7 +6,7 @@
  */
 export type RegionMatch = 'us_ca' | 'other' | 'unknown';
 
-const US_STATES: Record<string, string> = {
+export const US_STATES: Record<string, string> = {
   AL: 'alabama',
   AK: 'alaska',
   AZ: 'arizona',
@@ -59,7 +59,7 @@ const US_STATES: Record<string, string> = {
   WY: 'wyoming',
   DC: 'district of columbia',
 };
-const CA_PROVINCES: Record<string, string> = {
+export const CA_PROVINCES: Record<string, string> = {
   AB: 'alberta',
   BC: 'british columbia',
   MB: 'manitoba',
@@ -279,8 +279,9 @@ const US_CA_WORDS = [
 ].map(word);
 const OTHER_WORDS = OTHER.map(word);
 // "Austin, TX", "Toronto, ON", "Remote - US/CA": code after a comma, dash or slash, or alone.
+// "Malvern, PA (Hybrid)" and "Malvern PA" count too.
 const CODE = new RegExp(
-  `(^|[,/(\\-–]\\s*)(${[...Object.keys(US_STATES), ...Object.keys(CA_PROVINCES)].join('|')})(\\s*[,)/\\-–]|\\s*$)`,
+  `(^|[,/(\\-–]\\s*|[a-z.]\\s+(?=[A-Z]{2}\\s*(?:$|[,(])))(${[...Object.keys(US_STATES), ...Object.keys(CA_PROVINCES)].join('|')})(\\s*[,()/\\-–]|\\s*$)`,
 );
 
 /** State codes that are also ISO codes of countries with large tech hubs. */
@@ -290,6 +291,8 @@ const NAMES_US_CA = /\b(usa?|united states|canada)\b/;
 export function matchUsCa(raw: string): RegionMatch {
   const original = raw.trim();
   if (!original) return 'unknown';
+  // The country, not the state.
+  if (/\b(tbilisi|batumi)\b/i.test(original)) return 'other';
   const code = CODE.exec(original)?.[2];
   // "Jakarta, ID" or "Berlin, DE": these state codes are also country codes, so a
   // foreign place name next to one means the country.
