@@ -15,15 +15,15 @@ Each step is one pull request that can ship on its own. The site deploys on ever
 | Libraries | As in [ARCHITECTURE §2](ARCHITECTURE.md): TanStack Router and Query, Tailwind. Nothing else without a reason in the PR |
 | Addresses | `/` for the list and `/roles/:id` for the same layout with a role open. Filters, sort and view are in the query string on both, for example `/roles/123?where=philly&level=senior,director&pay=175000` |
 | Bad addresses | Unknown or invalid values are dropped, never passed on: `search_roles` rejects filters it doesn't know |
-| Sign-in | The Supabase client must read the sign-in link's `#` part before the router starts, or the link stops working. Covered by a test in step 1 |
+| Sign-in | The Supabase client must read the sign-in link's `#` part before the router starts, or the link stops working. So the router is created only once someone is signed in; the sign-in page sits outside it |
 | Server data | One module, `apps/web/src/api.ts`, makes every database call and checks the shape of the answer |
 | Filter names | Defined once in `packages/shared` and used by the address, the chips, saved searches and later the digest |
-| Look | Colours and spacing as theme tokens, light and dark. Font files served from our own site, so the content security policy doesn't change |
+| Look | Colours are theme tokens in `apps/web/src/styles.css`, light and dark, following the device. A test checks their contrast. Font files served from our own site, so the content security policy doesn't change |
 | Database changes | Forward-only, additive, with SQL tests, and merged **before** the page that uses them. Each one changes production on merge, so tell the owner first |
 
 ## 2. Beta (M3)
 
-- [ ] **1. Frame.** Router, theme, font, header, and the sign-in page in the new look. Move the signed-in part out of `App.tsx`.
+- [x] **1. Frame.** Router, theme, font, header, and the sign-in page in the new look. Move the signed-in part out of `App.tsx`.
   *Done when:* a sign-in link requested from an address with filters returns there, signed in; existing sign-in tests pass; both themes meet AA contrast.
 - [ ] **2. Database: role details `[migration]`.** `role_detail(role_id)` returns an open role in full, and only title, company and dates for a closed one. It runs with raised rights, because members can't read closed roles, so it checks for a signed-in member itself. `catalog_status()` returns when the last crawl finished, for the "crawl is late" message.
   *Done when:* SQL tests cover open, closed, unknown, disabled board, paused company and signed out.
