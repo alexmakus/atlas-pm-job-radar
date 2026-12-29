@@ -16,12 +16,12 @@ Last updated 2026-12-29. This is the handoff between work sessions: read it firs
 - [x] **Filters** (plan step 4), with the Philadelphia view (SRCH-1 to SRCH-3): sidebar on a computer, their own screen on a phone, a removable chip for each, and the number of roles left out because they don't state a workplace. Tried on 1,200 made-up roles in a local database, at 360 px, phone and computer sizes, in both themes.
 - [x] **Late-crawl message** (plan step 2): the list says when roles were last updated once that is more than 36 hours ago.
 - [x] **Role panel** (plan step 5, SRCH-4, QUAL-1 to 5): beside the list on a computer, a full screen on a phone. Every field, days open against the flag threshold, the reason for a flag, an excerpt, "Copy link" and the link to the employer's posting. Closed and unknown roles say so. Tried on 70 made-up roles in a local database at 360, 900, 1200 and 1440 px.
-- [ ] **Admin status page:** crawl health.
+- [ ] **Admin status page** (plan step 6): the database part, `admin_crawl_status()`, is written; the page comes next.
 
 The beta target is 2027-01-04. A search-only beta is realistic; digests (M4) can follow.
 
 ## Next: build the web app
-Follow the [web app plan](engineering/WEB_PLAN.md), starting with step 6 (crawl status page, which needs a `[migration]` first). The requirements and mockups are in [WEB_APP.md](product/WEB_APP.md).
+Follow the [web app plan](engineering/WEB_PLAN.md), starting with step 6 (crawl status page, on top of `admin_crawl_status()`). The requirements and mockups are in [WEB_APP.md](product/WEB_APP.md).
 
 ## Check after the next nightly crawl
 Expect about 2,500 open roles, about 1,150 with pay and about 34 at VP level. Roles that the new rules exclude close only after two complete crawls have missed them.
