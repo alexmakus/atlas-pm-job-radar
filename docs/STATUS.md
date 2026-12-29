@@ -5,23 +5,23 @@ Last updated 2026-12-29. This is the handoff between work sessions: read it firs
 ## Where things stand
 - **Crawler (M0, M2 core): live.** `crawl.yml` runs nightly at 06:23 UTC (GitHub often starts it hours late). The first full crawl, on 2026-12-28, read 735 of 759 boards in full and found 2,344 open roles.
 - **Companies (M1):** 754 in `data/companies.yaml`.
-- **Web app (M3): in progress.** Sign-in is live. Signed-in members can search, filter and browse roles; the role page is next. Every merge to `main` redeploys the site.
+- **Web app (M3): in progress.** Sign-in is live. Signed-in members can search, filter and open roles; the crawl status page is next. Every merge to `main` redeploys the site.
 
 ### M3 progress
 - [x] **Search function** `search_roles` ([DATA_MODEL §4](engineering/DATA_MODEL.md)): filters, keywords, sorting, paging. In production and called by the site. 50 to 120 ms on 30,000 synthetic roles.
 - [x] **Role rules checked against real postings:** 6,296 titles, on 2026-12-28. The fixes apply from the first crawl after that.
 - [x] **Sign-in:** live since 2026-12-28. Invite-only magic link, sign-out, clear messages for people without an invite, with an unopened invite or with a dead link (AUTH-1, AUTH-2). Every case was tested by hand against a local Supabase. On the live site, the owner's invite email arrived and its link worked, and an address without an invite was refused.
 - [x] **Frame** ([plan](engineering/WEB_PLAN.md) step 1): router, light and dark themes, header, account page with sign-out, restyled sign-in. A sign-in link asked for from an address with filters was followed against a local Supabase and kept the filters.
-- [x] **Results list** (plan step 3): keyword search, sort, 50 at a time, "New since your last visit", and messages for loading, no matches, nothing new and failures. Tried on 2,500 made-up roles in a local database. **Still to do:** time the first searches on the live site and note them here. Each row links to the employer's posting until the role page exists.
+- [x] **Results list** (plan step 3): keyword search, sort, 50 at a time, "New since your last visit", and messages for loading, no matches, nothing new and failures. Tried on 2,500 made-up roles in a local database. **Still to do:** time the first searches on the live site and note them here.
 - [x] **Filters** (plan step 4), with the Philadelphia view (SRCH-1 to SRCH-3): sidebar on a computer, their own screen on a phone, a removable chip for each, and the number of roles left out because they don't state a workplace. Tried on 1,200 made-up roles in a local database, at 360 px, phone and computer sizes, in both themes.
 - [x] **Late-crawl message** (plan step 2): the list says when roles were last updated once that is more than 36 hours ago.
-- [ ] **Role page:** details, quality badges, link to the employer's posting (SRCH-4). The function it needs, `role_detail`, exists ([DATA_MODEL §4](engineering/DATA_MODEL.md)); no page calls it yet.
+- [x] **Role panel** (plan step 5, SRCH-4, QUAL-1 to 5): beside the list on a computer, a full screen on a phone. Every field, days open against the flag threshold, the reason for a flag, an excerpt, "Copy link" and the link to the employer's posting. Closed and unknown roles say so. Tried on 70 made-up roles in a local database at 360, 900, 1200 and 1440 px.
 - [ ] **Admin status page:** crawl health.
 
 The beta target is 2027-01-04. A search-only beta is realistic; digests (M4) can follow.
 
 ## Next: build the web app
-Follow the [web app plan](engineering/WEB_PLAN.md), starting with step 5 (role panel). The requirements and mockups are in [WEB_APP.md](product/WEB_APP.md).
+Follow the [web app plan](engineering/WEB_PLAN.md), starting with step 6 (crawl status page, which needs a `[migration]` first). The requirements and mockups are in [WEB_APP.md](product/WEB_APP.md).
 
 ## Check after the next nightly crawl
 Expect about 2,500 open roles, about 1,150 with pay and about 34 at VP level. Roles that the new rules exclude close only after two complete crawls have missed them.

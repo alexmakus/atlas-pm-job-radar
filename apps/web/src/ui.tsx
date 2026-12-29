@@ -1,4 +1,12 @@
-import { useEffect, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useSyncExternalStore,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
 
 const BUTTON =
   'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] px-4 text-[15px] font-semibold disabled:cursor-default disabled:opacity-70';
@@ -6,6 +14,8 @@ const BUTTON =
 /** Class names, so links can look like buttons too. */
 export const primaryButton = `${BUTTON} bg-accent text-on-accent`;
 export const secondaryButton = `${BUTTON} border border-field bg-card text-ink`;
+export const textButton =
+  'inline-flex min-h-11 cursor-pointer items-center font-semibold text-accent underline underline-offset-3';
 
 export function Logo() {
   return (
@@ -84,5 +94,55 @@ export function Page({ title, children }: { title: string; children: ReactNode }
       <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
       {children}
     </main>
+  );
+}
+
+/** Covers the page on a phone, and closes with Escape or Android's Back. */
+export function Screen(props: {
+  label?: string;
+  labelledBy?: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const closed = useEffectEvent(props.onClose);
+
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    element.showModal();
+    // The event comes late: by then the screen may be open again, as in React's strict mode.
+    const close = () => {
+      if (!element.open) closed();
+    };
+    element.addEventListener('close', close);
+    return () => {
+      element.removeEventListener('close', close);
+      element.close(); // Puts the focus back on the button that opened it.
+    };
+  }, []);
+
+  return (
+    <dialog
+      ref={dialog}
+      aria-label={props.label}
+      aria-labelledby={props.labelledBy}
+      className="fixed inset-0 m-0 flex h-dvh max-h-none w-full max-w-none flex-col bg-card p-0 text-ink"
+    >
+      {props.children}
+    </dialog>
+  );
+}
+
+/** In place of content: what happened, and what to do next. */
+export function Message(props: { title: string; children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-start gap-3 px-6 py-12">
+      <h2 tabIndex={-1} className="text-xl font-bold">
+        {props.title}
+      </h2>
+      <p className="text-muted">{props.children}</p>
+      {props.action}
+    </div>
   );
 }

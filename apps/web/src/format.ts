@@ -6,7 +6,9 @@ const localDay = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(
 
 const thousands = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 
-export function payText({ pay_min, pay_max, pay_currency }: Role): string {
+type Pay = Pick<Role, 'pay_min' | 'pay_max' | 'pay_currency'>;
+
+export function payText({ pay_min, pay_max, pay_currency }: Pay): string {
   const sign = pay_currency === 'CAD' ? 'CA$' : '$';
   const k = (n: number) => `${thousands.format(n / 1000)}k`;
   if (pay_min !== null && pay_max !== null) {
@@ -30,16 +32,73 @@ export function placeText({ locations, workplace_type }: Role): string {
   return `${place} (${WORKPLACE[workplace_type] ?? 'workplace not stated'})`;
 }
 
+// A date without a time is stored as midnight UTC, which is the day before in America.
+const dayOf = (time: Date, dateOnly: boolean) =>
+  dateOnly ? Math.floor(time.getTime() / DAY) : localDay(time);
+
+function daysAgo(iso: string, dateOnly: boolean, now: Date): string {
+  const days = Math.max(0, localDay(now) - dayOf(new Date(iso), dateOnly));
+  return days === 0 ? 'Today' : days === 1 ? 'Yesterday' : `${days} days ago`;
+}
+
+/** "Nov 25", with the year when it isn't this one. */
+export function withDate(iso: string, dateOnly = false, now = new Date()): string {
+  const time = new Date(iso);
+  const day = new Date(dayOf(time, dateOnly) * DAY);
+  return day.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+    ...(day.getUTCFullYear() !== now.getFullYear() && { year: 'numeric' }),
+  });
+}
+
+/** "Today", "Yesterday" or "34 days ago (Nov 25)". */
+export function whenText(iso: string, dateOnly = false, now = new Date()): string {
+  const ago = daysAgo(iso, dateOnly, now);
+  return ago.endsWith('ago') ? `${ago} (${withDate(iso, dateOnly, now)})` : ago;
+}
+
+/** Only an exact date has a time; the others name a day. */
+const isDateOnly = (role: Pick<Role, 'posted_at_precision'>) =>
+  role.posted_at_precision !== 'exact';
+
 /** "Today", or "Seen today" when the employer gives no date and we only know when we saw it. */
 export function listedText(role: Role, now = new Date()): string {
-  const listed = new Date(role.listed_at);
-  // A date without a time is stored as midnight UTC, which is the day before in America.
-  const dayOnly = role.posted_at_precision === 'day' && role.employer_posted_at === role.listed_at;
-  const day = dayOnly ? Math.floor(listed.getTime() / DAY) : localDay(listed);
-  const days = Math.max(0, localDay(now) - day);
-  const when = days === 0 ? 'Today' : days === 1 ? 'Yesterday' : `${days} days ago`;
+  const dateOnly = isDateOnly(role) && role.employer_posted_at === role.listed_at;
+  const when = daysAgo(role.listed_at, dateOnly, now);
   return role.employer_posted_at === null ? `Seen ${when.toLowerCase()}` : when;
 }
+
+type Posted = Pick<Role, 'employer_posted_at' | 'posted_at_precision'>;
+
+/** When the employer says it posted the role. */
+export function postedText(role: Posted, now = new Date()): string {
+  if (role.employer_posted_at === null) return 'Date not published by employer';
+  // From words like "Posted 30+ days ago".
+  if (role.posted_at_precision === 'relative') {
+    const ago = daysAgo(role.employer_posted_at, true, now);
+    return ago.endsWith('ago') ? `About ${ago}` : ago;
+  }
+  return whenText(role.employer_posted_at, isDateOnly(role), now);
+}
+
+export const openText = (days: number) =>
+  days === 0 ? 'First day open' : `Open ${days} ${days === 1 ? 'day' : 'days'}`;
+
+/** Job systems write "FullTime", "full-time" or "Full time". */
+export function employmentText(type: string): string {
+  const words = type
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/[\s_-]+/g, ' ')
+    .trim()
+    .toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** Excerpts are cut at a fixed length, often in the middle of a sentence. */
+export const excerptText = (text: string) =>
+  text === '' || /[.!?]["”’)]?$/.test(text) ? text : `${text}…`;
 
 /** The end of "New since ...": a time today, a weekday this week, otherwise a date. */
 export function sinceText(since: number, now = new Date()): string {

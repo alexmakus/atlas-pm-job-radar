@@ -1,22 +1,30 @@
 import type { RoleFilters } from '@radar/shared';
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { getRouteApi, useLocation, useRouter } from '@tanstack/react-router';
+import {
+  getRouteApi,
+  Link,
+  useLocation,
+  useNavigate,
+  useParams,
+  useRouter,
+} from '@tanstack/react-router';
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { Role } from './api.js';
-import {
-  Chips,
-  FilterFields,
-  FilterScreen,
-  SortSelect,
-  textButton,
-  type Change,
-} from './Filters.js';
+import { Chips, FilterFields, FilterScreen, SortSelect, type Change } from './Filters.js';
 import { countText, initials, listedText, payText, placeText, sinceText } from './format.js';
+import { readRoleId, RolePanel, useRole } from './RolePanel.js';
 import { NO_FILTERS, readSearchParams, toFilters, unstatedFilters } from './searchParams.js';
-import { primaryButton, secondaryButton, useIsWide, usePageTitle } from './ui.js';
+import {
+  Message,
+  primaryButton,
+  secondaryButton,
+  textButton,
+  useIsWide,
+  usePageTitle,
+} from './ui.js';
 import { useLastVisit } from './visit.js';
 
-const route = getRouteApi('/');
+const route = getRouteApi('/_results');
 
 /** The nightly crawl can start up to 11 hours late, so a longer gap means one was missed. */
 const LATE_AFTER = 36 * 60 * 60 * 1000;
@@ -25,6 +33,8 @@ declare module '@tanstack/react-router' {
   interface HistoryState {
     /** Set while the phone's filter screen is open: the address it was opened from. */
     filtersFrom?: string;
+    /** Set when a role was opened by a click: whether another role was open then. */
+    roleFrom?: 'list' | 'role';
   }
 }
 
@@ -42,14 +52,25 @@ function useRoles(filters: RoleFilters) {
 
 export function ResultsPage() {
   const params = route.useSearch();
-  const navigate = route.useNavigate();
+  const navigate = useNavigate();
   const router = useRouter();
   const location = useLocation();
   const wide = useIsWide();
   const since = useLastVisit();
   const filters = toFilters(params, since);
   const query = useRoles(filters);
-  usePageTitle(params.q ? `“${params.q}”` : 'Search');
+  const { id: openId } = useParams({ strict: false });
+  const roleId = openId === undefined ? null : readRoleId(openId);
+  const role = useRole(roleId);
+  usePageTitle(
+    openId === undefined
+      ? params.q
+        ? `“${params.q}”`
+        : 'Search'
+      : role.data
+        ? `${role.data.title} at ${role.data.company}`
+        : 'Role',
+  );
 
   const heading = useRef<HTMLHeadingElement>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -69,11 +90,12 @@ export function ResultsPage() {
 
   // The filter screen has its own entry in the browser's history, so Back closes it. What
   // changes in it stays in that one entry.
-  const { filtersFrom } = location.state;
+  const { filtersFrom, roleFrom } = location.state;
   const screenOpen = !wide && filtersFrom !== undefined;
 
   const change: Change = (changes) => {
     void navigate({
+      to: '.',
       search: (old) =>
         readSearchParams({ ...old, ...(typeof changes === 'function' ? changes(old) : changes) }),
       ...(screenOpen && { replace: true, state: { filtersFrom }, resetScroll: false }),
@@ -88,6 +110,7 @@ export function ResultsPage() {
 
   function openScreen() {
     void navigate({
+      to: '.',
       search: (old) => old,
       state: { filtersFrom: location.href },
       resetScroll: false,
@@ -96,7 +119,17 @@ export function ResultsPage() {
 
   function closeScreen() {
     if (location.href === filtersFrom) router.history.back();
-    else void navigate({ search: (old) => old, replace: true });
+    else void navigate({ to: '.', search: (old) => old, replace: true });
+  }
+
+  function closeRole() {
+    if (!wide && roleFrom === 'list') {
+      router.history.back();
+      return;
+    }
+    const row = list.current?.querySelector<HTMLElement>('a[aria-current]');
+    void navigate({ to: '/', search: (old) => old, replace: !wide, resetScroll: false });
+    if (wide) (row ?? heading.current)?.focus({ preventScroll: true });
   }
 
   function showMore() {
@@ -107,7 +140,7 @@ export function ResultsPage() {
   const chips = <Chips params={params} change={changeAndLeave} />;
 
   const results = (
-    <main className="min-w-0 flex-1 border-line bg-card sm:my-6 sm:rounded-2xl sm:border">
+    <main className="@container min-w-0 flex-1 border-line bg-card sm:my-6 sm:rounded-2xl sm:border">
       {!wide && (
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3 sm:px-5">
           <button type="button" className={`${secondaryButton} gap-2`} onClick={openScreen}>
@@ -177,6 +210,7 @@ export function ResultsPage() {
               <RoleRow
                 key={role.id}
                 role={role}
+                from={openId === undefined ? 'list' : 'role'}
                 isNew={since !== null && Date.parse(role.first_seen_at) > since}
               />
             ))}
@@ -203,17 +237,40 @@ export function ResultsPage() {
     </main>
   );
 
+  const panel = (
+    <RolePanel
+      key={openId}
+      id={roleId}
+      query={role}
+      wide={wide}
+      takeFocus={roleFrom !== undefined}
+      onClose={closeRole}
+    />
+  );
+
   return (
-    <div className="mx-auto flex max-w-3xl items-start min-[900px]:max-w-6xl min-[900px]:pr-6">
+    <div className="mx-auto flex max-w-3xl items-start min-[900px]:max-w-[90rem] min-[900px]:gap-4 min-[900px]:pr-4 xl:gap-6 xl:pr-6">
       {wide && (
         <aside
           aria-label="Filters"
-          className="sticky top-0 max-h-dvh w-72 flex-none overflow-y-auto px-6 py-6"
+          className="sticky top-0 max-h-dvh -mr-4 w-64 flex-none overflow-y-auto px-5 py-6 xl:-mr-6 xl:w-72 xl:px-6"
         >
           <FilterFields params={params} change={change} />
         </aside>
       )}
       {results}
+      {wide && (openId !== undefined || roles.length > 0) && (
+        <div className="sticky top-6 my-6 min-w-0 flex-[1.3]">
+          {openId === undefined ? (
+            <p className="rounded-2xl border border-line px-6 py-16 text-center text-muted">
+              Choose a role to see its details here.
+            </p>
+          ) : (
+            panel
+          )}
+        </div>
+      )}
+      {!wide && openId !== undefined && panel}
       {screenOpen && (
         <FilterScreen
           params={params}
@@ -299,35 +356,31 @@ function Choice(props: { on: boolean; onClick: () => void; children: ReactNode }
 
 const tag = 'rounded-md px-2 py-0.5 text-[13px] font-semibold whitespace-nowrap';
 
-function RoleRow({ role, isNew }: { role: Role; isNew: boolean }) {
+function RoleRow({ role, from, isNew }: { role: Role; from: 'list' | 'role'; isNew: boolean }) {
   const hasPay = role.pay_min !== null || role.pay_max !== null;
   return (
-    <li className="relative flex gap-3.5 border-b border-line px-4 py-4 last:border-b-0 hover:bg-soft sm:px-5">
+    <li className="relative flex gap-3.5 border-b border-line px-4 py-4 last:border-b-0 hover:bg-soft has-[[aria-current]]:bg-soft sm:px-5">
       <span
         aria-hidden="true"
-        className="flex size-10 flex-none items-center justify-center rounded-[10px] border border-line bg-ground text-sm font-bold text-muted"
+        className="flex size-10 flex-none items-center justify-center rounded-[10px] @max-[21rem]:hidden border border-line bg-ground text-sm font-bold text-muted"
       >
         {initials(role.company)}
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <h2 className="leading-snug font-semibold text-pretty">
-          {role.url ? (
-            // The link covers the whole row.
-            <a
-              data-title
-              href={role.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="after:absolute after:inset-0"
-            >
-              {role.title}
-              <span className="sr-only"> (opens the employer's posting in a new tab)</span>
-            </a>
-          ) : (
-            <span data-title tabIndex={-1}>
-              {role.title}
-            </span>
-          )}
+          {/* The link covers the whole row. */}
+          <Link
+            data-title
+            to="/roles/$id"
+            params={{ id: String(role.id) }}
+            search={(old) => readSearchParams(old)}
+            state={{ roleFrom: from }}
+            resetScroll={false}
+            activeOptions={{ exact: true, includeSearch: false }}
+            className="after:absolute after:inset-0"
+          >
+            {role.title}
+          </Link>
         </h2>
         <p className="text-[15px]">{role.company}</p>
         <p className="text-sm break-words text-muted">{placeText(role)}</p>
@@ -346,16 +399,6 @@ function RoleRow({ role, isNew }: { role: Role; isNew: boolean }) {
         {isNew && <span className={`${tag} bg-accent text-on-accent`}>New</span>}
       </div>
     </li>
-  );
-}
-
-function Message(props: { title: string; children: ReactNode; action?: ReactNode }) {
-  return (
-    <div className="flex flex-col items-start gap-3 px-6 py-12">
-      <h2 className="text-xl font-bold">{props.title}</h2>
-      <p className="text-muted">{props.children}</p>
-      {props.action}
-    </div>
   );
 }
 

@@ -29,12 +29,12 @@ Each step is one pull request that can ship on its own. The site deploys on ever
   *Done when:* SQL tests cover open, closed, unknown, disabled board, paused company and signed out; the results list says when the last crawl is late.
   The list calls the crawl late 36 hours after the last successful one finished. The nightly run can start up to 11 hours late, so a shorter limit would give false alarms. If the time can't be read, the list says nothing.
 - [x] **3. Results list** (WEB-1, 4, 5, 9, 10, 11). Rows, keyword search, sort, "Load more", every message in WEB-9 that applies to the list, "New since your last visit". Computer and phone.
-  Until step 5, a row links straight to the employer's posting.
   *Done when:* Back, Forward and reload restore the same list; the first real run of `search_roles` on production data is timed and recorded in STATUS.
 - [x] **4. Filters** (WEB-2, 3, 8). Sidebar, chips, phone filter screen. "More filters" holds role type and company.
   *Done when:* every filter survives a reload; choosing "Hybrid" says how many matching roles don't state a workplace.
-- [ ] **5. Role panel** (WEB-6, 7). Panel on a computer, full screen on a phone, freshness bar, link to the posting, closed-role message.
+- [x] **5. Role panel** (WEB-6, 7). Panel on a computer, full screen on a phone, freshness bar, link to the posting, closed-role message.
   *Done when:* a role link opens directly on both sizes; an undated role says so; posting text containing HTML shows as text.
+  A role opened from the list keeps its search in the address, and the filters can change beside it. The company's name isn't a link until step 14; the panel links to the company's open roles instead.
 - [ ] **6. Crawl status `[migration]`** (WEB-19). `admin_crawl_status()` and the admin page.
   *Done when:* a member gets a refusal from the database, not just a hidden link.
 - [ ] **7. Beta check.** Playwright against a local Supabase: sign in, search, filter, open a role, with an accessibility check on each screen. Lighthouse on the list page.

@@ -53,3 +53,16 @@ export const PHILLY_METRO_COUNTIES = {
   NJ: ['Burlington', 'Camden', 'Gloucester'],
   DE: ['New Castle'],
 } as const satisfies Record<string, readonly string[]>;
+
+/** The same counties by FIPS code, as stored with each location. */
+export const COUNTY_NAMES: Record<string, string> = {
+  '42101': 'Philadelphia',
+  '42017': 'Bucks',
+  '42029': 'Chester',
+  '42045': 'Delaware',
+  '42091': 'Montgomery',
+  '34005': 'Burlington',
+  '34007': 'Camden',
+  '34015': 'Gloucester',
+  '10003': 'New Castle',
+};
