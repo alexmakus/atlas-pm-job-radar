@@ -65,6 +65,22 @@ it('reads all companies, past the limit for one request', async () => {
   expect(from).toHaveBeenCalledTimes(2);
 });
 
+describe('lastCrawl', () => {
+  const answer = (data: unknown, error: unknown = null) =>
+    createApi({ rpc: vi.fn().mockResolvedValue({ data, error }) } as unknown as Client).lastCrawl();
+
+  it('reads the time, or null before the first crawl', async () => {
+    const at = '2026-12-29T15:34:00+00:00';
+    expect(await answer({ last_crawl_at: at })).toBe(Date.parse(at));
+    expect(await answer({ last_crawl_at: null })).toBeNull();
+  });
+
+  it('fails when refused or when the time makes no sense', async () => {
+    await expect(answer(null, { message: 'no' })).rejects.toThrow('catalog_status failed');
+    await expect(answer({ last_crawl_at: 'soon' })).rejects.toThrow('last_crawl_at');
+  });
+});
+
 it('refuses an answer with a missing or wrong field', () => {
   expect(() => parseRolePage(null)).toThrow();
   expect(() => parseRolePage({ roles: [{ ...ROW, title: null }] })).toThrow('title');

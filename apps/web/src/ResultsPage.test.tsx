@@ -153,3 +153,29 @@ describe('new since the last visit', () => {
     await count('2 roles');
   });
 });
+
+describe('late crawl', () => {
+  const LATE = /Our nightly check is late/;
+  const show = async (lastCrawl: Api['lastCrawl']) => {
+    const asked = vi.fn(lastCrawl);
+    open('/', async () => page([role(1)]), { api: { lastCrawl: asked } });
+    await count('1 role');
+    await waitFor(() => expect(asked).toHaveBeenCalled());
+    await act(async () => {});
+  };
+
+  it('says when the roles were last updated', async () => {
+    await show(async () => Date.now() - 37 * HOUR);
+    expect((await screen.findByText(LATE)).textContent).toMatch(/^Roles were last updated \w+\. /);
+  });
+
+  it.each<[string, Api['lastCrawl']]>([
+    ['the last crawl is recent enough', async () => Date.now() - 35 * HOUR],
+    ['there has been no crawl', async () => null],
+    ['the time cannot be read', () => Promise.reject(new Error('no such function'))],
+  ])('says nothing when %s', async (_when, lastCrawl) => {
+    await show(lastCrawl);
+    expect(screen.queryByText(LATE)).toBeNull();
+    expect(screen.getByRole('link', { name: /Product Manager 1/ })).toBeTruthy();
+  });
+});

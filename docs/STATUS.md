@@ -14,13 +14,14 @@ Last updated 2026-12-29. This is the handoff between work sessions: read it firs
 - [x] **Frame** ([plan](engineering/WEB_PLAN.md) step 1): router, light and dark themes, header, account page with sign-out, restyled sign-in. A sign-in link asked for from an address with filters was followed against a local Supabase and kept the filters.
 - [x] **Results list** (plan step 3): keyword search, sort, 50 at a time, "New since your last visit", and messages for loading, no matches, nothing new and failures. Tried on 2,500 made-up roles in a local database. **Still to do:** time the first searches on the live site and note them here. Each row links to the employer's posting until the role page exists.
 - [x] **Filters** (plan step 4), with the Philadelphia view (SRCH-1 to SRCH-3): sidebar on a computer, their own screen on a phone, a removable chip for each, and the number of roles left out because they don't state a workplace. Tried on 1,200 made-up roles in a local database, at 360 px, phone and computer sizes, in both themes.
-- [ ] **Role page:** details, quality badges, link to the employer's posting (SRCH-4). The functions it needs, `role_detail` and `catalog_status`, exist ([DATA_MODEL §4](engineering/DATA_MODEL.md)); no page calls them yet.
+- [x] **Late-crawl message** (plan step 2): the list says when roles were last updated once that is more than 36 hours ago.
+- [ ] **Role page:** details, quality badges, link to the employer's posting (SRCH-4). The function it needs, `role_detail`, exists ([DATA_MODEL §4](engineering/DATA_MODEL.md)); no page calls it yet.
 - [ ] **Admin status page:** crawl health.
 
 The beta target is 2027-01-04. A search-only beta is realistic; digests (M4) can follow.
 
 ## Next: build the web app
-Follow the [web app plan](engineering/WEB_PLAN.md), starting with the rest of step 2 (say in the results list when the last crawl is late), then step 5 (role panel). The requirements and mockups are in [WEB_APP.md](product/WEB_APP.md).
+Follow the [web app plan](engineering/WEB_PLAN.md), starting with step 5 (role panel). The requirements and mockups are in [WEB_APP.md](product/WEB_APP.md).
 
 ## Check after the next nightly crawl
 Expect about 2,500 open roles, about 1,150 with pay and about 34 at VP level. Roles that the new rules exclude close only after two complete crawls have missed them.

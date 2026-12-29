@@ -18,6 +18,9 @@ import { useLastVisit } from './visit.js';
 
 const route = getRouteApi('/');
 
+/** The nightly crawl can start up to 11 hours late, so a longer gap means one was missed. */
+const LATE_AFTER = 36 * 60 * 60 * 1000;
+
 declare module '@tanstack/react-router' {
   interface HistoryState {
     /** Set while the phone's filter screen is open: the address it was opened from. */
@@ -140,6 +143,7 @@ export function ResultsPage() {
           <div className="flex w-full flex-wrap items-center gap-2">{chips}</div>
         )}
       </div>
+      {query.data && <LateCrawl />}
       <Unstated filters={filters} change={changeAndLeave} />
 
       {query.isPending ? (
@@ -221,6 +225,29 @@ export function ResultsPage() {
         />
       )}
     </div>
+  );
+}
+
+/** Says when the roles are out of date. If we can't find out, the list is still useful without it. */
+function LateCrawl() {
+  const { api } = route.useRouteContext();
+  const { data: lateSince } = useQuery({
+    queryKey: ['late-crawl'],
+    // Compared here, so that a tab left open overnight notices when it is next looked at.
+    queryFn: async ({ signal }) => {
+      const at = await api.lastCrawl(signal);
+      return at !== null && Date.now() - at > LATE_AFTER ? at : null;
+    },
+  });
+  if (!lateSince) return null;
+  return (
+    <p
+      role="status"
+      className="border-b border-line bg-warn-soft px-4 py-2.5 text-[15px] text-warn sm:px-5"
+    >
+      Roles were last updated {sinceText(lateSince)}. Our nightly check is late, so new roles may be
+      missing and some of these may have closed.
+    </p>
   );
 }
 

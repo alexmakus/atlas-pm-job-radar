@@ -25,11 +25,11 @@ Each step is one pull request that can ship on its own. The site deploys on ever
 
 - [x] **1. Frame.** Router, theme, font, header, and the sign-in page in the new look. Move the signed-in part out of `App.tsx`.
   *Done when:* a sign-in link requested from an address with filters returns there, signed in; existing sign-in tests pass; both themes meet AA contrast.
-- [ ] **2. Database: role details `[migration]`.** `role_detail(role_id)` returns an open role in full, and only title, company and dates for a closed one. It runs with raised rights, because members can't read closed roles, so it checks for a signed-in member itself. `catalog_status()` returns when the last crawl finished, for the "crawl is late" message.
+- [x] **2. Database: role details `[migration]`.** `role_detail(role_id)` returns an open role in full, and only title, company and dates for a closed one. It runs with raised rights, because members can't read closed roles, so it checks for a signed-in member itself. `catalog_status()` returns when the last crawl finished, for the "crawl is late" message.
   *Done when:* SQL tests cover open, closed, unknown, disabled board, paused company and signed out; the results list says when the last crawl is late.
-  The functions merge first; the late-crawl message follows in its own pull request, because the page and the database update separately.
+  The list calls the crawl late 36 hours after the last successful one finished. The nightly run can start up to 11 hours late, so a shorter limit would give false alarms. If the time can't be read, the list says nothing.
 - [x] **3. Results list** (WEB-1, 4, 5, 9, 10, 11). Rows, keyword search, sort, "Load more", every message in WEB-9 that applies to the list, "New since your last visit". Computer and phone.
-  Until step 5, a row links straight to the employer's posting. The late-crawl message waits for `catalog_status()` in step 2.
+  Until step 5, a row links straight to the employer's posting.
   *Done when:* Back, Forward and reload restore the same list; the first real run of `search_roles` on production data is timed and recorded in STATUS.
 - [x] **4. Filters** (WEB-2, 3, 8). Sidebar, chips, phone filter screen. "More filters" holds role type and company.
   *Done when:* every filter survives a reload; choosing "Hybrid" says how many matching roles don't state a workplace.

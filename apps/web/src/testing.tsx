@@ -55,6 +55,7 @@ export const fakeApi = (changes: Partial<Api> = {}): Api => ({
   searchRoles: async () => page([]),
   countRoles: async () => 0,
   listCompanies: async () => [],
+  lastCrawl: async () => Date.now(),
   ...changes,
 });
 
