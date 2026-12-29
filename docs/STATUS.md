@@ -17,11 +17,8 @@ Last updated 2026-12-29. This is the handoff between work sessions: read it firs
 
 The beta target is 2027-01-04. A search-only beta is realistic; digests (M4) can follow.
 
-## Next: agree the web app requirements
-[WEB_APP.md](product/WEB_APP.md) is a draft with mockups. The owner has four decisions to make in its §8; then we write the implementation plan, then build the search page.
-
-## Then: search page
-SRCH-1 to SRCH-3. It goes inside the signed-in part of `apps/web/src/App.tsx`, and needs a router. A sign-in link already returns to the address it was requested from.
+## Next: build the web app
+Follow the [web app plan](engineering/WEB_PLAN.md), starting with step 1 (frame) and step 2 (role details). The requirements and mockups are in [WEB_APP.md](product/WEB_APP.md). A sign-in link already returns to the address it was requested from; keep that working when the router goes in.
 
 ## Check after the next nightly crawl
 Expect about 2,500 open roles, about 1,150 with pay and about 34 at VP level. Roles that the new rules exclude close only after two complete crawls have missed them.
@@ -39,6 +36,7 @@ Expect about 2,500 open roles, about 1,150 with pay and about 34 at VP level. Ro
 - **Not tried on the live site:** asking for a sign-in link as an existing member. Only the invite link has been used there.
 - **No automated end-to-end test** of sign-in yet ([TEST_PLAN §1](engineering/TEST_PLAN.md) plans Playwright). Unit tests use a fake sign-in service.
 - **Labelled title set** and its CI gate ([TEST_PLAN §3](engineering/TEST_PLAN.md)) don't exist yet.
+- **Cities** are only recognised in Greater Philadelphia. Elsewhere `role_locations` has the state and the raw text. Plan step 10 adds metro areas.
 - **Industry** is filled in for 101 of 754 companies, so an industry filter would hide most roles.
 - **Headquarters** aren't filled in for any company, so `philly_remote` relies on the hand-curated flag.
 - Dependabot PRs #14 and #28 are open; #28 fails CI.

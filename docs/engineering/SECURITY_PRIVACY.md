@@ -10,6 +10,8 @@
 | API tokens | Secret | Postgres, SHA-256 hash only; plaintext shown once |
 | Digest history | Personal | Postgres (RLS), 90-day retention |
 
+The time of a member's last visit and the roles they've opened are kept in their own browser and never sent to us ([ADR-0008](../adr/0008-viewing-history-in-browser.md)).
+
 We don't collect resumes, applications, application statuses or notes, phone numbers, salaries, or analytics that identify people. The portal is search only ([ADR-0007](../adr/0007-search-only-scope-and-mcp.md)). If web analytics are added later, they'll be cookieless and aggregate only (e.g. Cloudflare Web Analytics).
 
 ## 2. Controls
