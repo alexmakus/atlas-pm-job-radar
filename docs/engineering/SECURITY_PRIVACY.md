@@ -18,7 +18,7 @@ We don't collect resumes, applications, application statuses or notes, phone num
 - **Row-level security** on every table, with automated tests ([TEST_PLAN](TEST_PLAN.md#2-critical-invariants-must-have-tests)). Anonymous access is closed.
 - **Keys:**
   - The service-role key lives only in GitHub Actions secrets (and the Supabase Edge Function environment).
-  - The browser holds only the anon key and the member's session.
+  - The browser holds only the publishable key (Supabase's replacement for the anon key) and the member's session.
   - The MCP Edge Function uses the service key server-side only, and only through the `mcp_*` RPCs scoped to the verified token owner.
   - Member API tokens: high-entropy, prefixed (`apr_`) so secret scanners can spot leaks, hashed at rest, expiring, revocable, rate-limited, read-only. Never logged.
   - Secret scanning and push protection are on for the repo.

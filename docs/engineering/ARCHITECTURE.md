@@ -164,7 +164,7 @@ Only one hosted Supabase project is used, because the free plan allows two activ
 
 Secrets (never committed):
 - GitHub Actions: the crawl takes the project address from `SUPABASE_DB_URL` and falls back to `SUPABASE_URL` (the project's API URL, `https://<project-ref>.supabase.co`, from Settings → API; not the `db.<ref>` database host, which is IPv6-only — the crawler recovers the ref from that and other common mistakes), `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `CRAWLER_CONTACT_URL`, `SUPABASE_DB_URL` (Session pooler connection string; used by `db-migrate.yml` and `keepalive.yml`).
-- Cloudflare Workers Builds (build variables): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (the anon key is public by design; RLS protects data).
+- Cloudflare Workers Builds (build variables): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (holds the publishable key, which replaces Supabase's older anon key; public by design, RLS protects data).
 - Supabase Edge Functions: the service key is provided by the platform in the function environment; nothing extra is stored.
 
 ## 6. Free-tier budget

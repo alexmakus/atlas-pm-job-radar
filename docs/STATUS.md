@@ -5,22 +5,20 @@ Last updated 2026-12-28. This is the handoff between work sessions: read it firs
 ## Where things stand
 - **Crawler (M0, M2 core): live.** `crawl.yml` runs nightly at 06:23 UTC (GitHub often starts it hours late). The first full crawl, on 2026-12-28, read 735 of 759 boards in full and found 2,344 open roles.
 - **Companies (M1):** 754 in `data/companies.yaml`.
-- **Web app (M3): in progress.** Sign-in is built but not switched on: the live site says it isn't available until the owner does the steps below. Every merge to `main` redeploys the site.
+- **Web app (M3): in progress.** Sign-in is live. Signed-in members see a placeholder until the search page exists. Every merge to `main` redeploys the site.
 
 ### M3 progress
 - [x] **Search function** `search_roles` ([DATA_MODEL §4](engineering/DATA_MODEL.md)): filters, keywords, sorting, paging. In production, but not yet called by the site or tried on production data. 50 to 120 ms on 30,000 synthetic roles.
 - [x] **Role rules checked against real postings:** 6,296 titles, on 2026-12-28. The fixes apply from the first crawl after that.
-- [x] **Sign-in code:** invite-only magic link, sign-out, clear messages for people without an invite, with an unopened invite or with a dead link (AUTH-1, AUTH-2). Tested by hand against a local Supabase on 2026-12-28.
-- [ ] **Sign-in on the live site:** needs the owner's steps below.
+- [x] **Sign-in:** live since 2026-12-28. Invite-only magic link, sign-out, clear messages for people without an invite, with an unopened invite or with a dead link (AUTH-1, AUTH-2). Every case was tested by hand against a local Supabase. On the live site, the owner's invite email arrived and its link worked, and an address without an invite was refused.
 - [ ] **Search page:** list, filters, Philadelphia view, shareable URLs, phone layout (SRCH-1 to SRCH-3).
 - [ ] **Role page:** details, quality badges, link to the employer's posting (SRCH-4). Needs a `role_detail` function.
 - [ ] **Admin status page:** crawl health.
 
 The beta target is 2027-01-04. A search-only beta is realistic; digests (M4) can follow.
 
-## Next
-1. **Owner:** switch on sign-in for the live site ([OPERATIONS §3](engineering/OPERATIONS.md), "Turn on sign-in"), then test together. Don't copy the project ID from the GitHub secret `SUPABASE_URL`; it holds a wrong one. Self sign-up being off and Resend delivering the emails are both set up but untested. Also check that sessions last 30 days (AUTH-2).
-2. **Search page** (SRCH-1 to SRCH-3). It goes inside the signed-in part of `apps/web/src/App.tsx`, and needs a router. A sign-in link already returns to the address it was requested from.
+## Next: search page
+SRCH-1 to SRCH-3. It goes inside the signed-in part of `apps/web/src/App.tsx`, and needs a router. A sign-in link already returns to the address it was requested from.
 
 ## Check after the next nightly crawl
 Expect about 2,500 open roles, about 1,150 with pay and about 34 at VP level. Roles that the new rules exclude close only after two complete crawls have missed them.
@@ -34,6 +32,8 @@ Expect about 2,500 open roles, about 1,150 with pay and about 34 at VP level. Ro
 - **Capital One** (about 245 PM roles): only 25 get their full office list each night; the rest show the main office, so some Wilmington and Philadelphia roles are missing from the Philadelphia view. Fix: look up a different 25 each night and have `ingest_board` keep locations found on earlier nights (needs a migration).
 - **Workday** refuses most requests from GitHub's servers. About 120 employers wait in `data/seeds/boards.csv`. Idea to test: run that scan from the owner's computer, within the crawling policy.
 - **No readers yet** for Phenom and SAP SuccessFactors (about 29 employers, many in the Philadelphia area).
+- **Old Supabase keys stop working in early 2027.** The site already uses the new publishable key. Check that the GitHub secret `SUPABASE_SERVICE_ROLE_KEY` holds a new secret key (`sb_secret_...`), not an old one (`eyJ...`), or the nightly crawl will fail. The crawler accepts both.
+- **Not tried on the live site:** asking for a sign-in link as an existing member. Only the invite link has been used there.
 - **No automated end-to-end test** of sign-in yet ([TEST_PLAN §1](engineering/TEST_PLAN.md) plans Playwright). Unit tests use a fake sign-in service.
 - **Labelled title set** and its CI gate ([TEST_PLAN §3](engineering/TEST_PLAN.md)) don't exist yet.
 - **Headquarters** aren't filled in for any company, so `philly_remote` relies on the hand-curated flag.
