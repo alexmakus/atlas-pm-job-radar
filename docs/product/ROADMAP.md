@@ -5,7 +5,7 @@
 | Target | Private beta **Mon 2027-01-04**; full invite list after beta exit criteria are met |
 | Cadence | Thin vertical slices; one PR per issue; owner reviews each milestone demo |
 | Tracking | GitHub Milestones `M0`–`M5`, one issue per deliverable, labels `area:*`, `P0/P1/P2` |
-| Last updated | 2026-12-15 |
+| Last updated | 2026-12-29 |
 
 The plan assumes about 3 weeks including the Dec 24–25 and Jan 1 holidays. P1 items are cut first if a milestone slips. P0 items are never cut, only re-dated.
 
@@ -68,11 +68,11 @@ Exit criteria: 3 consecutive nightly runs with ≥ 97% board success; classifier
 
 ## M3 — Web app v1 (Dec 22–Jan 1)
 
-**Goal:** members can sign in, search, filter and read role details.
+**Goal:** members can sign in, search, filter and read role details. Steps: [web app plan](../engineering/WEB_PLAN.md).
 
 Deliverables
 - [ ] Invite-only auth (magic link); self sign-up disabled; Google sign-in (P1).
-- [ ] Role list with filters (level, family, country, region/Philly view, workplace type, company, industry, pay floor, posted-within) and keyword search; URL-encoded state.
+- [ ] Role list with filters (level, family, country, region/Philly view, workplace type, company, pay floor, posted-within) and keyword search; URL-encoded state.
 - [ ] Role detail with quality signals and official apply link.
 - [ ] Responsive layout; WCAG 2.2 AA checks on core flows.
 - [ ] Admin status page (crawl health).
@@ -114,6 +114,6 @@ Beta exit criteria (gate for the full invite list)
 | Coverage | More Phenom/Radancy employers; Canada employers on enterprise ATSes; a per-company "request a company" form. |
 | Signals | Pay transparency coverage by state; employer response-time crowdsourcing among members; reposting-pattern scoring per company. |
 | MCP | Personal API tokens and the read-only MCP server (PRD §6.4, ADR-0007); then OAuth so it works as a Claude custom connector; more tools (company trends, Philly-view summaries). First item after the beta. |
-| Experience | Admin page for invites (if not shipped as P1). |
+| Experience | Metro areas, filter counts and the map (SRCH-7), what changed: [web app plan](../engineering/WEB_PLAN.md) steps 10 to 14, straight after the beta. Admin page for invites (if not shipped as P1). |
 | Platform | iOS app sharing the same back end; push notifications. |
 | Scale | Paid tiers if membership grows beyond free limits (see ARCHITECTURE §6 upgrade path). |

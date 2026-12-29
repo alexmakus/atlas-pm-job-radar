@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Status | **Draft for owner review.** Items marked "new" extend the [PRD](PRD.md) and aren't approved yet |
+| Status | Accepted by the owner on 2026-12-29. Items marked "new" extend the [PRD](PRD.md) |
 | Last updated | 2026-12-29 |
 | Covers | The signed-in portal: search, map, role, company, saved searches, crawl status |
-| Next | Owner decides §8, then we write the implementation plan |
+| Next | Build it: [implementation plan](../engineering/WEB_PLAN.md) |
 
 The PRD says what v1 must do. This document says how the portal should work, what each screen needs from the back end, and in what order to build it.
 
@@ -52,8 +52,8 @@ Checked against the registry, the schema and [STATUS](../STATUS.md). These facts
 |---|---|
 | About half the roles don't say remote, hybrid or on site | "Not stated" is a filter option. When a workplace filter hides such roles, the list says how many and offers to include them |
 | About half post pay (roughly 1,150 of 2,500 expected) | "Pay not posted" is shown plainly. A pay filter includes those roles unless switched off |
-| 101 of 754 companies have an industry; none has a size or headquarters | **An industry filter would hide most roles.** Hold it back until the registry is filled in (§8, question 2) |
-| Locations are cities, without coordinates or street addresses | A map can show metro areas, not offices |
+| 101 of 754 companies have an industry; none has a size or headquarters | **An industry filter would hide most roles.** Held back until the registry is filled in (§8) |
+| Outside Greater Philadelphia we store the state and the employer's raw text, not a city. There are no coordinates or street addresses | A map can show metro areas, not offices, and only once we match places to metros. The beta filters by state |
 | `search_roles` returns one page and a total, no counts per option | Filter counts and map bubbles need new SQL functions |
 | Members can't read closed roles | "What changed" and "this role has closed" need a function that returns just title, company and dates |
 
@@ -102,7 +102,7 @@ P0 = needed for the beta · P1 = next · P2 = later.
 | WEB-13 | Map beside the list: one bubble per metro area, nine Philadelphia counties, and a count of roles that aren't on it. A click filters the list | P1 | new |
 | WEB-14 | "What changed": roles added and closed since your last visit | P1 | new |
 | WEB-15 | Pay compared with open roles at the same level and currency, only when at least 3 post pay | P1 | new |
-| WEB-16 | Roles you've opened are dimmed, in this browser only, and can be forgotten | P1 | new, §8 question 1 |
+| WEB-16 | Roles you've opened are dimmed, in this browser only, and can be forgotten ([ADR-0008](../adr/0008-viewing-history-in-browser.md)) | P1 | new |
 | WEB-17 | Save, rename, delete and run saved searches; set the digest to weekly, daily or off | P0 in M4 | ALRT-1 to 3 |
 | WEB-18 | Company page | P1 | SRCH-5 |
 | WEB-19 | Crawl status page | P0 | ADM-1 |
@@ -128,7 +128,7 @@ P0 = needed for the beta · P1 = next · P2 = later.
 | Need | For | Change |
 |---|---|---|
 | `role_detail(role_id)` | WEB-6, 9 | New function (already planned). Also answers for a closed role: title, company, dates |
-| Metro areas | WEB-2, 13 | City-to-metro list in `packages/shared`, a `metro` column on `role_locations`, a `metro` filter in `search_roles` |
+| Metro areas | WEB-2, 13 | Place-to-metro list in `packages/shared`, a `metro` column on `role_locations`, a `metro` filter in `search_roles` |
 | County filter | WEB-13 | `search_roles` accepts a county; the column exists |
 | `search_facets(filters)` | WEB-8, 12, 13 | New function: counts per level, workplace, metro and county, each ignoring its own filter |
 | `recent_changes(since)` | WEB-14 | New function returning closed roles' title, company and dates |
@@ -138,21 +138,15 @@ P0 = needed for the beta · P1 = next · P2 = later.
 
 **Testing:** SQL tests for each function, component tests for the address and the filters, and a Playwright run with an accessibility check on sign-in, search, filter and role ([TEST_PLAN](../engineering/TEST_PLAN.md)).
 
-## 8. Decisions for the owner
+## 8. Decisions
 
-1. **Viewed roles.** WEB-16 remembers opened roles in the browser, never on our servers. ADR-0007 rules out storing "hidden items" and statuses. Proposed: allow it, because nothing reaches the server.
-2. **Industry filter.** SRCH-2 lists it as P0. Proposed: hold it until most companies have an industry, and treat filling in the registry as its own task.
-3. **Map timing.** It isn't in the PRD. Proposed: P1, straight after the beta list, because it needs metro areas and counts first.
-4. **Default view.** Proposed: all roles, newest first, with "New since" one click away, rather than reopening the last search.
+Made by the owner on 2026-12-29.
 
-## 9. Proposed build order
+1. **Viewed roles** are dimmed, and remembered in the browser only ([ADR-0008](../adr/0008-viewing-history-in-browser.md)).
+2. **Industry filter** is held until most companies have an industry. This changes SRCH-2.
+3. **The map** is P1, straight after the beta.
+4. **Default view** is all roles, newest first, with "New since your last visit" one click away.
 
-Input for the implementation plan, not the plan itself. Each slice ships on its own.
+## 9. Build order
 
-1. **Frame:** router, theme, header, sign-in restyled to match.
-2. **List:** results, keywords, filters, chips, address, paging, every state in WEB-9.
-3. **Role:** `role_detail`, role panel, phone screen, freshness bar. **The beta can start here.**
-4. **Crawl status.**
-5. **Saved searches and digest** (M4).
-6. **Counts and metro areas**, then **the map**.
-7. **What changed**, pay comparison, company page.
+See the [implementation plan](../engineering/WEB_PLAN.md).

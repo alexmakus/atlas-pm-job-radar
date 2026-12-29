@@ -4,8 +4,8 @@
 |---|---|
 | Status | Draft for review |
 | Owner | Product: repo owner · Build: Claude (AI pair) |
-| Last updated | 2026-12-15 (scope narrowed to search only; MCP access designed for after v1, see [ADR-0007](../adr/0007-search-only-scope-and-mcp.md)) |
-| Related | [Roadmap](ROADMAP.md) · [Web app requirements](WEB_APP.md) (draft) · [Architecture](../engineering/ARCHITECTURE.md) · [Crawler spec](../engineering/CRAWLER.md) · [Company list](../engineering/COMPANY_LIST.md) · [ADRs](../adr/) |
+| Last updated | 2026-12-29 (industry filter held, SRCH-7 and SRCH-8 added); 2026-12-15 (scope narrowed to search only; MCP access designed for after v1, see [ADR-0007](../adr/0007-search-only-scope-and-mcp.md)) |
+| Related | [Roadmap](ROADMAP.md) · [Web app requirements](WEB_APP.md) · [Architecture](../engineering/ARCHITECTURE.md) · [Crawler spec](../engineering/CRAWLER.md) · [Company list](../engineering/COMPANY_LIST.md) · [ADRs](../adr/) |
 
 ## 1. Summary
 
@@ -100,10 +100,12 @@ Priority: **P0** = required for v1 launch · **P1** = v1 if time allows · **P2*
 | ID | Story | Priority | Acceptance criteria |
 |---|---|---|---|
 | SRCH-1 | As a member, I see a list of open in-scope roles, newest first. | P0 | Shows title, company, location(s), remote/hybrid/onsite, level, first-seen date, employer-posted date if known, pay band if posted. |
-| SRCH-2 | I filter by level, family, country, region (US state / Canadian hub / Philly view), workplace type, company, industry, pay floor, and posted-within. | P0 | Filters combine with AND. Results update in < 1 s at p95 for the full dataset. The URL encodes the filters so a search can be bookmarked or shared. |
+| SRCH-2 | I filter by level, family, country, region (US state / Canadian hub / Philly view), workplace type, company, pay floor, and posted-within. Industry is held until most companies have one. | P0 | Filters combine with AND. Results update in < 1 s at p95 for the full dataset. The URL encodes the filters so a search can be bookmarked or shared. |
 | SRCH-3 | I search by keyword across title, company, and description. | P0 | Postgres full-text search with prefix matching; ranks title matches above description matches. |
 | SRCH-4 | I open a role to see details and go to the official posting. | P0 | Detail view shows the normalized fields, a description excerpt, and quality signals. "Apply" links to the employer's ATS URL, never to an aggregator. |
 | SRCH-5 | I see a company page with its open roles and hiring trend. | P1 | Open-role count by week for the last 12 weeks; median days-to-close. |
+| SRCH-7 | I see the current results on a map by metro area, with Greater Philadelphia by county. | P1 | A click filters the list. The number of roles that aren't on the map is shown. |
+| SRCH-8 | I see what is new since my last visit. | P0 | One click shows only new roles. The last visit is kept in the browser only ([ADR-0008](../adr/0008-viewing-history-in-browser.md)). |
 
 ### 6.3 Saved searches and alerts
 | ID | Story | Priority | Acceptance criteria |
