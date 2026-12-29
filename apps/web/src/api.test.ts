@@ -43,6 +43,28 @@ describe('searchRoles', () => {
   });
 });
 
+it('counts roles without reading a full page', async () => {
+  const data = { roles: [ROW], total: 412, next_cursor: 'abc' };
+  const rpc = vi.fn().mockResolvedValue({ data, error: null });
+  const api = createApi({ rpc } as unknown as Client);
+  expect(await api.countRoles({ workplace: ['unknown'] })).toBe(412);
+  expect(rpc.mock.lastCall?.[1]).toMatchObject({ page_size: 1, after_cursor: null });
+});
+
+it('reads all companies, past the limit for one request', async () => {
+  const all = Array.from({ length: 1001 }, (_, i) => ({ slug: `c-${i}`, name: `C ${i}` }));
+  const query = {
+    select: () => query,
+    eq: () => query,
+    order: () => query,
+    range: async (from: number, to: number) => ({ data: all.slice(from, to + 1), error: null }),
+  };
+  const from = vi.fn(() => query);
+  const companies = await createApi({ from } as unknown as Client).listCompanies();
+  expect(companies).toHaveLength(1001);
+  expect(from).toHaveBeenCalledTimes(2);
+});
+
 it('refuses an answer with a missing or wrong field', () => {
   expect(() => parseRolePage(null)).toThrow();
   expect(() => parseRolePage({ roles: [{ ...ROW, title: null }] })).toThrow('title');

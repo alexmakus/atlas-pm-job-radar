@@ -4,6 +4,15 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 /** Every database call the app makes. Tests pass a fake. */
 export interface Api {
   searchRoles(filters: RoleFilters, cursor: string | null, signal?: AbortSignal): Promise<RolePage>;
+  /** How many roles match. */
+  countRoles(filters: RoleFilters, signal?: AbortSignal): Promise<number>;
+  /** Every company a member can filter by, by name. */
+  listCompanies(signal?: AbortSignal): Promise<Company[]>;
+}
+
+export interface Company {
+  slug: string;
+  name: string;
 }
 
 export interface RoleLocation {
@@ -41,18 +50,47 @@ export interface RolePage {
 
 export const PAGE_SIZE = 50;
 
-export function createApi(supabase: Pick<SupabaseClient, 'rpc'>): Api {
+/** The most rows Supabase returns for one request. */
+const MAX_ROWS = 1000;
+
+export function createApi(supabase: Pick<SupabaseClient, 'rpc' | 'from'>): Api {
+  async function search(
+    filters: RoleFilters,
+    cursor: string | null,
+    size: number,
+    signal: AbortSignal | undefined,
+  ): Promise<RolePage> {
+    let call = supabase.rpc('search_roles', { filters, after_cursor: cursor, page_size: size });
+    if (signal) call = call.abortSignal(signal);
+    const { data, error } = await call;
+    if (error) throw new Error(`search_roles failed: ${error.message}`);
+    return parseRolePage(data);
+  }
+
   return {
-    async searchRoles(filters, cursor, signal) {
-      let call = supabase.rpc('search_roles', {
-        filters,
-        after_cursor: cursor,
-        page_size: PAGE_SIZE,
-      });
-      if (signal) call = call.abortSignal(signal);
-      const { data, error } = await call;
-      if (error) throw new Error(`search_roles failed: ${error.message}`);
-      return parseRolePage(data);
+    searchRoles: (filters, cursor, signal) => search(filters, cursor, PAGE_SIZE, signal),
+    async countRoles(filters, signal) {
+      const { total } = await search(filters, null, 1, signal);
+      if (total === null) throw new Error('Expected a total');
+      return total;
+    },
+    async listCompanies(signal) {
+      const companies: Company[] = [];
+      for (;;) {
+        let call = supabase
+          .from('companies')
+          .select('slug, name')
+          .eq('status', 'active')
+          .order('name')
+          .order('slug')
+          .range(companies.length, companies.length + MAX_ROWS - 1);
+        if (signal) call = call.abortSignal(signal);
+        const { data, error } = await call;
+        if (error) throw new Error(`Reading companies failed: ${error.message}`);
+        const rows = list(data).map(row);
+        companies.push(...rows.map((r) => ({ slug: text(r, 'slug'), name: text(r, 'name') })));
+        if (rows.length < MAX_ROWS) return companies;
+      }
     },
   };
 }

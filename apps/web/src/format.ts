@@ -17,6 +17,8 @@ export function payText({ pay_min, pay_max, pay_currency }: Role): string {
   return 'Pay not posted';
 }
 
+export const payFloorText = (floor: number) => `$${thousands.format(floor / 1000)}k or more`;
+
 const WORKPLACE: Record<string, string> = { remote: 'remote', hybrid: 'hybrid', onsite: 'on site' };
 
 export function placeText({ locations, workplace_type }: Role): string {

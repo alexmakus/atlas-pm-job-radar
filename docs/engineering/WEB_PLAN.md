@@ -30,7 +30,7 @@ Each step is one pull request that can ship on its own. The site deploys on ever
 - [x] **3. Results list** (WEB-1, 4, 5, 9, 10, 11). Rows, keyword search, sort, "Load more", every message in WEB-9 that applies to the list, "New since your last visit". Computer and phone.
   Until step 5, a row links straight to the employer's posting. The late-crawl message waits for `catalog_status()` in step 2.
   *Done when:* Back, Forward and reload restore the same list; the first real run of `search_roles` on production data is timed and recorded in STATUS.
-- [ ] **4. Filters** (WEB-2, 3, 8). Sidebar, chips, phone filter screen. "More filters" holds role type and company.
+- [x] **4. Filters** (WEB-2, 3, 8). Sidebar, chips, phone filter screen. "More filters" holds role type and company.
   *Done when:* every filter survives a reload; choosing "Hybrid" says how many matching roles don't state a workplace.
 - [ ] **5. Role panel** (WEB-6, 7). Panel on a computer, full screen on a phone, freshness bar, link to the posting, closed-role message.
   *Done when:* a role link opens directly on both sizes; an undated role says so; posting text containing HTML shows as text.
@@ -46,6 +46,8 @@ Order: 1 and 2 can go in either order. 3 needs 1; 4 needs 3; 5 needs 2 and 3; 6 
 - **Workplace not stated (WEB-8):** a second `search_roles` call with workplace "unknown" and a page size of 1 gives the number, so no database change is needed.
 - **Places in the beta:** Greater Philadelphia, Philadelphia employers (remote), states, provinces and Canadian hubs, which is what the database can filter today. "New York" therefore means the state. Metro areas such as "Bay Area" arrive in step 10, so the beta differs from the mockups here.
 - **Pay:** a pay filter includes roles without pay unless the member turns that off. Amounts are in the posting's own currency, and the filter says so.
+- **Filters in the address:** `where`, `workplace`, `level`, `type`, `company`, `pay`, `nopay=hide`, `posted` (days) and `ghosts=hide`. Lists are separated by commas. "Clear all" keeps the keywords, the sort and the "New" switch.
+- **Phone filter screen:** changes apply at once, so its button can show the number of roles. It is one step in the browser's history: Back closes it and undoes what was changed in it; the cross, the button and Escape keep the changes.
 - **No option counts in the beta.** They arrive in step 11.
 
 ## 3. Saved searches and digest (M4)

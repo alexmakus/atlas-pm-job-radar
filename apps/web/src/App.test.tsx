@@ -1,19 +1,17 @@
 import type { Session } from '@supabase/supabase-js';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Api } from './api.js';
 import { App } from './App.js';
 import type { AuthClient } from './auth.js';
+import { fakeApi, fakeBrowser } from './testing.js';
 
 beforeEach(() => {
-  window.scrollTo = vi.fn();
+  fakeBrowser();
   window.history.replaceState(null, '', '/');
 });
 afterEach(cleanup);
 
-const api: Api = {
-  searchRoles: () => Promise.resolve({ roles: [], total: 0, next_cursor: null }),
-};
+const api = fakeApi();
 const SESSION = { user: { email: 'member@example.com' } } as Session;
 
 /** Pass undefined for a Supabase that hasn't answered yet. */

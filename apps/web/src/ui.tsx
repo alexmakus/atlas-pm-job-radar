@@ -1,4 +1,4 @@
-import { useEffect, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useSyncExternalStore, type ComponentProps, type ReactNode } from 'react';
 
 const BUTTON =
   'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] px-4 text-[15px] font-semibold disabled:cursor-default disabled:opacity-70';
@@ -20,6 +20,31 @@ export function Logo() {
     </svg>
   );
 }
+
+export function CloseIcon({ className }: { className: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className={`flex-none ${className}`}>
+      <path
+        d="M5 5 19 19M19 5 5 19"
+        className="fill-none stroke-current"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+/** From this width there is room for the filters beside the list (WEB_APP §6). */
+const WIDE = '(min-width: 900px)';
+
+function onWidthChange(changed: () => void) {
+  const query = window.matchMedia(WIDE);
+  query.addEventListener('change', changed);
+  return () => query.removeEventListener('change', changed);
+}
+
+export const useIsWide = () =>
+  useSyncExternalStore(onWidthChange, () => window.matchMedia(WIDE).matches);
 
 /** Always in the page, even when empty, so screen readers announce what appears in it. */
 export function ErrorMessage({ children, ...rest }: ComponentProps<'div'>) {
