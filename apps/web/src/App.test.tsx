@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Api } from './api.js';
 import { App } from './App.js';
 import type { AuthClient } from './auth.js';
 
@@ -10,6 +11,9 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+const api: Api = {
+  searchRoles: () => Promise.resolve({ roles: [], total: 0, next_cursor: null }),
+};
 const SESSION = { user: { email: 'member@example.com' } } as Session;
 
 /** Pass undefined for a Supabase that hasn't answered yet. */
@@ -41,14 +45,14 @@ async function requestLink(email: string) {
 
 describe('App', () => {
   it('still renders without Supabase settings', () => {
-    render(<App auth={null} />);
+    render(<App backend={null} />);
     expect(screen.getByRole('heading', { name: 'Atlas PM Job Radar' })).toBeTruthy();
     expect(screen.queryByLabelText('Email')).toBeNull();
   });
 
   it('sends a link without ever creating an account', async () => {
     const { auth, signInWithOtp } = fakeAuth(null);
-    render(<App auth={auth} />);
+    render(<App backend={{ auth, api }} />);
     await requestLink(' member@example.com ');
     expect(signInWithOtp).toHaveBeenCalledWith({
       email: 'member@example.com',
@@ -61,14 +65,14 @@ describe('App', () => {
   it('tells someone without an invite why they cannot sign in', async () => {
     const { auth, signInWithOtp } = fakeAuth(null);
     signInWithOtp.mockResolvedValue({ data: {}, error: { code: 'otp_disabled' } });
-    render(<App auth={auth} />);
+    render(<App backend={{ auth, api }} />);
     await requestLink('stranger@example.com');
     expect(screen.getByRole('alert').textContent).toContain("doesn't have an invite");
     expect(screen.getByLabelText('Email')).toBeTruthy();
   });
 
   it('shows why an email link failed', () => {
-    render(<App auth={fakeAuth(null).auth} linkError="That link has expired." />);
+    render(<App backend={{ auth: fakeAuth(null).auth, api }} linkError="That link has expired." />);
     expect(screen.getByRole('alert').textContent).toBe('That link has expired.');
   });
 
@@ -76,7 +80,7 @@ describe('App', () => {
     const link = '/account?level=senior,director&pay=175000#access_token=a&type=magiclink';
     window.history.replaceState(null, '', link);
     const { auth, notify } = fakeAuth(undefined);
-    render(<App auth={auth} />);
+    render(<App backend={{ auth, api }} />);
     expect(screen.getByRole('status').textContent).toBe('Loading…');
     expect(window.location.hash).toBe('#access_token=a&type=magiclink');
 
@@ -92,7 +96,7 @@ describe('App', () => {
   it('signs out on this device', async () => {
     const { auth, signOut } = fakeAuth(SESSION);
     window.history.replaceState(null, '', '/account');
-    render(<App auth={auth} />);
+    render(<App backend={{ auth, api }} />);
     expect(await screen.findByText('member@example.com')).toBeTruthy();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
@@ -105,7 +109,7 @@ describe('App', () => {
     const { auth, signOut } = fakeAuth(SESSION);
     signOut.mockResolvedValue({ error: { code: 'unexpected_failure' } });
     window.history.replaceState(null, '', '/account');
-    render(<App auth={auth} />);
+    render(<App backend={{ auth, api }} />);
     const button = await screen.findByRole('button', { name: 'Sign out' });
     await act(async () => {
       fireEvent.click(button);

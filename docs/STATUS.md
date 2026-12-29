@@ -5,21 +5,22 @@ Last updated 2026-12-29. This is the handoff between work sessions: read it firs
 ## Where things stand
 - **Crawler (M0, M2 core): live.** `crawl.yml` runs nightly at 06:23 UTC (GitHub often starts it hours late). The first full crawl, on 2026-12-28, read 735 of 759 boards in full and found 2,344 open roles.
 - **Companies (M1):** 754 in `data/companies.yaml`.
-- **Web app (M3): in progress.** Sign-in is live. Signed-in members see a placeholder until the search page exists. Every merge to `main` redeploys the site.
+- **Web app (M3): in progress.** Sign-in is live. Signed-in members can search and browse roles; filters and the role page are next. Every merge to `main` redeploys the site.
 
 ### M3 progress
-- [x] **Search function** `search_roles` ([DATA_MODEL §4](engineering/DATA_MODEL.md)): filters, keywords, sorting, paging. In production, but not yet called by the site or tried on production data. 50 to 120 ms on 30,000 synthetic roles.
+- [x] **Search function** `search_roles` ([DATA_MODEL §4](engineering/DATA_MODEL.md)): filters, keywords, sorting, paging. In production and called by the site. 50 to 120 ms on 30,000 synthetic roles.
 - [x] **Role rules checked against real postings:** 6,296 titles, on 2026-12-28. The fixes apply from the first crawl after that.
 - [x] **Sign-in:** live since 2026-12-28. Invite-only magic link, sign-out, clear messages for people without an invite, with an unopened invite or with a dead link (AUTH-1, AUTH-2). Every case was tested by hand against a local Supabase. On the live site, the owner's invite email arrived and its link worked, and an address without an invite was refused.
 - [x] **Frame** ([plan](engineering/WEB_PLAN.md) step 1): router, light and dark themes, header, account page with sign-out, restyled sign-in. A sign-in link asked for from an address with filters was followed against a local Supabase and kept the filters.
-- [ ] **Search page:** list, filters, Philadelphia view, shareable URLs, phone layout (SRCH-1 to SRCH-3).
+- [x] **Results list** (plan step 3): keyword search, sort, 50 at a time, "New since your last visit", and messages for loading, no matches, nothing new and failures. Tried on 2,500 made-up roles in a local database. **Still to do:** time the first searches on the live site and note them here. Each row links to the employer's posting until the role page exists.
+- [ ] **Filters** (plan step 4), with the Philadelphia view (SRCH-1 to SRCH-3).
 - [ ] **Role page:** details, quality badges, link to the employer's posting (SRCH-4). Needs a `role_detail` function.
 - [ ] **Admin status page:** crawl health.
 
 The beta target is 2027-01-04. A search-only beta is realistic; digests (M4) can follow.
 
 ## Next: build the web app
-Follow the [web app plan](engineering/WEB_PLAN.md), starting with step 2 (role details, a database change) and step 3 (results list). The requirements and mockups are in [WEB_APP.md](product/WEB_APP.md).
+Follow the [web app plan](engineering/WEB_PLAN.md), starting with step 4 (filters) and step 2 (role details, a database change). The requirements and mockups are in [WEB_APP.md](product/WEB_APP.md).
 
 ## Check after the next nightly crawl
 Expect about 2,500 open roles, about 1,150 with pay and about 34 at VP level. Roles that the new rules exclude close only after two complete crawls have missed them.

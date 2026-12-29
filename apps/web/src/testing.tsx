@@ -1,0 +1,55 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
+import { render } from '@testing-library/react';
+import { vi } from 'vitest';
+import type { Api, Role, RolePage } from './api.js';
+import type { AuthClient } from './auth.js';
+import { createAppRouter } from './router.js';
+
+export function role(id: number, changes: Partial<Role> = {}): Role {
+  const now = new Date().toISOString();
+  return {
+    id,
+    title: `Product Manager ${id}`,
+    company: 'Northlake Bank',
+    workplace_type: 'hybrid',
+    pay_min: 165000,
+    pay_max: 205000,
+    pay_currency: 'USD',
+    listed_at: now,
+    first_seen_at: now,
+    employer_posted_at: now,
+    posted_at_precision: 'exact',
+    days_open: 0,
+    is_repost: false,
+    is_ghost_suspect: false,
+    url: `https://jobs.example/${id}`,
+    locations: [{ raw: 'Wilmington, DE', is_remote: false }],
+    ...changes,
+  };
+}
+
+export const page = (roles: Role[], changes: Partial<RolePage> = {}): RolePage => ({
+  roles,
+  total: roles.length,
+  next_cursor: null,
+  ...changes,
+});
+
+/** Opens the signed-in app at an address. */
+export function open(address: string, searchRoles: Api['searchRoles'] = async () => page([])) {
+  window.scrollTo = vi.fn();
+  const history = createMemoryHistory({ initialEntries: [address] });
+  const context = {
+    auth: {} as AuthClient,
+    api: { searchRoles },
+    email: 'member@example.com',
+  };
+  const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={queries}>
+      <RouterProvider router={createAppRouter(context, history)} />
+    </QueryClientProvider>,
+  );
+  return history;
+}
