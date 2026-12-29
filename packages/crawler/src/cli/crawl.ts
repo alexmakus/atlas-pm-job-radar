@@ -4,20 +4,24 @@
  *
  *   pnpm crawl            needs SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, CRAWLER_CONTACT_URL
  *   pnpm crawl --dry-run  reads boards and prints counts; no database
+ *   pnpm crawl --dry-run --review-out jobs.jsonl  also saves what the rules see for every
+ *                         title with "product" in it (TEST_PLAN §3)
  *   Options: --limit N, --platforms a,b, --max-minutes 170
  */
-import { writeFileSync } from 'node:fs';
+import { appendFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { crawlAll, interleave, type BoardOutcome } from '../crawl.js';
 import { createDb } from '../db.js';
 import { consoleLogger, createFetchCtx } from '../http.js';
 import { loadRegistry } from '../registry.js';
-import type { Board } from '../types.js';
+import { reviewRecord } from '../review.js';
+import type { Board, RawJob } from '../types.js';
 import type { Platform } from '@radar/shared';
 
 const { values } = parseArgs({
   options: {
     'dry-run': { type: 'boolean', default: false },
+    'review-out': { type: 'string' },
     limit: { type: 'string' },
     platforms: { type: 'string' },
     'max-minutes': { type: 'string', default: '170' },
@@ -72,6 +76,12 @@ const boards = interleave(
       token: r.token,
     })),
 );
+const reviewOut = values['review-out'];
+if (reviewOut && db) {
+  console.error('--review-out works only with --dry-run');
+  process.exit(1);
+}
+if (reviewOut) writeFileSync(reviewOut, '');
 const runId = db ? await db.startRun() : 0;
 consoleLogger.info('crawl starting', { runId, boards: boards.length });
 
@@ -122,7 +132,18 @@ await crawlAll(
     }
     if (++done % 50 === 0) consoleLogger.info('progress', { done, of: boards.length, roles });
   },
-  { deadline: started + Number(values['max-minutes']) * 60_000 },
+  {
+    deadline: started + Number(values['max-minutes']) * 60_000,
+    ...(reviewOut && {
+      inspect: (board: Board, jobs: readonly RawJob[]) => {
+        const company = registry[board.companyId];
+        for (const job of jobs) {
+          const record = reviewRecord(board, company?.slug ?? '', job);
+          if (record) appendFileSync(reviewOut, `${JSON.stringify(record)}\n`);
+        }
+      },
+    }),
+  },
 );
 
 const attempted = done - outcomes.skipped;
