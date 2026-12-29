@@ -78,6 +78,7 @@ One company can have several boards (e.g. Fanatics has 3).
 | status | text | `open`, `closed` |
 | repost_of_id | FK roles null | earliest linked role |
 | original_first_seen_at | timestamptz | min across repost chain |
+| listed_at | timestamptz | generated: the earlier of `first_seen_at` and `employer_posted_at`; drives "newest first" and "posted within" |
 | is_ghost_suspect | boolean | computed nightly |
 | board_inactive | boolean | set when the role's board is disabled or removed (CRAWLER §8) |
 | search_tsv | tsvector | maintained by trigger (a generated column can't read the company name): title (A), company (A), excerpt (C) |
@@ -154,7 +155,13 @@ RLS policies have automated tests (see [TEST_PLAN](TEST_PLAN.md)): a member can 
 
 ## 4. RPC functions
 
-- `search_roles(filters jsonb, after_cursor text, page_size int default 50)` returns rows plus `next_cursor`. Security invoker; requires `auth.uid() is not null`.
+- `search_roles(filters jsonb, after_cursor text, page_size int default 50)` returns `{roles, total, next_cursor}`. Security invoker; refuses callers without a user. `total` comes with the first page only. Page size is capped at 100.
+  - **Lists** (values are alternatives): `level`, `family`, `workplace`, `country`, `region`, `industry`, `company` (slug). `region` takes state and province codes, Canadian hubs, `philly` (worksite in the nine counties) and `philly_remote` (remote roles at Philadelphia-area employers). Country and region must hold for the same location.
+  - **Other filters:** `q`, `pay_min`, `include_unknown_pay`, `posted_within_days`, `first_seen_since`, `hide_ghost`. All filters combine with AND. An unknown filter is an error, so a typo can't widen a search.
+  - **Keywords:** every word must match. Words of three or more letters also match as prefixes; shorter ones match whole ("AI" doesn't find "air"). Title and company matches rank above description matches.
+  - **Sort:** `newest` (by `listed_at`; the default), `relevance` (the default with `q`), `pay` (top of the band, no currency conversion).
+  - `philly_remote` uses `companies.is_philly_curated` until headquarters are filled in; no company has one yet.
+  - Roles on a disabled board, or at a paused company, disappear from search at once.
 - `role_detail(role_id bigint)`
 - `company_trend(company_id bigint)` (P1)
 - `admin_crawl_status()`, admin only.
