@@ -5,7 +5,7 @@
 | Status | Draft for review |
 | Owner | Product: repo owner · Build: Claude (AI pair) |
 | Last updated | 2026-12-15 (scope narrowed to search only; MCP access designed for after v1, see [ADR-0007](../adr/0007-search-only-scope-and-mcp.md)) |
-| Related | [Roadmap](ROADMAP.md) · [Architecture](../engineering/ARCHITECTURE.md) · [Crawler spec](../engineering/CRAWLER.md) · [Company list](../engineering/COMPANY_LIST.md) · [ADRs](../adr/) |
+| Related | [Roadmap](ROADMAP.md) · [Web app requirements](WEB_APP.md) (draft) · [Architecture](../engineering/ARCHITECTURE.md) · [Crawler spec](../engineering/CRAWLER.md) · [Company list](../engineering/COMPANY_LIST.md) · [ADRs](../adr/) |
 
 ## 1. Summary
 
