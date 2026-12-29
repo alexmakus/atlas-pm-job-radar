@@ -57,10 +57,10 @@ export function parsePay(job: RawJob, text: string, canadian: boolean): Pay {
       };
   }
   const amount = String.raw`(\d{2,3}(?:,\d{3})|\d{2,3}(?:\.\d)?\s?[kK])(?:\.\d{2})?`;
-  const to = String.raw`\s*(?:-|–|—|to|and)\s*`;
+  const to = String.raw`(?:\s?/\s?(?:yr|year))?\s*(?:-|–|—|~|up to|to|and)\s*`;
   const patterns = [
     // "$120,000 - $150,000", "CA$130K to CA$160K", "$175,000 USD - $210,000 USD"
-    String.raw`(CA|C|US)?\$\s?${amount}(?:\s?(?:USD|CAD))?${to}(?:(?:CA|C|US)?\$)?\s?${amount}\s?(USD|CAD)?`,
+    String.raw`(CA|C|US|CAD\s|USD\s)?\$\s?${amount}(?:\s?(?:USD|CAD))?${to}(?:(?:CA|C|US|CAD\s|USD\s)?\$)?\s?${amount}\s?(USD|CAD)?`,
     // "USD 120,000 - 150,000", and "120,000 - 150,000 USD"; without a $ the currency must be named
     String.raw`\b(USD|CAD)\s?${amount}${to}(?:USD|CAD)?\s?${amount}()`,
     String.raw`(?<![\d,$.])()${amount}${to}${amount}\s?(USD|CAD)\b`,
@@ -82,12 +82,12 @@ export function parsePay(job: RawJob, text: string, canadian: boolean): Pay {
     )
       continue;
     if (
-      /\b(?:bonus|deals?|budget|commission)(?:\s(?:range|target|of|from|between|is))*[:\s]*$/i.test(
+      /\b(?:bonus|deals?|budget|commission|equity)(?:\s(?:range|target|of|from|between|is))*[:\s]*$/i.test(
         before,
       )
     )
       continue;
-    const named = m[4] || (m[1]?.length === 3 ? m[1] : '');
+    const named = m[4] || (/^(USD|CAD)/.exec(m[1] ?? '')?.[0] ?? '');
     const cad =
       named === 'CAD' ||
       m[1] === 'CA' ||

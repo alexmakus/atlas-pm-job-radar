@@ -73,6 +73,16 @@ function externalIdOf(p: WdPosting): string {
   return idx >= 0 ? tail.slice(idx + 1) : tail;
 }
 
+/** "/job/New-York-NY/Product-Manager_R1" names the main location: "New York, NY". */
+function primaryLocationOf(path: string): string | undefined {
+  const slug = /^\/job\/([^/]+)\/[^/]+$/.exec(path)?.[1];
+  return slug
+    ?.replace(/---/g, ' _ ')
+    .replace(/-/g, ' ')
+    .replace(/ _ /g, ' - ')
+    .replace(/ ([A-Z]{2})$/, ', $1');
+}
+
 export function mapWorkdayPosting(p: WdPosting, web: string, now: Date): RawJob {
   const loc = p.locationsText?.trim();
   const job: RawJob = {
@@ -83,6 +93,8 @@ export function mapWorkdayPosting(p: WdPosting, web: string, now: Date): RawJob 
     locations: loc ? [loc] : [],
     detailRef: p.externalPath,
   };
+  const primary = primaryLocationOf(p.externalPath);
+  if (primary) job.primaryLocation = primary;
   const posted = parsePostedOn(p.postedOn, now);
   if (posted) job.postedAt = posted;
   return job;
