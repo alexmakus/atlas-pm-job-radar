@@ -3,7 +3,7 @@ import { adapters } from './adapters/index.js';
 import { mayCloseRoles } from './completeness.js';
 import { HttpError } from './http.js';
 import { normalizeJob, type NormalizedRole } from './normalize.js';
-import type { Board, FetchCtx } from './types.js';
+import type { Board, FetchCtx, RawJob } from './types.js';
 
 export type BoardOutcome = 'success_complete' | 'success_truncated' | 'failed' | 'skipped';
 
@@ -38,14 +38,20 @@ export async function crawlBoard(board: Board, ctx: FetchCtx): Promise<BoardResu
   try {
     const result = await adapter.fetchBoard(board, ctx);
     let details = 0;
-    // If a vague location can't be resolved, the role is unreadable tonight, not gone.
+    // If a vague location can't be resolved, the main one still places the role. Without a
+    // main one in the US or Canada, the role is unreadable tonight, not gone.
     let unresolved = false;
+    const settle = (job: RawJob) => {
+      const main = job.primaryLocation;
+      if (main && rolesRegion([main]) === 'us_ca') job.locations = [main];
+      else unresolved = true;
+    };
     for (const job of result.jobs) {
       if (!job.detailRef || !adapter.getJob || !classifyTitle(job.title).inScope) continue;
       if (rolesRegion(job.locations) !== 'unknown') continue;
       if (details++ >= MAX_DETAILS) {
-        unresolved = true;
-        break;
+        settle(job);
+        continue;
       }
       try {
         const detail = await adapter.getJob(board, job.detailRef, ctx);
@@ -53,7 +59,7 @@ export async function crawlBoard(board: Board, ctx: FetchCtx): Promise<BoardResu
         if (detail?.descriptionHtml) job.descriptionHtml = detail.descriptionHtml;
         if (detail?.workplaceHint) job.workplaceHint = detail.workplaceHint;
       } catch {
-        unresolved = true;
+        settle(job);
       }
     }
     const roles = new Map<string, NormalizedRole>();

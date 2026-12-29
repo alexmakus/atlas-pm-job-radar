@@ -93,6 +93,36 @@ describe('crawlBoard', () => {
   });
 });
 
+describe('vague Workday locations', () => {
+  const list = (paths: string[]) => (u: URL) =>
+    u.pathname.endsWith('/jobs')
+      ? {
+          body: {
+            total: paths.length,
+            jobPostings: paths.map((externalPath) => ({
+              title: 'Product Manager',
+              externalPath,
+              locationsText: '3 Locations',
+            })),
+          },
+        }
+      : { status: 500 };
+  it('fall back to the main location, which keeps the board complete', async () => {
+    const paths = Array.from({ length: 30 }, (_, i) => `/job/New-York-NY/PM_R${100 + i}`);
+    const r = await crawlBoard(board('workday', 'a|wd1|b'), fakeCtx(list(paths)));
+    expect(r.outcome).toBe('success_complete');
+    expect(r.roles).toHaveLength(30);
+    expect(r.roles[29]?.locations[0]).toMatchObject({ raw: 'New York, NY', region: 'NY' });
+  });
+  it('stay unread when the main location is elsewhere', async () => {
+    const r = await crawlBoard(
+      board('workday', 'a|wd1|b'),
+      fakeCtx(list(['/job/United-Kingdom---Remote/PM_R1'])),
+    );
+    expect(r).toMatchObject({ outcome: 'success_truncated', roles: [] });
+  });
+});
+
 it('skips boards after the deadline', async () => {
   const seen: BoardResult[] = [];
   await crawlAll(

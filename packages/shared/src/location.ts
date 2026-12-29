@@ -252,6 +252,12 @@ const OTHER = [
   'finland',
   'helsinki',
   'greece',
+  'rio de janeiro',
+  'curitiba',
+  'cancún',
+  'cancun',
+  'guadalajara',
+  'monterrey',
   'athens',
   'costa rica',
   'pakistan',
@@ -293,6 +299,9 @@ export function matchUsCa(raw: string): RegionMatch {
   if (!original) return 'unknown';
   // The country, not the state.
   if (/\b(tbilisi|batumi)\b/i.test(original)) return 'other';
+  if (/\bnon-us\b|\boutside (of )?the us\b/i.test(original)) return 'other';
+  if (/\b(south|central|latin) america\b/i.test(original) && !/\bnorth\b/i.test(original))
+    return 'other';
   const code = CODE.exec(original)?.[2];
   // "Jakarta, ID" or "Berlin, DE": these state codes are also country codes, so a
   // foreign place name next to one means the country.

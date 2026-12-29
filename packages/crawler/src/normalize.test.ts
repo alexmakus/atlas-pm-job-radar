@@ -26,6 +26,21 @@ describe('parsePay', () => {
     expect(pay(text)).toEqual([120_000, 150_000, currency]);
   });
 
+  it.each([
+    ['<p>Pay Range</p><span>$120,000</span> &amp;mdash; <span>$150,000 USD</span>', 'USD'],
+    ['Pay is $120,000/yr to $150,000/yr', 'USD'],
+    ['ranges from $120,000/year up to $150,000/year', 'USD'],
+    ['is CAD $120,000 - CAD $150,000, not inclusive', 'CAD'],
+    ['Equity: $70,000 - $80,000. Base: $120K - $150K', 'USD'],
+    ['Base (excluding equity and bonus): $120,000 - $150,000', 'USD'],
+  ])('real wording: %s', (html, pay_currency) => {
+    expect(normalizeJob(job({ descriptionHtml: html }))).toMatchObject({
+      pay_min: 120_000,
+      pay_max: 150_000,
+      pay_currency,
+    });
+  });
+
   it('needs a currency sign or name', () => {
     expect(pay('serving 120,000 - 150,000 customers')).toEqual([null, null, null]);
     expect(pay('$75.00 - $95.00 per hour')).toEqual([null, null, null]);

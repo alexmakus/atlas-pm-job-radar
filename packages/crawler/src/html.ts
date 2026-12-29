@@ -5,6 +5,23 @@ const NAMED: Record<string, string> = {
   quot: '"',
   apos: "'",
   nbsp: ' ',
+  // Greenhouse writes pay as "$150,000 &mdash; $190,000".
+  mdash: '—',
+  ndash: '–',
+  minus: '-',
+  lsquo: '‘',
+  rsquo: '’',
+  ldquo: '“',
+  rdquo: '”',
+  hellip: '…',
+  bull: '•',
+  middot: '·',
+  trade: '™',
+  reg: '®',
+  copy: '©',
+  euro: '€',
+  pound: '£',
+  eacute: 'é',
 };
 
 export function decodeEntities(s: string): string {

@@ -66,7 +66,7 @@ const CITY_STATES: Array<[RegExp, string]> = (
     ['NY', 'new york|nyc|brooklyn|manhattan'],
     [
       'CA',
-      'san francisco|sf|(sf )?bay area|silicon valley|palo alto|mountain view|menlo park|sunnyvale|san jose|redwood city|oakland|los angeles|santa monica|san diego',
+      'san francisco|sf|(sf )?bay area|silicon valley|palo alto|mountain view|menlo park|sunnyvale|san jose|redwood city|san mateo|culver city|oakland|los angeles|santa monica|san diego',
     ],
     ['WA', 'seattle|bellevue|redmond'],
     ['TX', 'austin|dallas|houston'],
@@ -86,6 +86,19 @@ const CITY_STATES: Array<[RegExp, string]> = (
   ] as const
 ).map(([code, cities]) => [new RegExp(`\\b(${cities})\\b`), code]);
 
+const CA_CITIES: Array<[RegExp, string]> = [
+  [/\bedmonton\b/, 'AB'],
+  [/\bwinnipeg\b/, 'MB'],
+  [/\bhalifax\b/, 'NS'],
+];
+const HUB_PROVINCE: Record<string, string> = {
+  toronto: 'ON',
+  vancouver: 'BC',
+  montreal: 'QC',
+  ottawa: 'ON',
+  waterloo: 'ON',
+  calgary: 'AB',
+};
 const HUBS: Array<[RegExp, string]> = [
   [/\b(toronto|mississauga|markham|brampton|vaughan|oakville|richmond hill)\b/, 'toronto'],
   [/\b(vancouver|burnaby|surrey, (bc|british)|richmond, (bc|british))\b/, 'vancouver'],
@@ -97,7 +110,7 @@ const HUBS: Array<[RegExp, string]> = [
 const CANADA =
   /\b(canada|ontario|quebec|québec|british columbia|alberta|manitoba|saskatchewan|nova scotia|new brunswick|newfoundland)\b/;
 const CODES = new RegExp(
-  `(?:^|[,/(\\-–]\\s*|[a-z.]\\s+(?=[A-Z]{2}\\s*(?:$|[,(])))(${[...Object.keys(US_STATES), ...Object.keys(CA_PROVINCES)].join('|')})(?=\\s*[,()/\\-–]|\\s+\\d{5}\\b|\\s*$)`,
+  `(?:^|[,/(\\-–]\\s*|[a-z.]\\s+(?=[A-Z]{2}\\s*(?:$|[,(])))(${[...Object.keys(US_STATES), ...Object.keys(CA_PROVINCES)].join('|')})(?=\\s*[,()/\\-–]|\\s+\\d{5}\\b|\\s+(?:USA?|United States)\\b|\\s*$)`,
 );
 
 export function parseLocation(raw: string): ParsedLocation {
@@ -126,7 +139,11 @@ export function parseLocation(raw: string): ParsedLocation {
   const code = CODES.exec(text)?.[1];
   const named = (list: Array<[RegExp, string]>) => list.find(([re]) => re.test(low))?.[1];
   // A code beats a name, so "Kansas City, MO" and "Delaware, OH" read right.
-  const province = code ? (code in CA_PROVINCES ? code : undefined) : named(PROVINCE_NAMES);
+  const province = code
+    ? code in CA_PROVINCES
+      ? code
+      : undefined
+    : (named(PROVINCE_NAMES) ?? named(CA_CITIES));
   const state = code
     ? code in US_STATES
       ? code
@@ -144,7 +161,7 @@ export function parseLocation(raw: string): ParsedLocation {
     !(state && !province && !/canada/.test(low))
   ) {
     out.country = 'CA';
-    out.region = province ?? null;
+    out.region = province ?? (hub ? (HUB_PROVINCE[hub] ?? null) : null);
     out.ca_hub = hub ?? null;
     return out;
   }

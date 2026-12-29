@@ -96,13 +96,14 @@ The classifier lives in `packages/shared/classify` and is used by both crawler a
 4. Titles that are still ambiguous are kept with `confidence = 'low'` and logged for review. The labelled test set drives tuning.
 
 ### 5.2 Level mapping (first match wins, from most senior)
-`head_cpo` (chief product, cpo, head of product) → `vp` (vp, svp, evp, vice president) → `senior_director` → `director` → `group_manager` (group pm, gpm, manager of product management) → `lead_principal_staff` (principal, staff, lead) → `senior` (senior, sr, ii/iii when paired with senior) → `pm` → `apm` (associate, junior, apm, rotational). Banks' corporate titles (AVP, VP, SVP as a grade) are recognised by the pattern `<grade> - product manager` and mapped by grade, with a `bank_title_grade` note.
+`head_cpo` (chief product, cpo, head of product) → `vp` (vp, svp, evp, vice president) → `senior_director` → `director` → `group_manager` (group pm, gpm, manager of product management) → `lead_principal_staff` (principal, staff, lead) → `senior` (senior, sr, ii/iii when paired with senior) → `pm` → `apm` (associate, junior, apm, rotational). Banks use officer grades for individual contributors, so when the title says product manager or product owner, "Vice President" means `senior` and "Senior Associate" or "Principal Associate" means `pm`. "VP, Product Management" is still `vp`.
 
 ## 6. Location and workplace normalization
 
 - **Parsing:** split multi-location strings. Recognise `Remote - US`, `United States (Remote)`, `Remote, Canada`, province and state names and codes, and Workday/Oracle structured location fields where they exist.
 - **Geocoding:** offline gazetteer only (no paid API):
   - US: Census places → county FIPS. *v1 as built:* only the nine Philly-view counties are resolved, from a hand-kept list of their towns and postal names (`packages/shared/src/places.ts`).
+  - Workday lists often say only "3 Locations". Up to 25 of these per board and night are looked up; the rest use the main location in the posting's address, so their other offices are missing.
   - States and provinces come from the code, the full name, or a short list of cities with one obvious reading ("Seattle"). A bare "Portland" or "Kansas City" keeps its country but gets no state.
   - Canada: CMA definitions for the six hubs.
   - City names are ambiguous (e.g. *Newark*, *Wilmington*, *Media*), so a city match requires the state.

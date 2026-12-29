@@ -33,6 +33,8 @@ export interface RawJob {
     source: 'ats_field' | 'description';
   };
   descriptionHtml?: string;
+  /** The main location, for when `locations` is a placeholder that can't be looked up. */
+  primaryLocation?: string;
   /** Platform-specific handle for `Adapter.getJob` (e.g. a Workday posting path). */
   detailRef?: string;
   raw?: unknown;

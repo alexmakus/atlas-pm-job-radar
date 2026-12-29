@@ -73,6 +73,12 @@ it.each([
   ['Horsham PA 19044', 'US', 'PA', true],
   ['Philadelphia PA', 'US', 'PA', true],
   ['Mount Laurel Township, NJ', 'US', 'NJ', true],
+  ['San Mateo, CA United States', 'US', 'CA', false],
+  ['Canada - Toronto', 'CA', 'ON', false],
+  ['Edmonton', 'CA', 'AB', false],
+  ['South & Central America', null, null, false],
+  ['Remote (non-US)', null, null, false],
+  ['Guadalajara - Remote', null, null, false],
   ['Tbilisi, Georgia', null, null, false],
   ['Bangalore IN', null, null, false],
 ])('places %s', (raw, country, region, philly) => {

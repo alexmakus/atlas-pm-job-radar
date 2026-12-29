@@ -1,7 +1,7 @@
 import type { Family, Level } from './taxonomy.js';
 
 /** Bump when rules change, so stored roles can be re-classified (DATA_MODEL `classifier_version`). */
-export const CLASSIFIER_VERSION = 'title-v0.2';
+export const CLASSIFIER_VERSION = 'title-v0.3';
 
 export type TitleClassification =
   | { inScope: true; family: Family; level: Level; rule: string }
@@ -9,7 +9,7 @@ export type TitleClassification =
 
 // Titles that mention "product" but are out of scope (PRD §5.1).
 const EXCLUDE: ReadonlyArray<[RegExp, string]> = [
-  [/\bproduct marketing\b/, 'product marketing'],
+  [/\bproduct (marketing|marketer)\b/, 'product marketing'],
   [/\bmarketing\b/, 'marketing'],
   [/\b(technical )?program manag/, 'program management'],
   [/\bproject manag/, 'project management'],
@@ -20,8 +20,19 @@ const EXCLUDE: ReadonlyArray<[RegExp, string]> = [
   [/\bproduct (engineer|engineering)\b|\bsoftware engineer\b|\bengineer\b/, 'engineering'],
   [/\bproduct (specialist|support|expert|consultant|trainer|counsel)\b/, 'product specialist'],
   [/\b(sales|account (executive|manager)|solutions? consultant)\b/, 'sales'],
-  [/\bproduct (security|finance|quality|legal|sourcing|safety)\b/, 'other product function'],
+  [
+    /\bproduct (security|finance|quality|legal|sourcing|safety|communications|pr|partnerships?|integrations?|compliance|assurance|gtm|success|engagement|delivery|adoption|expression|launches|insights|control|controller)\b/,
+    'other product function',
+  ],
   [/\b(director|vp|vice president|head),? (of )?engineering\b(?! (and|&))/, 'engineering'],
+  [
+    /\b(counsel|architect|tpm|production)\b|\bcreative (lead|director)\b|\bevents lead\b|\bcommunications (lead|director)\b|\bfinance (lead|director)\b|\bhr business\b/,
+    'other function',
+  ],
+  [
+    /\b(director|vp|vice president|head)\b,? (of )?(operations|compliance|privacy|insights|product and brand communications)\b/,
+    'other function',
+  ],
   [/\bexecutive assistant\b|\bassistant to\b|\bchief of staff\b/, 'support staff'],
   [/\b(intern|internship|co-op)\b/, 'internship'],
   [/\b(recruiter|talent)\b/, 'recruiting'],
@@ -36,6 +47,8 @@ const INCLUDE: ReadonlyArray<[RegExp, string]> = [
   [/\bproduct owner\b/, 'product owner'],
   [/\bproduct manag(er|ement)\b/, 'product manager'],
   [/\bdirector\b.*\bproduct\b|\bproduct director\b/, 'director of product'],
+  [/\bproduct,? (senior |executive )?(director|vice president|vp)\b/, 'director of product'],
+  [/\b(head|director)(,| of) ([a-z]+ ){1,4}products?$/, 'head of a product'],
   [/\bproduct lead\b|\blead,? product\b|\bproduct leader\b/, 'product lead'],
   [/\bgeneral manager\b.*\bproduct\b|\bproduct\b.*\bgeneral manager\b/, 'gm product'],
   [/\bapm\b|\bassociate product manag/, 'apm'],
@@ -53,6 +66,7 @@ function normalize(title: string): string {
     .replace(/\bmgr\b/g, 'manager')
     .replace(/\bdir\.?(?=\s)/g, 'director')
     .replace(/\bv\.p\.?/g, 'vp')
+    .replace(/\bproduct gm\b/g, 'product general manager')
     .replace(/\bgpm\b/g, 'group product manager')
     .replace(LEVEL_PM, '$1 product manager')
     .replace(/\s+/g, ' ')
@@ -62,6 +76,13 @@ function normalize(title: string): string {
 function levelOf(t: string): Level {
   if (/\bchief product officer\b|\bcpo\b|\bhead of product\b|\bproduct head\b/.test(t))
     return 'head_cpo';
+  if (/\bhead of\b.*\bproducts?$/.test(t)) return 'head_cpo';
+  // Banks use officer grades for individual contributors: "Product Manager, Vice President"
+  // is a senior PM, and a senior or principal associate is a mid-level one.
+  if (/\bproduct (manager|owner)\b/.test(t)) {
+    if (/(?<!\b(assistant|associate) )\b(vp|vice president)\b/.test(t)) return 'senior';
+    if (/\b(senior|principal) associate\b|\bassociate senior\b/.test(t)) return 'pm';
+  }
   // An assistant or associate vice president is a bank grade well below VP.
   if (/(?<!\b(assistant|associate) )\b(vp|svp|evp|vice president)\b/.test(t)) return 'vp';
   if (/\b(senior|executive) director\b/.test(t)) return 'senior_director';
@@ -97,7 +118,7 @@ export function classifyTitle(rawTitle: string): TitleClassification {
   // in scope whatever its domain words; only hard exclusions apply. Weaker matches
   // ("Director, Product Marketing", "VP Product Design") go through every exclusion.
   const pmCore =
-    /\bproduct manag(er|ement)\b|\bproduct owner\b|\bhead of product\b(?! (design|operations|ops|marketing|analytics|engineering|security|finance|quality|legal|support)\b)|\bchief product officer\b/;
+    /\bproduct manag(er|ement)\b|\bproduct owner\b|\bhead of product\b(?! (design|operations|ops|marketing|analytics|engineering|support|and solutions marketing|security|finance|quality|legal|sourcing|safety|communications|pr|partnerships?|integrations?|compliance|assurance|gtm|success|engagement|delivery|adoption|expression|launches|insights|control|controller)\b)|\bchief product officer\b/;
   const hardExclusions = new Set([
     'internship',
     'support staff',

@@ -101,3 +101,31 @@ describe('titles that used to be misread', () => {
     expect(classifyTitle(title).inScope).toBe(false);
   });
 });
+
+describe('titles from real postings', () => {
+  it.each([
+    // Bank officer grades are not seniority
+    ['Product Manager - Card Payments - Vice President', 'senior'],
+    ['Senior Associate, Product Manager', 'pm'],
+    ['Vice President, Product Management', 'vp'],
+    ['Director, AI Products', 'director'],
+    ['Head of Credit Products', 'head_cpo'],
+    ['Product Senior Director', 'senior_director'],
+    ['Product GM, Spend', 'pm'],
+  ])('%s is %s', (title, level) => {
+    expect(classifyTitle(title)).toMatchObject({ inScope: true, level });
+  });
+
+  it.each([
+    'Vice President, Deputy General Counsel, Product',
+    'Head of Product and Solutions Marketing',
+    'Head of Product Partnerships',
+    'Director, Product Communications',
+    'Strategic Finance Lead, Product & Engineering',
+    'Vice President - Product Delivery Lead',
+    'Senior Director, Compliance (Product & Fintech)',
+    'Senior Director of Design, Emerging Products',
+  ])('%s is out of scope', (title) => {
+    expect(classifyTitle(title).inScope).toBe(false);
+  });
+});
