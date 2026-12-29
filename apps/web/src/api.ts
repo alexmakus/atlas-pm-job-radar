@@ -8,6 +8,8 @@ export interface Api {
   countRoles(filters: RoleFilters, signal?: AbortSignal): Promise<number>;
   /** Every company a member can filter by, by name. */
   listCompanies(signal?: AbortSignal): Promise<Company[]>;
+  /** When the last successful crawl finished, in milliseconds. Null before the first one. */
+  lastCrawl(signal?: AbortSignal): Promise<number | null>;
 }
 
 export interface Company {
@@ -91,6 +93,17 @@ export function createApi(supabase: Pick<SupabaseClient, 'rpc' | 'from'>): Api {
         companies.push(...rows.map((r) => ({ slug: text(r, 'slug'), name: text(r, 'name') })));
         if (rows.length < MAX_ROWS) return companies;
       }
+    },
+    async lastCrawl(signal) {
+      let call = supabase.rpc('catalog_status');
+      if (signal) call = call.abortSignal(signal);
+      const { data, error } = await call;
+      if (error) throw new Error(`catalog_status failed: ${error.message}`);
+      const finished = orNull(text, row(data), 'last_crawl_at');
+      if (finished === null) return null;
+      const at = Date.parse(finished);
+      if (Number.isNaN(at)) throw new Error('Expected a time in last_crawl_at');
+      return at;
     },
   };
 }
