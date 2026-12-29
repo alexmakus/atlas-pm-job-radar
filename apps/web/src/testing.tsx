@@ -77,6 +77,8 @@ export const fakeApi = (changes: Partial<Api> = {}): Api => ({
   listCompanies: async () => [],
   getRole: async (id) => openRole(id),
   lastCrawl: async () => Date.now(),
+  isAdmin: async () => false,
+  crawlStatus: async () => null,
   ...changes,
 });
 

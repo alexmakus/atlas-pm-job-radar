@@ -75,7 +75,7 @@ Deliverables
 - [ ] Role list with filters (level, family, country, region/Philly view, workplace type, company, pay floor, posted-within) and keyword search; URL-encoded state.
 - [ ] Role detail with quality signals and official apply link.
 - [ ] Responsive layout; WCAG 2.2 AA checks on core flows.
-- [ ] Admin status page (crawl health).
+- [x] Admin status page (crawl health).
 
 Exit criteria: all P0 stories in PRD §6.1 and 6.2 pass acceptance tests; Lighthouse performance ≥ 85 on mobile for the list page.
 

@@ -59,6 +59,22 @@ export function whenText(iso: string, dateOnly = false, now = new Date()): strin
   return ago.endsWith('ago') ? `${ago} (${withDate(iso, dateOnly, now)})` : ago;
 }
 
+/** "Today at 3:34 PM" or "Nov 25 at 3:34 PM". */
+export function momentText(iso: string, now = new Date()): string {
+  const ago = daysAgo(iso, false, now);
+  const day = ago.endsWith('ago') ? withDate(iso, false, now) : ago;
+  const time = new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return `${day} at ${time}`;
+}
+
+/** "48 minutes" or "2 h 5 min". */
+export function durationText(ms: number): string {
+  const minutes = Math.max(1, Math.round(ms / 60_000));
+  if (minutes < 60) return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
+  const rest = minutes % 60;
+  return `${Math.floor(minutes / 60)} h${rest ? ` ${rest} min` : ''}`;
+}
+
 /** Only an exact date has a time; the others name a day. */
 const isDateOnly = (role: Pick<Role, 'posted_at_precision'>) =>
   role.posted_at_precision !== 'exact';

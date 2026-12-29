@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import {
   useEffect,
   useEffectEvent,
@@ -94,6 +95,17 @@ export function Page({ title, children }: { title: string; children: ReactNode }
       <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
       {children}
     </main>
+  );
+}
+
+export function NotFound() {
+  return (
+    <Page title="Page not found">
+      <p>There's nothing at this address. The link may be incomplete or out of date.</p>
+      <Link to="/" className={primaryButton}>
+        Go to search
+      </Link>
+    </Page>
   );
 }
 

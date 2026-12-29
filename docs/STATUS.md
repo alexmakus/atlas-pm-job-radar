@@ -5,7 +5,7 @@ Last updated 2026-12-29. This is the handoff between work sessions: read it firs
 ## Where things stand
 - **Crawler (M0, M2 core): live.** `crawl.yml` runs nightly at 06:23 UTC (GitHub often starts it hours late). The first full crawl, on 2026-12-28, read 735 of 759 boards in full and found 2,344 open roles.
 - **Companies (M1):** 754 in `data/companies.yaml`.
-- **Web app (M3): in progress.** Sign-in is live. Signed-in members can search, filter and open roles; the crawl status page is next. Every merge to `main` redeploys the site.
+- **Web app (M3): in progress.** Sign-in is live. Signed-in members can search, filter and open roles, and an admin can see how the nightly crawl is doing. The beta check is next. Every merge to `main` redeploys the site.
 
 ### M3 progress
 - [x] **Search function** `search_roles` ([DATA_MODEL §4](engineering/DATA_MODEL.md)): filters, keywords, sorting, paging. In production and called by the site. 50 to 120 ms on 30,000 synthetic roles.
@@ -16,12 +16,12 @@ Last updated 2026-12-29. This is the handoff between work sessions: read it firs
 - [x] **Filters** (plan step 4), with the Philadelphia view (SRCH-1 to SRCH-3): sidebar on a computer, their own screen on a phone, a removable chip for each, and the number of roles left out because they don't state a workplace. Tried on 1,200 made-up roles in a local database, at 360 px, phone and computer sizes, in both themes.
 - [x] **Late-crawl message** (plan step 2): the list says when roles were last updated once that is more than 36 hours ago.
 - [x] **Role panel** (plan step 5, SRCH-4, QUAL-1 to 5): beside the list on a computer, a full screen on a phone. Every field, days open against the flag threshold, the reason for a flag, an excerpt, "Copy link" and the link to the employer's posting. Closed and unknown roles say so. Tried on 70 made-up roles in a local database at 360, 900, 1200 and 1440 px.
-- [ ] **Admin status page** (plan step 6): the database part, `admin_crawl_status()`, is written; the page comes next.
+- [x] **Crawl status page** (plan step 6, ADM-1): at `/admin`, linked from an admin's account page. Last run, boards that need attention, recent nights. The database refuses members and signed-out visitors. Tried with made-up data in a local database as an admin and as a member, at 360 and 1200 px.
 
 The beta target is 2027-01-04. A search-only beta is realistic; digests (M4) can follow.
 
 ## Next: build the web app
-Follow the [web app plan](engineering/WEB_PLAN.md), starting with step 6 (crawl status page, on top of `admin_crawl_status()`). The requirements and mockups are in [WEB_APP.md](product/WEB_APP.md).
+Follow the [web app plan](engineering/WEB_PLAN.md), starting with step 7 (beta check). The requirements and mockups are in [WEB_APP.md](product/WEB_APP.md).
 
 ## Check after the next nightly crawl
 Expect about 2,500 open roles, about 1,150 with pay and about 34 at VP level. Roles that the new rules exclude close only after two complete crawls have missed them.

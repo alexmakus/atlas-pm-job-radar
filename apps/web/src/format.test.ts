@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   countText,
+  durationText,
   employmentText,
   excerptText,
   initials,
+  momentText,
   listedText,
   openText,
   payText,
@@ -133,5 +135,18 @@ it('tidies words from the posting', () => {
     'Done.',
     'He said “go.”',
     'Cut of…',
+  ]);
+});
+
+it('writes moments and durations', () => {
+  const now = new Date(2026, 11, 29, 18, 0);
+  expect(momentText(new Date(2026, 11, 29, 15, 34).toISOString(), now)).toBe('Today at 3:34 PM');
+  expect(momentText(new Date(2026, 11, 28, 9, 5).toISOString(), now)).toBe('Yesterday at 9:05 AM');
+  expect(momentText(new Date(2026, 10, 25, 9, 5).toISOString(), now)).toBe('Nov 25 at 9:05 AM');
+  expect([10_000, 48 * 60_000, 60 * 60_000, 125 * 60_000].map(durationText)).toEqual([
+    '1 minute',
+    '48 minutes',
+    '1 h',
+    '2 h 5 min',
   ]);
 });

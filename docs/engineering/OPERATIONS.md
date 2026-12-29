@@ -81,7 +81,7 @@ Actions → `crawl.yml` → **Run workflow** (optionally `platform=` or `board=`
 ## 4. Monitoring
 
 - **Crawl health issue** (label `crawl-health`): the finalizer opens or updates it per [CRAWLER §9](CRAWLER.md#9-health-checks-finalizer).
-- **Admin status page:** last run, board success by platform, roles opened/closed, failing boards.
+- **Admin status page** (`/admin`, linked from an admin's account page): last run, board success by platform, roles opened/closed, failing boards, last 14 nights.
 - **Weekly metrics snapshot:** `data/stats/weekly.json` (counts only) feeds the PRD success metrics.
 
 ## 5. Incident checklist

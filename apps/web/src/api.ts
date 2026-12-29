@@ -12,6 +12,50 @@ export interface Api {
   listCompanies(signal?: AbortSignal): Promise<Company[]>;
   /** When the last successful crawl finished, in milliseconds. Null before the first one. */
   lastCrawl(signal?: AbortSignal): Promise<number | null>;
+  isAdmin(signal?: AbortSignal): Promise<boolean>;
+  /** Crawl health, or null when the database refuses because this isn't an admin. */
+  crawlStatus(signal?: AbortSignal): Promise<CrawlStatus | null>;
+}
+
+export interface CrawlRun {
+  id: number;
+  started_at: string;
+  /** Null while it runs, and for good if it was stopped. The counts are 0 until then. */
+  finished_at: string | null;
+  status: string;
+  boards_total: number;
+  boards_read: number;
+  /** Part of boards_read. */
+  boards_partly_read: number;
+  boards_failed: number;
+  boards_skipped: number;
+  roles_opened: number;
+  roles_closed: number;
+}
+
+export interface ProblemBoard {
+  board_id: number;
+  company: string;
+  platform: string;
+  token: string;
+  failures_in_a_row: number;
+  last_read_at: string | null;
+  /** Can quote the job site. Never treat it as HTML. */
+  error: string | null;
+}
+
+export interface CrawlStatus {
+  /** As in lastCrawl. */
+  last_crawl_at: number | null;
+  /** Newest first. */
+  runs: CrawlRun[];
+  /** The last finished run. */
+  platforms: Array<
+    Pick<CrawlRun, 'boards_read' | 'boards_failed' | 'boards_skipped'> & { platform: string }
+  >;
+  attention: ProblemBoard[];
+  /** Can be more than are listed. */
+  attention_total: number;
 }
 
 export interface Company {
@@ -88,6 +132,8 @@ export const PAGE_SIZE = 50;
 /** The most rows Supabase returns for one request. */
 const MAX_ROWS = 1000;
 
+const INSUFFICIENT_PRIVILEGE = '42501';
+
 export function createApi(supabase: Pick<SupabaseClient, 'rpc' | 'from'>): Api {
   async function search(
     filters: RoleFilters,
@@ -139,11 +185,22 @@ export function createApi(supabase: Pick<SupabaseClient, 'rpc' | 'from'>): Api {
       if (signal) call = call.abortSignal(signal);
       const { data, error } = await call;
       if (error) throw new Error(`catalog_status failed: ${error.message}`);
-      const finished = orNull(text, row(data), 'last_crawl_at');
-      if (finished === null) return null;
-      const at = Date.parse(finished);
-      if (Number.isNaN(at)) throw new Error('Expected a time in last_crawl_at');
-      return at;
+      return orNull(time, row(data), 'last_crawl_at');
+    },
+    async isAdmin(signal) {
+      let call = supabase.rpc('is_admin');
+      if (signal) call = call.abortSignal(signal);
+      const { data, error } = await call;
+      if (error) throw new Error(`is_admin failed: ${error.message}`);
+      return data === true;
+    },
+    async crawlStatus(signal) {
+      let call = supabase.rpc('admin_crawl_status');
+      if (signal) call = call.abortSignal(signal);
+      const { data, error } = await call;
+      if (error?.code === INSUFFICIENT_PRIVILEGE) return null;
+      if (error) throw new Error(`admin_crawl_status failed: ${error.message}`);
+      return parseCrawlStatus(data);
     },
   };
 }
@@ -170,6 +227,13 @@ function number(from: Row, key: string): number {
   const value = from[key];
   if (typeof value !== 'number') throw new Error(`Expected a number in ${key}`);
   return value;
+}
+
+/** In milliseconds. */
+function time(from: Row, key: string): number {
+  const at = Date.parse(text(from, key));
+  if (Number.isNaN(at)) throw new Error(`Expected a time in ${key}`);
+  return at;
 }
 
 const orNull = <T>(read: (from: Row, key: string) => T, from: Row, key: string): T | null =>
@@ -249,5 +313,50 @@ export function parseRoleDetail(data: unknown): RoleDetail {
       ...parseLocation(value),
       county_fips: orNull(text, row(value), 'county_fips'),
     })),
+  };
+}
+
+export function parseCrawlStatus(data: unknown): CrawlStatus {
+  const status = row(data);
+  return {
+    last_crawl_at: orNull(time, status, 'last_crawl_at'),
+    runs: list(status.runs).map((value) => {
+      const r = row(value);
+      return {
+        id: number(r, 'id'),
+        started_at: text(r, 'started_at'),
+        finished_at: orNull(text, r, 'finished_at'),
+        status: text(r, 'status'),
+        boards_total: number(r, 'boards_total'),
+        boards_read: number(r, 'boards_read'),
+        boards_partly_read: number(r, 'boards_partly_read'),
+        boards_failed: number(r, 'boards_failed'),
+        boards_skipped: number(r, 'boards_skipped'),
+        roles_opened: number(r, 'roles_opened'),
+        roles_closed: number(r, 'roles_closed'),
+      };
+    }),
+    platforms: list(status.platforms).map((value) => {
+      const p = row(value);
+      return {
+        platform: text(p, 'platform'),
+        boards_read: number(p, 'boards_read'),
+        boards_failed: number(p, 'boards_failed'),
+        boards_skipped: number(p, 'boards_skipped'),
+      };
+    }),
+    attention: list(status.attention).map((value) => {
+      const b = row(value);
+      return {
+        board_id: number(b, 'board_id'),
+        company: text(b, 'company'),
+        platform: text(b, 'platform'),
+        token: text(b, 'token'),
+        failures_in_a_row: number(b, 'failures_in_a_row'),
+        last_read_at: orNull(text, b, 'last_read_at'),
+        error: orNull(text, b, 'error'),
+      };
+    }),
+    attention_total: number(status, 'attention_total'),
   };
 }
