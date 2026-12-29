@@ -45,6 +45,7 @@ Expect about 2,500 open roles, about 1,150 with pay and about 34 at VP level. Ro
 
 ## Working notes
 - `main` only takes branches that are up to date. After one PR merges, update the next one and let CI rerun.
+- The Supabase CLI version is fixed in `ci.yml` and `db-migrate.yml`. Dependabot doesn't update it, so raise both by hand, together.
 - Turn on auto-merge right after opening a PR (`gh pr merge --auto --squash`). GitHub refuses it once the checks have passed; then merge normally.
 - Merging a `[migration]` PR changes the production database. Say so to the owner first.
 - Pushing a branch starts these runs: `crawl/<name>` a crawl, `scan/seeds-<name>` or `scan/pending-<name>` a company scan.

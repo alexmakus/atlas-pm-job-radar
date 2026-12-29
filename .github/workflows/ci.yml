@@ -45,7 +45,8 @@ jobs:
           persist-credentials: false
       - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
         with:
-          version: latest
+          # Fixed: looking up the latest hits GitHub's rate limit. Keep the same in db-migrate.yml.
+          version: 3.8.0
       - name: Start local Supabase database (applies migrations)
         run: supabase db start
       - name: Run SQL tests
