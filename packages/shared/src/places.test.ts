@@ -55,3 +55,32 @@ it('splits several places and spots remote', () => {
     ['Remote (US)', true],
   ]);
 });
+
+it.each([
+  // State from a full name, a well-known city, or a code without the usual comma
+  ['Austin, Texas, United States', 'US', 'TX', false],
+  ['Charleston, West Virginia', 'US', 'WV', false],
+  ['NYC', 'US', 'NY', false],
+  ['Seattle', 'US', 'WA', false],
+  ['Washington, D.C.', 'US', 'DC', false],
+  ['Toronto, Ontario', 'CA', 'ON', false],
+  ['Vancouver, Washington', 'US', 'WA', false],
+  ['Ontario, California', 'US', 'CA', false],
+  ['Kansas City, MO', 'US', 'MO', false],
+  ['Kansas City', 'US', null, false],
+  ['Portland', 'US', null, false],
+  ['Conshohocken, PA (Hybrid)', 'US', 'PA', true],
+  ['Horsham PA 19044', 'US', 'PA', true],
+  ['Philadelphia PA', 'US', 'PA', true],
+  ['Mount Laurel Township, NJ', 'US', 'NJ', true],
+  ['Tbilisi, Georgia', null, null, false],
+  ['Bangalore IN', null, null, false],
+])('places %s', (raw, country, region, philly) => {
+  expect(parseLocation(raw)).toMatchObject({ country, region, in_philly_metro: philly });
+});
+
+it('opens "US/Canada" roles in both countries', () => {
+  expect(parseLocations(['Remote - US/Canada']).map((l) => l.country)).toEqual(['US', 'CA']);
+  expect(parseLocations(['Remote, North America']).map((l) => l.country)).toEqual(['US', 'CA']);
+  expect(parseLocations(['Toronto, Canada']).map((l) => l.country)).toEqual(['CA']);
+});

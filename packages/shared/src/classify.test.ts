@@ -74,3 +74,30 @@ describe('classifyTitle', () => {
     });
   });
 });
+
+describe('titles that used to be misread', () => {
+  it.each([
+    ['Sr PM, Growth', 'senior'],
+    ['Group PM', 'group_manager'],
+    ['GPM, Ads', 'group_manager'],
+    ['Principal PM Technical', 'lead_principal_staff'],
+    ['Manager of Product Management', 'group_manager'],
+    ['Assistant Vice President, Product Manager', 'pm'],
+    ['Head of Product, Design Systems', 'head_cpo'],
+    ['VP of Engineering and Product', 'vp'],
+  ])('%s is %s', (title, level) => {
+    expect(classifyTitle(title)).toMatchObject({ inScope: true, level });
+  });
+
+  it.each([
+    'Head of Product Design',
+    'Head of Product Operations',
+    'Director, Product Security',
+    'Director of Engineering, Product',
+    'Executive Assistant to the Chief Product Officer',
+    'Chief of Staff to the CPO',
+    'Senior PM, Construction',
+  ])('%s is out of scope', (title) => {
+    expect(classifyTitle(title).inScope).toBe(false);
+  });
+});

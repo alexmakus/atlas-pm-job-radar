@@ -1,4 +1,4 @@
-import { matchUsCa } from './location.js';
+import { CA_PROVINCES, US_STATES, matchUsCa } from './location.js';
 
 /** A location ready for `role_locations` (CRAWLER §6). */
 export interface ParsedLocation {
@@ -48,12 +48,43 @@ for (const [state, counties] of Object.entries(PHILLY)) {
     for (const place of places.split(',')) PHILLY_BY_PLACE.set(`${place}|${state}`, fips);
   }
 }
-/** The state behind a full state name, for the three states the regional view needs. */
-const STATE_NAMES: Array<[RegExp, 'PA' | 'NJ' | 'DE']> = [
-  [/\bpennsylvania\b/, 'PA'],
-  [/\bnew jersey\b/, 'NJ'],
-  [/\bdelaware\b/, 'DE'],
-];
+const names = (codes: Record<string, string>): Array<[RegExp, string]> =>
+  Object.entries(codes)
+    // "West Virginia" before "Virginia".
+    .sort((a, b) => b[1].length - a[1].length)
+    .map(([code, name]) => [new RegExp(`\\b${name}\\b`), code]);
+/** The code behind a full state or province name. "Washington, D.C." is not the state. */
+const STATE_NAMES = names(US_STATES);
+const PROVINCE_NAMES = names({ ...CA_PROVINCES, QC: 'qu[eé]bec' });
+/**
+ * Cities employers write without a state. Only names with one obvious reading: a bare
+ * "Portland", "Columbus", "Arlington", "Wilmington" or "Kansas City" stays without a state.
+ */
+const CITY_STATES: Array<[RegExp, string]> = (
+  [
+    ['DC', 'washington,? d\\.?c'],
+    ['NY', 'new york|nyc|brooklyn|manhattan'],
+    [
+      'CA',
+      'san francisco|sf|(sf )?bay area|silicon valley|palo alto|mountain view|menlo park|sunnyvale|san jose|redwood city|oakland|los angeles|santa monica|san diego',
+    ],
+    ['WA', 'seattle|bellevue|redmond'],
+    ['TX', 'austin|dallas|houston'],
+    ['CO', 'denver|boulder'],
+    ['IL', 'chicago'],
+    ['MA', 'boston'],
+    ['GA', 'atlanta'],
+    ['FL', 'miami'],
+    ['PA', 'philadelphia|pittsburgh'],
+    ['NC', 'raleigh|durham|charlotte'],
+    ['TN', 'nashville'],
+    ['UT', 'salt lake city|lehi'],
+    ['AZ', 'phoenix'],
+    ['MI', 'detroit'],
+    ['MN', 'minneapolis'],
+    ['MD', 'baltimore'],
+  ] as const
+).map(([code, cities]) => [new RegExp(`\\b(${cities})\\b`), code]);
 
 const HUBS: Array<[RegExp, string]> = [
   [/\b(toronto|mississauga|markham|brampton|vaughan|oakville|richmond hill)\b/, 'toronto'],
@@ -65,14 +96,19 @@ const HUBS: Array<[RegExp, string]> = [
 ];
 const CANADA =
   /\b(canada|ontario|quebec|québec|british columbia|alberta|manitoba|saskatchewan|nova scotia|new brunswick|newfoundland)\b/;
-const PROVINCE = /(?:^|[,/(\-–]\s*)(AB|BC|MB|NB|NL|NS|ON|QC|SK)(?=\s*[,)/\-–]|\s*$)/;
-const STATE =
-  /(?:^|[,/(\-–]\s*)(A[LKZR]|C[AOT]|D[EC]|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKR]|PA|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY])(?=\s*[,)/\-–]|\s+\d{5}\b|\s*$)/;
+const CODES = new RegExp(
+  `(?:^|[,/(\\-–]\\s*|[a-z.]\\s+(?=[A-Z]{2}\\s*(?:$|[,(])))(${[...Object.keys(US_STATES), ...Object.keys(CA_PROVINCES)].join('|')})(?=\\s*[,()/\\-–]|\\s+\\d{5}\\b|\\s*$)`,
+);
 
 export function parseLocation(raw: string): ParsedLocation {
   // "Horsham, PA 19044": the ZIP hides the state code from the matchers.
-  const text = raw.trim().replace(/\s+\d{5}(-\d{4})?(?=\s*(,|$))/, '');
-  const low = text.toLowerCase();
+  const text = raw.trim().replace(/\s+\d{5}(-\d{4})?(?=\s*(,|\(|$))/, '');
+  // Names that hold another place's name: Kansas City is mostly in Missouri, and
+  // Ontario, California is not in Canada.
+  const low = text
+    .toLowerCase()
+    .replace(/\bkansas city\b/, 'kc')
+    .replace(/\bontario(?=, calif)/, '');
   const out: ParsedLocation = {
     raw: raw.trim(),
     country: null,
@@ -87,8 +123,19 @@ export function parseLocation(raw: string): ParsedLocation {
   if (region === 'other') return out;
 
   const hub = HUBS.find(([re]) => re.test(low))?.[1];
-  const province = PROVINCE.exec(text)?.[1];
-  const state = STATE.exec(text)?.[1] ?? STATE_NAMES.find(([re]) => re.test(low))?.[1];
+  const code = CODES.exec(text)?.[1];
+  const named = (list: Array<[RegExp, string]>) => list.find(([re]) => re.test(low))?.[1];
+  // A code beats a name, so "Kansas City, MO" and "Delaware, OH" read right.
+  const province = code ? (code in CA_PROVINCES ? code : undefined) : named(PROVINCE_NAMES);
+  const state = code
+    ? code in US_STATES
+      ? code
+      : undefined
+    : province
+      ? undefined
+      : hub !== undefined
+        ? named(STATE_NAMES)
+        : (named(CITY_STATES) ?? named(STATE_NAMES));
   // "Vancouver, WA" and "Ontario, CA" are in the US.
   const canadian = CANADA.test(low) || province !== undefined || (hub !== undefined && !state);
   if (
@@ -109,24 +156,24 @@ export function parseLocation(raw: string): ParsedLocation {
     const words = low.replace(/\bmt\.?\s/g, 'mount ').replace(/\bft\.?\s/g, 'fort ');
     // Whole segments only: "New Philadelphia" is not Philadelphia.
     for (const part of words.split(/[,/()|;–]|\s-\s|-(?=[a-z])/).map((p) => p.trim())) {
-      const fips = PHILLY_BY_PLACE.get(`${part}|${state}`);
+      const fips =
+        PHILLY_BY_PLACE.get(`${part}|${state}`) ??
+        PHILLY_BY_PLACE.get(`${part.replace(/ (township|twp|borough|boro)\.?$/, '')}|${state}`) ??
+        // "Malvern PA": no comma between the town and the state.
+        PHILLY_BY_PLACE.get(`${part.replace(/ (pa|nj|de)$/, '')}|${state}`);
       if (fips) {
-        out.city = part.replace(/(^|[\s-])[a-z]/g, (c) => c.toUpperCase());
+        out.city = part
+          .replace(/ (pa|nj|de)$/, '')
+          .replace(/(^|[\s-])[a-z]/g, (c) => c.toUpperCase());
         out.county_fips = fips;
         out.in_philly_metro = true;
         return out;
       }
     }
-  } else if (/\b(greater philadelphia|philadelphia (metro|area))\b/.test(low)) {
+  }
+  if (/\b(greater philadelphia|philadelphia (metro|area))\b/.test(low)) {
     out.region = 'PA';
     out.in_philly_metro = true;
-  } else if (/^philadelphia\b/.test(low) && !state) {
-    Object.assign(out, {
-      region: 'PA',
-      city: 'Philadelphia',
-      county_fips: '42101',
-      in_philly_metro: true,
-    });
   }
   return out;
 }
@@ -134,5 +181,14 @@ export function parseLocation(raw: string): ParsedLocation {
 /** One ATS string can hold several places: "New York, NY; Remote (US)". */
 export function parseLocations(raws: readonly string[]): ParsedLocation[] {
   const parts = raws.flatMap((r) => r.split(/\s*(?:;|\||\n|•|\bor\b)\s*/)).filter((p) => p.trim());
-  return [...new Set(parts.map((p) => p.trim()))].map(parseLocation);
+  return [...new Set(parts.map((p) => p.trim()))].flatMap((part) => {
+    const one = parseLocation(part);
+    // "Remote - US/Canada" is open in both countries.
+    const low = part.toLowerCase();
+    const both =
+      /\bnorth america\b/.test(low) ||
+      (/\b(us|usa|u\.s\.?|united states)(\b|(?=\W))/.test(low) && /\bcanada\b/.test(low));
+    if (!both || one.country === null || one.region || one.ca_hub) return [one];
+    return (['US', 'CA'] as const).map((country) => ({ ...one, country }));
+  });
 }

@@ -103,6 +103,7 @@ The classifier lives in `packages/shared/classify` and is used by both crawler a
 - **Parsing:** split multi-location strings. Recognise `Remote - US`, `United States (Remote)`, `Remote, Canada`, province and state names and codes, and Workday/Oracle structured location fields where they exist.
 - **Geocoding:** offline gazetteer only (no paid API):
   - US: Census places → county FIPS. *v1 as built:* only the nine Philly-view counties are resolved, from a hand-kept list of their towns and postal names (`packages/shared/src/places.ts`).
+  - States and provinces come from the code, the full name, or a short list of cities with one obvious reading ("Seattle"). A bare "Portland" or "Kansas City" keeps its country but gets no state.
   - Canada: CMA definitions for the six hubs.
   - City names are ambiguous (e.g. *Newark*, *Wilmington*, *Media*), so a city match requires the state.
 - **Philly view:** `in_philly_metro = county_fips ∈ {42101, 42017, 42029, 42045, 42091, 34005, 34007, 34015, 10003}`.
