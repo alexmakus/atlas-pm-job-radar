@@ -36,13 +36,44 @@ export const page = (roles: Role[], changes: Partial<RolePage> = {}): RolePage =
   ...changes,
 });
 
-/** Opens the signed-in app at an address. */
-export function open(address: string, searchRoles: Api['searchRoles'] = async () => page([])) {
+/** jsdom has no layout and no dialogs. */
+export function fakeBrowser(wide = true) {
   window.scrollTo = vi.fn();
+  window.matchMedia = vi.fn(
+    () => ({ matches: wide, addEventListener() {}, removeEventListener() {} }) as never,
+  );
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+    this.dispatchEvent(new Event('close'));
+  };
+}
+
+export const fakeApi = (changes: Partial<Api> = {}): Api => ({
+  searchRoles: async () => page([]),
+  countRoles: async () => 0,
+  listCompanies: async () => [],
+  ...changes,
+});
+
+interface Options {
+  phone?: boolean;
+  api?: Partial<Api>;
+}
+
+/** Opens the signed-in app at an address, as on a computer unless told otherwise. */
+export function open(
+  address: string,
+  searchRoles: Api['searchRoles'] = async () => page([]),
+  { phone = false, api }: Options = {},
+) {
+  fakeBrowser(!phone);
   const history = createMemoryHistory({ initialEntries: [address] });
   const context = {
     auth: {} as AuthClient,
-    api: { searchRoles },
+    api: fakeApi({ searchRoles, ...api }),
     email: 'member@example.com',
   };
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });

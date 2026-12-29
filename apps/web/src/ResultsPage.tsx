@@ -1,14 +1,29 @@
-import { defaultSort, type RoleFilters, type Sort } from '@radar/shared';
-import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
-import { getRouteApi } from '@tanstack/react-router';
+import type { RoleFilters } from '@radar/shared';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { getRouteApi, useLocation, useRouter } from '@tanstack/react-router';
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { Role } from './api.js';
+import {
+  Chips,
+  FilterFields,
+  FilterScreen,
+  SortSelect,
+  textButton,
+  type Change,
+} from './Filters.js';
 import { countText, initials, listedText, payText, placeText, sinceText } from './format.js';
-import { readSearchParams, toFilters, type SearchParams } from './searchParams.js';
-import { primaryButton, secondaryButton, usePageTitle } from './ui.js';
+import { NO_FILTERS, readSearchParams, toFilters, unstatedFilters } from './searchParams.js';
+import { primaryButton, secondaryButton, useIsWide, usePageTitle } from './ui.js';
 import { useLastVisit } from './visit.js';
 
 const route = getRouteApi('/');
+
+declare module '@tanstack/react-router' {
+  interface HistoryState {
+    /** Set while the phone's filter screen is open: the address it was opened from. */
+    filtersFrom?: string;
+  }
+}
 
 function useRoles(filters: RoleFilters) {
   const { api } = route.useRouteContext();
@@ -25,15 +40,21 @@ function useRoles(filters: RoleFilters) {
 export function ResultsPage() {
   const params = route.useSearch();
   const navigate = route.useNavigate();
+  const router = useRouter();
+  const location = useLocation();
+  const wide = useIsWide();
   const since = useLastVisit();
-  const query = useRoles(toFilters(params, since));
+  const filters = toFilters(params, since);
+  const query = useRoles(filters);
   usePageTitle(params.q ? `“${params.q}”` : 'Search');
 
+  const heading = useRef<HTMLHeadingElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const focusAt = useRef<number | null>(null);
   const roles = query.data?.pages.flatMap((page) => page.roles) ?? [];
   const total = query.data?.pages[0]?.total ?? roles.length;
   const onlyNew = params.new === '1' && since !== null;
+  const filtered = Object.keys(NO_FILTERS).some((key) => params[key as keyof typeof NO_FILTERS]);
 
   // After "Show more", go on from the first new row.
   useEffect(() => {
@@ -43,9 +64,36 @@ export function ResultsPage() {
     focusAt.current = null;
   }, [roles.length]);
 
-  /** Undefined takes a setting out of the address. */
-  function change(changes: SearchParams) {
-    void navigate({ search: (old) => readSearchParams({ ...old, ...changes }) });
+  // The filter screen has its own entry in the browser's history, so Back closes it. What
+  // changes in it stays in that one entry.
+  const { filtersFrom } = location.state;
+  const screenOpen = !wide && filtersFrom !== undefined;
+
+  const change: Change = (changes) => {
+    void navigate({
+      search: (old) =>
+        readSearchParams({ ...old, ...(typeof changes === 'function' ? changes(old) : changes) }),
+      ...(screenOpen && { replace: true, state: { filtersFrom }, resetScroll: false }),
+    });
+  };
+
+  /** For buttons that go away once used: the focus moves to the number of roles. */
+  const changeAndLeave: Change = (changes) => {
+    change(changes);
+    heading.current?.focus({ preventScroll: true });
+  };
+
+  function openScreen() {
+    void navigate({
+      search: (old) => old,
+      state: { filtersFrom: location.href },
+      resetScroll: false,
+    });
+  }
+
+  function closeScreen() {
+    if (location.href === filtersFrom) router.history.back();
+    else void navigate({ search: (old) => old, replace: true });
   }
 
   function showMore() {
@@ -53,10 +101,28 @@ export function ResultsPage() {
     void query.fetchNextPage();
   }
 
-  return (
-    <main className="mx-auto max-w-3xl border-line bg-card sm:my-6 sm:rounded-2xl sm:border">
+  const chips = <Chips params={params} change={changeAndLeave} />;
+
+  const results = (
+    <main className="min-w-0 flex-1 border-line bg-card sm:my-6 sm:rounded-2xl sm:border">
+      {!wide && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3 sm:px-5">
+          <button type="button" className={`${secondaryButton} gap-2`} onClick={openScreen}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4.5 flex-none">
+              <path
+                d="M4 7h16M7 12h10M10 17h4"
+                className="fill-none stroke-current"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            </svg>
+            Filters
+          </button>
+          {chips}
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-3 sm:px-5">
-        <h1 aria-live="polite" className="text-xl font-bold">
+        <h1 ref={heading} tabIndex={-1} aria-live="polite" className="text-xl font-bold">
           {query.data ? countText(total) : 'Roles'}
         </h1>
         {since !== null && (
@@ -69,20 +135,12 @@ export function ResultsPage() {
             </Choice>
           </div>
         )}
-        <select
-          aria-label="Sort"
-          value={params.sort ?? defaultSort(params.q)}
-          onChange={(event) => {
-            const sort = event.target.value as Sort;
-            change({ sort: sort === defaultSort(params.q) ? undefined : sort });
-          }}
-          className="ml-auto min-h-11 rounded-[10px] border border-field bg-card px-2.5 text-[15px]"
-        >
-          {params.q && <option value="relevance">Best match</option>}
-          <option value="newest">Newest first</option>
-          <option value="pay">Highest pay</option>
-        </select>
+        {wide && <SortSelect params={params} change={change} className="ml-auto text-[15px]" />}
+        {wide && filtered && (
+          <div className="flex w-full flex-wrap items-center gap-2">{chips}</div>
+        )}
       </div>
+      <Unstated filters={filters} change={changeAndLeave} />
 
       {query.isPending ? (
         <Loading />
@@ -98,7 +156,12 @@ export function ResultsPage() {
           Check your connection and try again. Your search is still set.
         </Message>
       ) : roles.length === 0 ? (
-        <NoRoles q={params.q} since={onlyNew ? since : null} change={change} />
+        <NoRoles
+          q={params.q}
+          filtered={filtered}
+          since={onlyNew ? since : null}
+          change={changeAndLeave}
+        />
       ) : (
         <>
           <ul
@@ -134,6 +197,63 @@ export function ResultsPage() {
         </>
       )}
     </main>
+  );
+
+  return (
+    <div className="mx-auto flex max-w-3xl items-start min-[900px]:max-w-6xl min-[900px]:pr-6">
+      {wide && (
+        <aside
+          aria-label="Filters"
+          className="sticky top-0 max-h-dvh w-72 flex-none overflow-y-auto px-6 py-6"
+        >
+          <FilterFields params={params} change={change} />
+        </aside>
+      )}
+      {results}
+      {screenOpen && (
+        <FilterScreen
+          params={params}
+          change={change}
+          onClose={closeScreen}
+          showText={
+            query.data && !query.isPlaceholderData ? `Show ${countText(total)}` : 'Show roles'
+          }
+        />
+      )}
+    </div>
+  );
+}
+
+/** Says how many roles a workplace filter leaves out only because they don't state one. */
+function Unstated({ filters, change }: { filters: RoleFilters; change: Change }) {
+  const { api } = route.useRouteContext();
+  const unstated = unstatedFilters(filters);
+  const count = useQuery({
+    queryKey: ['count', unstated],
+    queryFn: ({ signal }) => api.countRoles(unstated ?? {}, signal),
+    enabled: unstated !== null,
+    placeholderData: keepPreviousData,
+  });
+  if (!unstated || (!count.isError && !count.data)) return null;
+  const one = count.data === 1;
+  return (
+    <div
+      role="status"
+      className={`flex flex-wrap items-center gap-x-3 border-b border-line px-4 py-1.5 text-[15px] sm:px-5 ${count.isPlaceholderData ? 'opacity-50' : ''}`}
+    >
+      <p>
+        {count.isError
+          ? "Roles that don't state a workplace are left out."
+          : `${countText(count.data ?? 0).replace(' ', ' more ')} ${one ? "matches but doesn't" : "match but don't"} state a workplace.`}
+      </p>
+      <button
+        type="button"
+        className={textButton}
+        onClick={() => change((old) => ({ workplace: [...(old.workplace ?? []), 'unknown'] }))}
+      >
+        {one ? 'Include it' : 'Include them'}
+      </button>
+    </div>
   );
 }
 
@@ -214,9 +334,12 @@ function Message(props: { title: string; children: ReactNode; action?: ReactNode
 
 function NoRoles(props: {
   q: string | undefined;
+  filtered: boolean;
   since: number | null;
-  change: (changes: { q?: undefined; new?: undefined }) => void;
+  change: Change;
 }) {
+  const { q, filtered, change } = props;
+  const search = [q && `“${q}”`, filtered && 'your filters'].filter(Boolean).join(' and ');
   if (props.since !== null) {
     return (
       <Message
@@ -225,33 +348,44 @@ function NoRoles(props: {
           <button
             type="button"
             className={secondaryButton}
-            onClick={() => props.change({ new: undefined })}
+            onClick={() => change({ new: undefined })}
           >
-            {props.q ? 'Show all matching roles' : 'Show all roles'}
+            {search ? 'Show all matching roles' : 'Show all roles'}
           </button>
         }
       >
-        {props.q
-          ? `No role matching “${props.q}” has appeared since then.`
+        {search
+          ? `No role matching ${search} has appeared since then.`
           : 'We check employers once a night.'}
       </Message>
     );
   }
-  if (props.q) {
+  if (search) {
     return (
       <Message
-        title={`No open roles match “${props.q}”`}
+        title={`No open roles match ${search}`}
         action={
-          <button
-            type="button"
-            className={primaryButton}
-            onClick={() => props.change({ q: undefined })}
-          >
-            Clear search
-          </button>
+          <div className="flex flex-wrap gap-3">
+            {filtered && (
+              <button type="button" className={primaryButton} onClick={() => change(NO_FILTERS)}>
+                Clear filters
+              </button>
+            )}
+            {q && (
+              <button
+                type="button"
+                className={filtered ? secondaryButton : primaryButton}
+                onClick={() => change({ q: undefined })}
+              >
+                Clear search
+              </button>
+            )}
+          </div>
         }
       >
-        Every word has to appear in the title, company or description. Try fewer words.
+        {filtered
+          ? 'Try removing a filter above, or start again.'
+          : 'Every word has to appear in the title, company or description. Try fewer words.'}
       </Message>
     );
   }
