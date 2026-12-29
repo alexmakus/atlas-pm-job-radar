@@ -263,7 +263,7 @@ describe('on a phone', () => {
     await openScreen();
     fireEvent.click(await box('Senior'));
     await waitFor(() => expect(history.location.href).toBe('/?level=senior'));
-    fireEvent(screen.getByRole('dialog'), new Event('close'));
+    act(() => screen.getByRole<HTMLDialogElement>('dialog').close());
     await isClosed();
     expect(history.location.href).toBe('/?level=senior');
   });

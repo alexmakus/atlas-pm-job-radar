@@ -6,6 +6,8 @@ export interface Api {
   searchRoles(filters: RoleFilters, cursor: string | null, signal?: AbortSignal): Promise<RolePage>;
   /** How many roles match. */
   countRoles(filters: RoleFilters, signal?: AbortSignal): Promise<number>;
+  /** One role, or null when there is none to show at this number. */
+  getRole(id: number, signal?: AbortSignal): Promise<RoleDetail | null>;
   /** Every company a member can filter by, by name. */
   listCompanies(signal?: AbortSignal): Promise<Company[]>;
   /** When the last successful crawl finished, in milliseconds. Null before the first one. */
@@ -43,6 +45,37 @@ export interface Role {
   locations: RoleLocation[];
 }
 
+export interface OpenRole extends Omit<Role, 'locations'> {
+  status: 'open';
+  company_slug: string;
+  industry: string | null;
+  family: string;
+  level: string;
+  remote_scope: string | null;
+  employment_type: string | null;
+  /** 'description' when we read the pay in the posting's text. */
+  pay_source: string | null;
+  last_seen_at: string;
+  /** For a repost, the date of the original. */
+  original_first_seen_at: string;
+  /** Plain text from the posting. Never treat it as HTML. */
+  description_excerpt: string;
+  locations: (RoleLocation & { county_fips: string | null })[];
+}
+
+/** All that members can see of a role once it has closed. */
+export interface ClosedRole {
+  status: 'closed';
+  id: number;
+  title: string;
+  company: string;
+  company_slug: string;
+  listed_at: string;
+  closed_at: string;
+}
+
+export type RoleDetail = OpenRole | ClosedRole;
+
 export interface RolePage {
   roles: Role[];
   /** Only the first page has it. */
@@ -75,6 +108,13 @@ export function createApi(supabase: Pick<SupabaseClient, 'rpc' | 'from'>): Api {
       const { total } = await search(filters, null, 1, signal);
       if (total === null) throw new Error('Expected a total');
       return total;
+    },
+    async getRole(id, signal) {
+      let call = supabase.rpc('role_detail', { role_id: id });
+      if (signal) call = call.abortSignal(signal);
+      const { data, error } = await call;
+      if (error) throw new Error(`role_detail failed: ${error.message}`);
+      return data === null ? null : parseRoleDetail(data);
     },
     async listCompanies(signal) {
       const companies: Company[] = [];
@@ -146,29 +186,68 @@ export function parseRolePage(data: unknown): RolePage {
   return {
     total: orNull(number, page, 'total'),
     next_cursor: orNull(text, page, 'next_cursor'),
-    roles: list(page.roles).map((value) => {
-      const r = row(value);
-      return {
-        id: number(r, 'id'),
-        title: text(r, 'title'),
-        company: text(row(r.company), 'name'),
-        workplace_type: text(r, 'workplace_type'),
-        pay_min: orNull(number, r, 'pay_min'),
-        pay_max: orNull(number, r, 'pay_max'),
-        pay_currency: orNull(text, r, 'pay_currency'),
-        listed_at: text(r, 'listed_at'),
-        first_seen_at: text(r, 'first_seen_at'),
-        employer_posted_at: orNull(text, r, 'employer_posted_at'),
-        posted_at_precision: orNull(text, r, 'posted_at_precision'),
-        days_open: number(r, 'days_open'),
-        is_repost: r.is_repost === true,
-        is_ghost_suspect: r.is_ghost_suspect === true,
-        url: webLink(text(r, 'url')),
-        locations: list(r.locations).map((place) => {
-          const l = row(place);
-          return { raw: text(l, 'raw'), is_remote: l.is_remote === true };
-        }),
-      };
-    }),
+    roles: list(page.roles).map((value) => parseRole(row(value))),
+  };
+}
+
+function parseLocation(value: unknown): RoleLocation {
+  const l = row(value);
+  return { raw: text(l, 'raw'), is_remote: l.is_remote === true };
+}
+
+function parseRole(r: Row): Role {
+  return {
+    id: number(r, 'id'),
+    title: text(r, 'title'),
+    company: text(row(r.company), 'name'),
+    workplace_type: text(r, 'workplace_type'),
+    pay_min: orNull(number, r, 'pay_min'),
+    pay_max: orNull(number, r, 'pay_max'),
+    pay_currency: orNull(text, r, 'pay_currency'),
+    listed_at: text(r, 'listed_at'),
+    first_seen_at: text(r, 'first_seen_at'),
+    employer_posted_at: orNull(text, r, 'employer_posted_at'),
+    posted_at_precision: orNull(text, r, 'posted_at_precision'),
+    days_open: number(r, 'days_open'),
+    is_repost: r.is_repost === true,
+    is_ghost_suspect: r.is_ghost_suspect === true,
+    url: webLink(text(r, 'url')),
+    locations: list(r.locations).map(parseLocation),
+  };
+}
+
+export function parseRoleDetail(data: unknown): RoleDetail {
+  const r = row(data);
+  const company = row(r.company);
+  const status = text(r, 'status');
+  if (status === 'closed') {
+    return {
+      status,
+      id: number(r, 'id'),
+      title: text(r, 'title'),
+      company: text(company, 'name'),
+      company_slug: text(company, 'slug'),
+      listed_at: text(r, 'listed_at'),
+      closed_at: text(r, 'closed_at'),
+    };
+  }
+  if (status !== 'open') throw new Error('Expected an open or closed role');
+  return {
+    ...parseRole(r),
+    status,
+    company_slug: text(company, 'slug'),
+    industry: orNull(text, company, 'industry'),
+    family: text(r, 'family'),
+    level: text(r, 'level'),
+    remote_scope: orNull(text, r, 'remote_scope'),
+    employment_type: orNull(text, r, 'employment_type'),
+    pay_source: orNull(text, r, 'pay_source'),
+    last_seen_at: text(r, 'last_seen_at'),
+    original_first_seen_at: text(r, 'original_first_seen_at'),
+    description_excerpt: text(r, 'description_excerpt'),
+    locations: list(r.locations).map((value) => ({
+      ...parseLocation(value),
+      county_fips: orNull(text, row(value), 'county_fips'),
+    })),
   };
 }

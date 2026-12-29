@@ -14,12 +14,12 @@ import {
 } from '@radar/shared';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
-import { useEffectEvent, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { payFloorText } from './format.js';
 import { NO_FILTERS, type SearchParams } from './searchParams.js';
-import { CloseIcon, primaryButton } from './ui.js';
+import { CloseIcon, primaryButton, Screen, textButton } from './ui.js';
 
-const route = getRouteApi('/');
+const route = getRouteApi('/_results');
 
 /** Undefined takes a setting out of the address. */
 export type Change = (changes: SearchParams | ((old: SearchParams) => SearchParams)) => void;
@@ -308,9 +308,6 @@ function OptionFinder(props: {
   );
 }
 
-export const textButton =
-  'inline-flex min-h-11 cursor-pointer items-center font-semibold text-accent underline underline-offset-3';
-
 interface Chip {
   key: string;
   label: string;
@@ -392,29 +389,9 @@ export function FilterScreen(
   props: FilterProps & { onClose: () => void; /** "Show 24 roles" */ showText: string },
 ) {
   const { params, change, onClose } = props;
-  const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
-  const closed = useEffectEvent(onClose);
-
-  useLayoutEffect(() => {
-    const element = dialog.current;
-    if (!element) return;
-    element.showModal();
-    // Escape, or Back on Android.
-    const close = () => closed();
-    element.addEventListener('close', close);
-    return () => {
-      element.removeEventListener('close', close);
-      element.close(); // Puts the focus back on the button that opened it.
-    };
-  }, []);
-
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby={title}
-      className="fixed inset-0 m-0 flex h-dvh max-h-none w-full max-w-none flex-col bg-card p-0 text-ink"
-    >
+    <Screen labelledBy={title} onClose={onClose}>
       <div className="flex flex-none items-center gap-2 border-b border-line py-2.5 pr-4 pl-2">
         <button
           type="button"
@@ -446,6 +423,6 @@ export function FilterScreen(
           {props.showText}
         </button>
       </div>
-    </dialog>
+    </Screen>
   );
 }

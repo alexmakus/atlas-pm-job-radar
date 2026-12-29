@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createApi, parseRolePage, webLink } from './api.js';
+import { createApi, parseRoleDetail, parseRolePage, webLink } from './api.js';
 
 const ROW = {
   id: 1,
@@ -84,6 +84,53 @@ describe('lastCrawl', () => {
 it('refuses an answer with a missing or wrong field', () => {
   expect(() => parseRolePage(null)).toThrow();
   expect(() => parseRolePage({ roles: [{ ...ROW, title: null }] })).toThrow('title');
+});
+
+describe('getRole', () => {
+  const CLOSED = {
+    status: 'closed',
+    id: 1,
+    title: 'PM',
+    company: { slug: 'x', name: 'X' },
+    listed_at: '2026-12-01T00:00:00+00:00',
+    closed_at: '2026-12-20T00:00:00+00:00',
+  };
+  const OPEN = {
+    ...ROW,
+    status: 'open',
+    family: 'pm',
+    level: 'senior',
+    remote_scope: null,
+    employment_type: null,
+    pay_source: null,
+    last_seen_at: '2026-12-29T00:00:00+00:00',
+    original_first_seen_at: '2026-12-01T00:00:00+00:00',
+    description_excerpt: '<b>Own</b> it.',
+    locations: [{ raw: 'Wilmington, DE', is_remote: false, county_fips: '10003' }],
+  };
+  const get = (data: unknown, error: unknown = null) => {
+    const rpc = vi.fn().mockResolvedValue({ data, error });
+    return { rpc, role: createApi({ rpc } as unknown as Client).getRole(1) };
+  };
+
+  it('reads open, closed and unknown roles', async () => {
+    const { rpc, role } = get(OPEN);
+    expect(await role).toMatchObject({
+      status: 'open',
+      company_slug: 'x',
+      locations: [{ county_fips: '10003' }],
+      description_excerpt: '<b>Own</b> it.',
+    });
+    expect(rpc).toHaveBeenCalledWith('role_detail', { role_id: 1 });
+    expect(await get(CLOSED).role).toEqual({ ...CLOSED, company: 'X', company_slug: 'x' });
+    expect(await get(null).role).toBeNull();
+  });
+
+  it('fails when refused or when the answer makes no sense', async () => {
+    await expect(get(null, { message: 'no' }).role).rejects.toThrow('role_detail failed');
+    expect(() => parseRoleDetail({ ...OPEN, status: 'paused' })).toThrow();
+    expect(() => parseRoleDetail({ ...CLOSED, closed_at: null })).toThrow('closed_at');
+  });
 });
 
 it('only links to web addresses', () => {

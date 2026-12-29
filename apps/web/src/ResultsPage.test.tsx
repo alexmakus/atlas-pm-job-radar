@@ -20,22 +20,15 @@ function visitedBefore(hours: number) {
 }
 
 describe('results', () => {
-  it('shows each role with a link to its posting', async () => {
+  it('shows each role with a link to its details', async () => {
     open('/', async () => page([role(7, { is_ghost_suspect: true, days_open: 112 })]));
     await count('1 role');
     const link = screen.getByRole('link', { name: /Product Manager 7/ });
-    expect(link.getAttribute('href')).toBe('https://jobs.example/7');
-    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(link.getAttribute('href')).toBe('/roles/7');
     for (const text of ['Northlake Bank', 'Wilmington, DE (hybrid)', '$165k to 205k', 'Today']) {
       expect(screen.getByText(text)).toBeTruthy();
     }
     expect(screen.getByText('Open 112 days')).toBeTruthy();
-  });
-
-  it('shows a role whose address is not a web link without linking it', async () => {
-    open('/', async () => page([role(7, { url: null })]));
-    await count('1 role');
-    expect(screen.queryByRole('link', { name: /Product Manager 7/ })).toBeNull();
   });
 
   it('adds the next page below and moves focus to its first role', async () => {

@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { countText, initials, listedText, payText, placeText, sinceText } from './format.js';
+import {
+  countText,
+  employmentText,
+  excerptText,
+  initials,
+  listedText,
+  openText,
+  payText,
+  placeText,
+  postedText,
+  sinceText,
+  whenText,
+  withDate,
+} from './format.js';
 import { role } from './testing.js';
 
 describe('payText', () => {
@@ -79,5 +92,46 @@ it('writes counts and initials', () => {
     'Q',
     'AT',
     '1',
+  ]);
+});
+
+describe('dates on a role', () => {
+  const now = new Date(2026, 11, 29, 18);
+
+  it('gives the date once it is more than a day ago', () => {
+    expect(whenText(new Date(2026, 11, 29, 9).toISOString(), false, now)).toBe('Today');
+    expect(whenText(new Date(2026, 10, 25, 9).toISOString(), false, now)).toBe(
+      '34 days ago (Nov 25)',
+    );
+    expect(withDate('2025-11-25T00:00:00Z', true, now)).toBe('Nov 25, 2025');
+  });
+
+  it.each([
+    ['2026-12-28T00:00:00Z', 'day', 'Yesterday'],
+    ['2026-11-25T00:00:00Z', 'day', '34 days ago (Nov 25)'],
+    ['2026-12-29T00:00:00Z', 'relative', 'Today'],
+    ['2026-11-29T00:00:00Z', 'relative', 'About 30 days ago'],
+    [null, 'none', 'Date not published by employer'],
+  ])('posted %s (%s)', (employer_posted_at, posted_at_precision, text) => {
+    expect(postedText({ employer_posted_at, posted_at_precision }, now)).toBe(text);
+  });
+
+  it('counts days for a date without a time, also when the employer only gave words', () => {
+    const at = '2026-12-29T00:00:00Z';
+    const listed = { listed_at: at, employer_posted_at: at, posted_at_precision: 'relative' };
+    expect(listedText(role(1, listed), now)).toBe('Today');
+  });
+});
+
+it('tidies words from the posting', () => {
+  expect([0, 1, 112].map(openText)).toEqual(['First day open', 'Open 1 day', 'Open 112 days']);
+  expect(['FullTime', 'full-time', 'FULL_TIME', 'Full time'].map(employmentText)).toEqual(
+    Array(4).fill('Full time'),
+  );
+  expect(['', 'Done.', 'He said “go.”', 'Cut of'].map(excerptText)).toEqual([
+    '',
+    'Done.',
+    'He said “go.”',
+    'Cut of…',
   ]);
 });

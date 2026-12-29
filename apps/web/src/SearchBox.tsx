@@ -1,13 +1,13 @@
-import { getRouteApi } from '@tanstack/react-router';
+import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { readSearchParams } from './searchParams.js';
 
-const route = getRouteApi('/');
+const route = getRouteApi('/_results');
 const PAUSE = 300;
 
 export function SearchBox() {
   const { q = '' } = route.useSearch();
-  const navigate = route.useNavigate();
+  const navigate = useNavigate();
   const [text, setText] = useState(q);
   // The words last taken from, or put in, the address.
   const [settled, setSettled] = useState(q);
@@ -30,7 +30,7 @@ export function SearchBox() {
     setSettled(words);
     const replace = hasEntry.current;
     hasEntry.current = true;
-    void navigate({ search: (old) => readSearchParams({ ...old, q: words }), replace });
+    void navigate({ to: '.', search: (old) => readSearchParams({ ...old, q: words }), replace });
   }, [words, settled, navigate]);
 
   useEffect(() => {
