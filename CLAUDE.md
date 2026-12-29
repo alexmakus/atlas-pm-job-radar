@@ -1,9 +1,10 @@
 # Instructions for AI coding agents working in this repo
 
 Read before making changes:
-1. `docs/product/PRD.md`: what we're building and the story IDs.
-2. `docs/product/ROADMAP.md`: the current milestone and its exit criteria.
-3. The engineering spec for the area you touch: `docs/engineering/*.md`.
+1. `docs/STATUS.md`: where things stand, what's next and known gaps. Update it in your PR whenever you finish or discover something that changes it.
+2. `docs/product/PRD.md`: what we're building and the story IDs.
+3. `docs/product/ROADMAP.md`: the current milestone and its exit criteria.
+4. The engineering spec for the area you touch: `docs/engineering/*.md`.
 
 Rules:
 - Work on a branch and open a PR. Never push to `main`. Turn on auto-merge (squash) for every PR you open; it merges when CI is green, with no human approval, so run the full checks locally first and flag `[migration]`, `[workflow]` or `[spec]` in the title when they apply.
@@ -19,12 +20,14 @@ Rules:
 
 ## Commands
 Node 22 (`.nvmrc`) and pnpm (version pinned in `package.json`; `corepack enable` installs it).
+- First time on a computer: `docs/engineering/LOCAL_SETUP.md`
 - Install: `pnpm install`
 - Lint / format / typecheck / test: `pnpm lint`, `pnpm format:check` (`pnpm format` to fix), `pnpm typecheck`, `pnpm test`
 - Build: `pnpm build`
 - Deploy: automatic on merge to `main` (Cloudflare Workers Builds runs `pnpm run build`, then `npx wrangler deploy` using `wrangler.jsonc`). Check config locally with `npx wrangler deploy --dry-run`.
 - Web app locally: `pnpm --filter @radar/web dev`
 - Nightly crawl: `pnpm crawl --dry-run --limit 5` reads boards without a database (needs network to ATS hosts and `CRAWLER_CONTACT_URL`); `crawl.yml` runs the real one.
+- Checking the rules against real postings: `pnpm crawl --dry-run --review-out data/review/jobs.jsonl` (no database; keep the file out of git).
 - Company registry: `pnpm registry:validate` checks `data/companies.yaml` against `data/schema/companies.schema.json`.
 - Employers to look for: `data/seeds/employers.csv` (names and websites; boards are found at scan time).
 - Qualification scan: `CRAWLER_CONTACT_URL=<url> pnpm discovery:qualify --candidates <csv>[=source] [--platforms greenhouse,lever,ashby]` (needs network to ATS hosts; normally run by `discovery.yml`).

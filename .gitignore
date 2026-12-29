@@ -11,5 +11,8 @@ dist/
 # Candidate seed data: local-only (provenance; see CLAUDE.md and docs/engineering/COMPANY_LIST.md)
 data/candidates/
 
+# Review exports of real postings (TEST_PLAN §3)
+data/review/
+
 # OS / editor
 .DS_Store

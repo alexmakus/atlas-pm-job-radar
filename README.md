@@ -2,7 +2,7 @@
 
 An invite-only portal for **product-management roles** across the **United States and Canada's main tech hubs**, with a dedicated **Greater Philadelphia** view. Job data comes straight from employers' own applicant tracking systems: Greenhouse, Lever, Ashby, Workday, Oracle, iCIMS, SuccessFactors and more. Every role links to the official posting and carries honest freshness signals.
 
-> Status: **pre-alpha.** Specs are written; the build is starting. See the [roadmap](docs/product/ROADMAP.md).
+> Status: **pre-alpha.** The nightly crawler is live and the web app is being built. See the [current status](docs/STATUS.md) and the [roadmap](docs/product/ROADMAP.md).
 
 ## What it does (v1)
 - Search and filter PM, Product Owner, Technical PM and product leadership roles, by level, location, workplace type, company, industry and pay.
