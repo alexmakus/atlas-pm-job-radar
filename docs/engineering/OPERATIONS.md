@@ -30,9 +30,10 @@
 The invite link expires after the time set for email links in Supabase Auth (1 hour by default). Until it has been opened, the member can't ask for a sign-in link. If it expired, send the invite again.
 
 ### Turn on sign-in for the live site (once)
+Done on 2026-12-28. Kept for rebuilding the project or changing its address.
 1. Supabase → Authentication → sign-in providers: turn **off** new user sign-ups, and keep the **Email** provider **on**. With Email off, nobody can sign in, invited or not.
 2. Supabase → Authentication → URL Configuration: set the Site URL to the live site's address, and add `<live site address>/**` as a redirect URL.
-3. Cloudflare → the `atlas-pm-job-radar` Worker → Settings → Build: add the build variables `VITE_SUPABASE_URL` (`https://<project ID>.supabase.co`, with the ID from the Supabase dashboard address) and `VITE_SUPABASE_ANON_KEY` (the anon key; never the service key). Then run the latest build again.
+3. Cloudflare → the `atlas-pm-job-radar` Worker → Settings → Build: add the build variables `VITE_SUPABASE_URL` (`https://<project ID>.supabase.co`, with the ID from the Supabase dashboard address) and `VITE_SUPABASE_ANON_KEY` (the publishable key, `sb_publishable_...`, from Settings → API Keys; never a secret key). Then run the latest build again.
 4. Invite yourself, open the link, then make yourself admin (below).
 
 ### Remove a member
