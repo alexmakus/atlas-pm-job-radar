@@ -129,7 +129,7 @@ Implemented in SQL (`ingest_board`), one transaction per board; tested in `supab
 | Missing | board `success_complete` and role absent → increment `missed_runs` |
 | Close | `missed_runs ≥ 2` → `status=closed`, `closed_at = last_seen_at` |
 | Reopen | a closed role seen again with the same id → `status=open`, `closed_at=null` (not a repost) |
-| Board disabled/removed | roles stay as they are; flagged `board_inactive` and hidden from members after 7 days |
+| Board disabled/removed | roles stay as they are; flagged `board_inactive` and hidden from member search at once |
 
 ## 9. Health checks (finalizer)
 
