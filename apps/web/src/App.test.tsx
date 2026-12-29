@@ -1,14 +1,19 @@
 import type { Session } from '@supabase/supabase-js';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App.js';
 import type { AuthClient } from './auth.js';
 
+beforeEach(() => {
+  window.scrollTo = vi.fn();
+  window.history.replaceState(null, '', '/');
+});
 afterEach(cleanup);
 
 const SESSION = { user: { email: 'member@example.com' } } as Session;
 
-function fakeAuth(initial: Session | null) {
+/** Pass undefined for a Supabase that hasn't answered yet. */
+function fakeAuth(initial: Session | null | undefined) {
   let notify: (session: Session | null) => void = () => undefined;
   const signInWithOtp = vi.fn().mockResolvedValue({ data: {}, error: null });
   const signOut = vi.fn().mockImplementation(() => {
@@ -20,11 +25,11 @@ function fakeAuth(initial: Session | null) {
     signOut,
     onAuthStateChange: (callback: (event: string, session: Session | null) => void) => {
       notify = (session) => callback('CHANGED', session);
-      callback('INITIAL_SESSION', initial);
+      if (initial !== undefined) callback('INITIAL_SESSION', initial);
       return { data: { subscription: { unsubscribe: () => undefined } } };
     },
   } as unknown as AuthClient;
-  return { auth, signInWithOtp, signOut };
+  return { auth, signInWithOtp, signOut, notify: (s: Session | null) => notify(s) };
 }
 
 async function requestLink(email: string) {
@@ -67,10 +72,28 @@ describe('App', () => {
     expect(screen.getByRole('alert').textContent).toBe('That link has expired.');
   });
 
+  it('leaves a sign-in link alone until Supabase has read it, then keeps the filters', async () => {
+    const link = '/account?level=senior,director&pay=175000#access_token=a&type=magiclink';
+    window.history.replaceState(null, '', link);
+    const { auth, notify } = fakeAuth(undefined);
+    render(<App auth={auth} />);
+    expect(screen.getByRole('status').textContent).toBe('Loading…');
+    expect(window.location.hash).toBe('#access_token=a&type=magiclink');
+
+    // Supabase clears the hash like this, which leaves a bare "#".
+    window.location.hash = '';
+    act(() => notify(SESSION));
+    await screen.findByRole('heading', { name: 'Account' });
+    expect(window.location.href.replace(window.location.origin, '')).toBe(
+      '/account?level=senior,director&pay=175000',
+    );
+  });
+
   it('signs out on this device', async () => {
     const { auth, signOut } = fakeAuth(SESSION);
+    window.history.replaceState(null, '', '/account');
     render(<App auth={auth} />);
-    expect(screen.getByText('member@example.com')).toBeTruthy();
+    expect(await screen.findByText('member@example.com')).toBeTruthy();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
     });
@@ -81,9 +104,11 @@ describe('App', () => {
   it('says so when signing out fails', async () => {
     const { auth, signOut } = fakeAuth(SESSION);
     signOut.mockResolvedValue({ error: { code: 'unexpected_failure' } });
+    window.history.replaceState(null, '', '/account');
     render(<App auth={auth} />);
+    const button = await screen.findByRole('button', { name: 'Sign out' });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+      fireEvent.click(button);
     });
     expect(screen.getByRole('alert').textContent).toContain("couldn't sign you out");
   });

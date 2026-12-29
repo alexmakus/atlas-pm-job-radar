@@ -11,6 +11,7 @@ Last updated 2026-12-29. This is the handoff between work sessions: read it firs
 - [x] **Search function** `search_roles` ([DATA_MODEL §4](engineering/DATA_MODEL.md)): filters, keywords, sorting, paging. In production, but not yet called by the site or tried on production data. 50 to 120 ms on 30,000 synthetic roles.
 - [x] **Role rules checked against real postings:** 6,296 titles, on 2026-12-28. The fixes apply from the first crawl after that.
 - [x] **Sign-in:** live since 2026-12-28. Invite-only magic link, sign-out, clear messages for people without an invite, with an unopened invite or with a dead link (AUTH-1, AUTH-2). Every case was tested by hand against a local Supabase. On the live site, the owner's invite email arrived and its link worked, and an address without an invite was refused.
+- [x] **Frame** ([plan](engineering/WEB_PLAN.md) step 1): router, light and dark themes, header, account page with sign-out, restyled sign-in. A sign-in link asked for from an address with filters was followed against a local Supabase and kept the filters.
 - [ ] **Search page:** list, filters, Philadelphia view, shareable URLs, phone layout (SRCH-1 to SRCH-3).
 - [ ] **Role page:** details, quality badges, link to the employer's posting (SRCH-4). Needs a `role_detail` function.
 - [ ] **Admin status page:** crawl health.
@@ -18,7 +19,7 @@ Last updated 2026-12-29. This is the handoff between work sessions: read it firs
 The beta target is 2027-01-04. A search-only beta is realistic; digests (M4) can follow.
 
 ## Next: build the web app
-Follow the [web app plan](engineering/WEB_PLAN.md), starting with step 1 (frame) and step 2 (role details). The requirements and mockups are in [WEB_APP.md](product/WEB_APP.md). A sign-in link already returns to the address it was requested from; keep that working when the router goes in.
+Follow the [web app plan](engineering/WEB_PLAN.md), starting with step 2 (role details, a database change) and step 3 (results list). The requirements and mockups are in [WEB_APP.md](product/WEB_APP.md).
 
 ## Check after the next nightly crawl
 Expect about 2,500 open roles, about 1,150 with pay and about 34 at VP level. Roles that the new rules exclude close only after two complete crawls have missed them.

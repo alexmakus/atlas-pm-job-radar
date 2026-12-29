@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react';
 import { returnAddress, signInErrorMessage, type AuthClient } from './auth.js';
+import { ErrorMessage, Logo, primaryButton, PrivacyNote, secondaryButton } from './ui.js';
 
 interface Props {
   auth: AuthClient;
@@ -42,27 +43,36 @@ export function SignIn({ auth, linkError }: Props) {
 
   if (sentTo) {
     return (
-      <section>
-        <h2 ref={sentHeading} tabIndex={-1}>
-          Check your email
-        </h2>
+      <SignedOut title="Check your email" headingRef={sentHeading}>
         <p>
-          We sent a sign-in link to <strong>{sentTo}</strong>. It works once and expires within an
-          hour.
+          We sent a sign-in link to <strong className="break-all">{sentTo}</strong>. It works once
+          and expires within an hour.
         </p>
-        <button type="button" className="secondary" onClick={() => setSentTo(null)}>
+        <button type="button" className={secondaryButton} onClick={() => setSentTo(null)}>
           Use a different email
         </button>
-      </section>
+      </SignedOut>
     );
   }
 
   return (
-    <section>
-      <h2>Sign in</h2>
-      <p>Enter the email address your invite was sent to. We'll email you a sign-in link.</p>
-      <form onSubmit={(event) => void submit(event)}>
-        <label htmlFor="email">Email</label>
+    <SignedOut
+      title="Sign in"
+      footer={
+        <section className="flex flex-col gap-1">
+          <h2 className="text-sm font-bold">Privacy</h2>
+          <PrivacyNote />
+        </section>
+      }
+    >
+      <p>
+        Atlas PM Job Radar is an invite-only search for product-management roles across the US and
+        Canada. Enter the email address your invite was sent to, and we'll email you a sign-in link.
+      </p>
+      <form className="flex flex-col gap-2" onSubmit={(event) => void submit(event)}>
+        <label htmlFor="email" className="font-semibold">
+          Email
+        </label>
         <input
           id="email"
           type="email"
@@ -71,20 +81,43 @@ export function SignIn({ auth, linkError }: Props) {
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           aria-describedby={error ? 'sign-in-error' : undefined}
+          className="min-h-11 rounded-[10px] border border-field bg-card px-3"
         />
-        <button type="submit" disabled={sending}>
+        <button type="submit" disabled={sending} className={`${primaryButton} mt-2`}>
           {sending ? 'Sending…' : 'Email me a link'}
         </button>
       </form>
-      <div role="alert" id="sign-in-error" className="error">
-        {error}
-      </div>
-      <h3>Privacy</h3>
-      <p className="note">
-        We keep your email address and, if you save any, your searches. We don't collect resumes or
-        applications, and we don't track you. To have your account and data deleted, ask the person
-        who invited you; it's done within 7 days.
+      <ErrorMessage id="sign-in-error">{error}</ErrorMessage>
+    </SignedOut>
+  );
+}
+
+interface SignedOutProps {
+  title: string;
+  headingRef?: Ref<HTMLHeadingElement>;
+  footer?: ReactNode;
+  children: ReactNode;
+}
+
+/** The frame for everything shown before someone has signed in. */
+export function SignedOut({ title, headingRef, footer, children }: SignedOutProps) {
+  useEffect(() => {
+    document.title = 'Atlas PM Job Radar';
+  }, []);
+
+  return (
+    <main className="mx-auto flex max-w-md flex-col gap-6 px-4 py-10 sm:py-20">
+      <p className="flex items-center gap-2.5 text-lg font-bold">
+        <Logo />
+        Job Radar
       </p>
-    </section>
+      <div className="flex flex-col gap-4 rounded-2xl border border-line bg-card p-6">
+        <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold tracking-tight">
+          {title}
+        </h1>
+        {children}
+      </div>
+      {footer}
+    </main>
   );
 }
