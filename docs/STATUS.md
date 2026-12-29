@@ -1,6 +1,6 @@
 # Status and next steps
 
-Last updated 2026-12-28. This is the handoff between work sessions: read it first, and update it in the same PR as the work.
+Last updated 2026-12-29. This is the handoff between work sessions: read it first, and update it in the same PR as the work.
 
 ## Where things stand
 - **Crawler (M0, M2 core): live.** `crawl.yml` runs nightly at 06:23 UTC (GitHub often starts it hours late). The first full crawl, on 2026-12-28, read 735 of 759 boards in full and found 2,344 open roles.
@@ -17,7 +17,10 @@ Last updated 2026-12-28. This is the handoff between work sessions: read it firs
 
 The beta target is 2027-01-04. A search-only beta is realistic; digests (M4) can follow.
 
-## Next: search page
+## Next: agree the web app requirements
+[WEB_APP.md](product/WEB_APP.md) is a draft with mockups. The owner has four decisions to make in its §8; then we write the implementation plan, then build the search page.
+
+## Then: search page
 SRCH-1 to SRCH-3. It goes inside the signed-in part of `apps/web/src/App.tsx`, and needs a router. A sign-in link already returns to the address it was requested from.
 
 ## Check after the next nightly crawl
@@ -36,6 +39,7 @@ Expect about 2,500 open roles, about 1,150 with pay and about 34 at VP level. Ro
 - **Not tried on the live site:** asking for a sign-in link as an existing member. Only the invite link has been used there.
 - **No automated end-to-end test** of sign-in yet ([TEST_PLAN §1](engineering/TEST_PLAN.md) plans Playwright). Unit tests use a fake sign-in service.
 - **Labelled title set** and its CI gate ([TEST_PLAN §3](engineering/TEST_PLAN.md)) don't exist yet.
+- **Industry** is filled in for 101 of 754 companies, so an industry filter would hide most roles.
 - **Headquarters** aren't filled in for any company, so `philly_remote` relies on the hand-curated flag.
 - Dependabot PRs #14 and #28 are open; #28 fails CI.
 - MCP access waits until after the beta ([ADR-0007](adr/0007-search-only-scope-and-mcp.md)).
