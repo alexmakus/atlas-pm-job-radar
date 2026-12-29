@@ -21,7 +21,14 @@ export interface BoardResult {
 /** Detail pages read per board and night, for vague locations like "3 Locations". */
 const MAX_DETAILS = 25;
 
-export async function crawlBoard(board: Board, ctx: FetchCtx): Promise<BoardResult> {
+/** Sees every job read from a board, in scope or not, with vague locations resolved. */
+export type InspectJobs = (board: Board, jobs: readonly RawJob[]) => void;
+
+export async function crawlBoard(
+  board: Board,
+  ctx: FetchCtx,
+  inspect?: InspectJobs,
+): Promise<BoardResult> {
   const started = Date.now();
   const done = (r: Partial<BoardResult> & { outcome: BoardOutcome }): BoardResult => ({
     board,
@@ -62,6 +69,7 @@ export async function crawlBoard(board: Board, ctx: FetchCtx): Promise<BoardResu
         settle(job);
       }
     }
+    inspect?.(board, result.jobs);
     const roles = new Map<string, NormalizedRole>();
     for (const job of result.jobs) {
       const role = normalizeJob(job);
@@ -92,7 +100,7 @@ export async function crawlAll(
   boards: Board[],
   ctx: FetchCtx,
   onResult: (r: BoardResult) => Promise<void>,
-  opts: { concurrency?: number; deadline?: number } = {},
+  opts: { concurrency?: number; deadline?: number; inspect?: InspectJobs } = {},
 ): Promise<void> {
   let next = 0;
   const worker = async () => {
@@ -110,7 +118,7 @@ export async function crawlAll(
               httpStatus: null,
               error: 'run budget used up',
             }
-          : await crawlBoard(b, ctx),
+          : await crawlBoard(b, ctx, opts.inspect),
       );
     }
   };

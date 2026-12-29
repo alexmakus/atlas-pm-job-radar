@@ -27,7 +27,7 @@
 
 - **Labelled set:** `packages/shared/classify/__fixtures__/titles.csv` holds ≥ 500 real titles, with `in_scope`, `family` and `level` labels. It is stratified across platforms, industries (deliberately including banks, insurers and pharma), and levels.
 - **Gate:** CI fails if precision < 95% or recall < 90% on in-scope detection, or if level accuracy < 90%.
-- **Production sampling:** weekly, draw 100 random newly classified titles into a review checklist. Errors become new labelled rows.
+- **Production sampling:** weekly, draw 100 random newly classified titles into a review checklist. Errors become new labelled rows. `pnpm crawl --dry-run --review-out data/review/jobs.jsonl` saves what the rules see for every title that mentions product work, in scope or not. Run it on a computer that can reach the job sites. Compare the rules before and after a change on the same file.
 
 ## 4. Acceptance testing per milestone
 
