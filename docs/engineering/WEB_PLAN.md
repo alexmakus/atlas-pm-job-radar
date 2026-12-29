@@ -35,8 +35,9 @@ Each step is one pull request that can ship on its own. The site deploys on ever
 - [x] **5. Role panel** (WEB-6, 7). Panel on a computer, full screen on a phone, freshness bar, link to the posting, closed-role message.
   *Done when:* a role link opens directly on both sizes; an undated role says so; posting text containing HTML shows as text.
   A role opened from the list keeps its search in the address, and the filters can change beside it. The company's name isn't a link until step 14; the panel links to the company's open roles instead.
-- [ ] **6. Crawl status `[migration]`** (WEB-19). `admin_crawl_status()` and the admin page.
+- [x] **6. Crawl status `[migration]`** (WEB-19). `admin_crawl_status()` and the admin page.
   *Done when:* a member gets a refusal from the database, not just a hidden link.
+  At `/admin`, linked from an admin's account page. To anyone else the address looks like an unknown one. It calls the crawl late after the same 36 hours as the list.
 - [ ] **7. Beta check.** Playwright against a local Supabase: sign in, search, filter, open a role, with an accessibility check on each screen. Lighthouse on the list page.
   *Done when:* M3 exit criteria in the [ROADMAP](../product/ROADMAP.md) are met, or the misses are listed in STATUS.
 

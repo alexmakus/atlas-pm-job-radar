@@ -12,6 +12,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import type { Role } from './api.js';
 import { Chips, FilterFields, FilterScreen, SortSelect, type Change } from './Filters.js';
 import { countText, initials, listedText, payText, placeText, sinceText } from './format.js';
+import { isLate } from './late.js';
 import { readRoleId, RolePanel, useRole } from './RolePanel.js';
 import { NO_FILTERS, readSearchParams, toFilters, unstatedFilters } from './searchParams.js';
 import {
@@ -25,9 +26,6 @@ import {
 import { useLastVisit } from './visit.js';
 
 const route = getRouteApi('/_results');
-
-/** The nightly crawl can start up to 11 hours late, so a longer gap means one was missed. */
-const LATE_AFTER = 36 * 60 * 60 * 1000;
 
 declare module '@tanstack/react-router' {
   interface HistoryState {
@@ -293,7 +291,7 @@ function LateCrawl() {
     // Compared here, so that a tab left open overnight notices when it is next looked at.
     queryFn: async ({ signal }) => {
       const at = await api.lastCrawl(signal);
-      return at !== null && Date.now() - at > LATE_AFTER ? at : null;
+      return at !== null && isLate(at) ? at : null;
     },
   });
   if (!lateSince) return null;

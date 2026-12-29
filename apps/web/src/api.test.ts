@@ -138,3 +138,25 @@ it('only links to web addresses', () => {
   expect(webLink('javascript:alert(1)')).toBeNull();
   expect(webLink('not an address')).toBeNull();
 });
+
+describe('admin', () => {
+  const api = (data: unknown, error: unknown = null) =>
+    createApi({ rpc: vi.fn().mockResolvedValue({ data, error }) } as unknown as Client);
+  const empty = { last_crawl_at: null, runs: [], platforms: [], attention: [], attention_total: 0 };
+
+  it('believes only a plain yes', async () => {
+    expect(await api(true).isAdmin()).toBe(true);
+    expect(await api(false).isAdmin()).toBe(false);
+    expect(await api(null).isAdmin()).toBe(false);
+    await expect(api(null, { message: 'no' }).isAdmin()).rejects.toThrow('is_admin failed');
+  });
+
+  it('tells a refusal from a failure', async () => {
+    expect(await api(empty).crawlStatus()).toEqual(empty);
+    expect(await api(null, { code: '42501', message: 'admins only' }).crawlStatus()).toBeNull();
+    await expect(api(null, { code: '500', message: 'no' }).crawlStatus()).rejects.toThrow(
+      'admin_crawl_status failed',
+    );
+    await expect(api({ ...empty, runs: [{ id: 1 }] }).crawlStatus()).rejects.toThrow('started_at');
+  });
+});

@@ -9,12 +9,13 @@ import {
   useSearch,
 } from '@tanstack/react-router';
 import { AccountPage } from './AccountPage.js';
+import { AdminPage } from './AdminPage.js';
 import type { Api } from './api.js';
 import type { AuthClient } from './auth.js';
 import { ResultsPage } from './ResultsPage.js';
 import { SearchBox } from './SearchBox.js';
 import { readSearchParams } from './searchParams.js';
-import { Logo, Page, primaryButton } from './ui.js';
+import { Logo, NotFound, Page, primaryButton } from './ui.js';
 
 export interface RouterContext {
   auth: AuthClient;
@@ -42,14 +43,21 @@ const accountRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/account',
   component: function Account() {
-    const { auth, email } = rootRoute.useRouteContext();
-    return <AccountPage auth={auth} email={email} />;
+    const { auth, api, email } = rootRoute.useRouteContext();
+    return <AccountPage auth={auth} api={api} email={email} />;
   },
+});
+
+const adminRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/admin',
+  component: AdminPage,
 });
 
 const routeTree = rootRoute.addChildren([
   resultsRoute.addChildren([searchRoute, roleRoute]),
   accountRoute,
+  adminRoute,
 ]);
 
 /**
@@ -145,17 +153,6 @@ function Layout() {
       </header>
       <Outlet />
     </>
-  );
-}
-
-function NotFound() {
-  return (
-    <Page title="Page not found">
-      <p>There's nothing at this address. The link may be incomplete or out of date.</p>
-      <Link to="/" className={primaryButton}>
-        Go to search
-      </Link>
-    </Page>
   );
 }
 

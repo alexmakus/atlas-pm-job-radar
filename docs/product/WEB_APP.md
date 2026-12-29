@@ -79,7 +79,7 @@ One thing at a time: results, then a full-screen role with "View posting" always
 ### 4.4 Supporting pages
 - **Company:** open roles, 12-week trend, typical time to close.
 - **Saved searches:** up to 10, new matches in each, digest frequency.
-- **Crawl status** (admin): last run, boards that need attention, recent nights.
+- **Crawl status** (admin): last run, with results by job system, boards that need attention, recent nights. Linked from an admin's account page; members don't see the link or the page.
 
 ## 5. Functional requirements
 
