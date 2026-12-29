@@ -1,15 +1,25 @@
 # Local setup
 
-For working on the portal from your own computer. The commands assume macOS with [Homebrew](https://brew.sh).
+For working on the portal from your own computer. The commands assume macOS on Apple silicon. Last followed on a new Mac on 2026-12-28.
 
 ## 1. Tools
+If `brew --version` fails, install [Homebrew](https://brew.sh) first. Its installer asks for your Mac password. Then:
 ```sh
-brew install node@22 gh supabase/tap/supabase
-echo 'export PATH="$(brew --prefix node@22)/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
+echo 'eval "$(/opt/homebrew/bin/brew shellenv zsh)"' >> ~/.zprofile && source ~/.zprofile
+brew install node@22 libpq gh homebrew/core/supabase
+echo 'export PATH="$(brew --prefix node@22)/bin:$(brew --prefix libpq)/bin:$PATH"' >> ~/.zprofile && source ~/.zprofile
 corepack enable
 gh auth login
 ```
-For the database and sign-in you also need a running container engine, such as Docker Desktop or OrbStack.
+- `libpq` provides `psql`, which the database tests use.
+- Use `homebrew/core/supabase`, not `supabase/tap/supabase`. The tap refuses to install when Apple's Command Line Tools are missing or out of date.
+
+For the database and sign-in you also need a running container engine. Colima is free and has no app to set up:
+```sh
+brew install colima docker
+colima start --cpu 4 --memory 8
+```
+Run `colima start` again after a restart. Docker Desktop or OrbStack should work too.
 
 ## 2. Code
 ```sh
@@ -24,20 +34,30 @@ If that last line passes, the setup works.
 ```sh
 pnpm --filter @radar/web dev
 ```
-Open the address it prints. No settings are needed until sign-in exists.
+Open the address it prints. Without the settings in section 4 it says that sign-in isn't available yet.
 
 ## 4. Database and sign-in
 Use a local Supabase, so nothing touches production:
 ```sh
-supabase start      # database, sign-in and a test mailbox; prints their addresses
+# database, sign-in and a test mailbox; prints their addresses. -x leaves out services we don't use
+supabase start -x realtime,storage-api,imgproxy,edge-runtime,logflare,vector,supavisor
 pnpm db:test postgresql://postgres:postgres@127.0.0.1:54322/postgres
 ```
-The web app reads its settings from `apps/web/.env.local` (ignored by git). Use the local URL and anon key that `supabase start` prints:
+The database tests expect an empty database. Once you have test members in it, run `supabase db reset` first, which deletes them.
+
+The web app reads its settings from `apps/web/.env.local` (ignored by git). Use the local URL and the `ANON_KEY` from `supabase status -o json`:
 ```
 VITE_SUPABASE_URL=http://127.0.0.1:54321
 VITE_SUPABASE_ANON_KEY=<local anon key>
 ```
-Sign-in emails land in the test mailbox, not in a real inbox. Open the app at `http://127.0.0.1:5173` (start it with `pnpm --filter @radar/web dev --host 127.0.0.1`), because that is the address local sign-in links return to. Sign-up is off locally too, so create a test user in the local Studio first.
+Start the app with `pnpm --filter @radar/web dev --host 127.0.0.1` and open `http://127.0.0.1:5173`, the address local invites return to.
+
+Sign-up is off locally too, so invite a test member first:
+1. In the local Studio (`http://127.0.0.1:54323`), go to Authentication → Users and invite `member@example.com`.
+2. Open the test mailbox (`http://127.0.0.1:54324`) and follow the invite link. Until a member has done this once, asking for a sign-in link is refused.
+3. After that, ask for sign-in links in the app. They land in the same mailbox.
+
+`supabase stop` keeps the test members but empties the mailbox. After changing `supabase/config.toml`, stop and start again.
 
 ## 5. Reading job boards
 ```sh

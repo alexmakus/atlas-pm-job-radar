@@ -27,6 +27,14 @@
 2. The member receives an email (sent via Resend SMTP) and clicks the link.
 3. A `members` row is created automatically.
 
+The invite link expires after the time set for email links in Supabase Auth (1 hour by default). Until it has been opened, the member can't ask for a sign-in link. If it expired, send the invite again.
+
+### Turn on sign-in for the live site (once)
+1. Supabase → Authentication → sign-in providers: turn **off** new user sign-ups, and keep the **Email** provider **on**. With Email off, nobody can sign in, invited or not.
+2. Supabase → Authentication → URL Configuration: set the Site URL to the live site's address, and add `<live site address>/**` as a redirect URL.
+3. Cloudflare → the `atlas-pm-job-radar` Worker → Settings → Build: add the build variables `VITE_SUPABASE_URL` (`https://<project ID>.supabase.co`, with the ID from the Supabase dashboard address) and `VITE_SUPABASE_ANON_KEY` (the anon key; never the service key). Then run the latest build again.
+4. Invite yourself, open the link, then make yourself admin (below).
+
 ### Remove a member
 1. Supabase dashboard → delete the user.
 2. Cascading deletes remove `members`, saved searches, API tokens and digest history. Tokens stop working on the next request.
@@ -52,7 +60,7 @@ To add employers, append rows to `data/seeds/employers.csv` (name and website ar
 - Migrations are forward-only. To undo one, merge a new migration that reverses it.
 
 ### Make someone admin
-`update members set role = 'admin' where user_id = '<id>';`
+In the Supabase SQL editor, with the ID shown under Authentication → Users: `update members set role = 'admin' where user_id = '<id>';`
 
 ### Disable a company or board
 Set `enabled: false` (board) or `status: paused` (company) in `data/companies.yaml` and merge. Takes effect on the next crawl.
