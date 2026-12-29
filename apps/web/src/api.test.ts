@@ -1,0 +1,55 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createApi, parseRolePage, webLink } from './api.js';
+
+const ROW = {
+  id: 1,
+  title: 'Product Manager',
+  company: { slug: 'x', name: 'X', industry: null },
+  workplace_type: 'unknown',
+  pay_min: null,
+  pay_max: null,
+  pay_currency: null,
+  listed_at: '2026-12-29T00:00:00+00:00',
+  first_seen_at: '2026-12-29T00:00:00+00:00',
+  employer_posted_at: null,
+  posted_at_precision: 'none',
+  days_open: 0,
+  is_repost: false,
+  is_ghost_suspect: false,
+  url: 'https://jobs.example/1',
+  locations: [{ raw: 'Remote', is_remote: true }],
+};
+
+type Client = Parameters<typeof createApi>[0];
+
+describe('searchRoles', () => {
+  it('sends the filters and cursor and reads the answer', async () => {
+    const data = { roles: [ROW], total: 1, next_cursor: null };
+    const rpc = vi.fn().mockResolvedValue({ data, error: null });
+    const page = await createApi({ rpc } as unknown as Client).searchRoles({ q: 'ai' }, 'abc');
+    expect(rpc).toHaveBeenCalledWith('search_roles', {
+      filters: { q: 'ai' },
+      after_cursor: 'abc',
+      page_size: 50,
+    });
+    expect(page.roles[0]?.company).toBe('X');
+  });
+
+  it('fails when the database refuses', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: null, error: { message: 'no' } });
+    await expect(createApi({ rpc } as unknown as Client).searchRoles({}, null)).rejects.toThrow(
+      'search_roles failed',
+    );
+  });
+});
+
+it('refuses an answer with a missing or wrong field', () => {
+  expect(() => parseRolePage(null)).toThrow();
+  expect(() => parseRolePage({ roles: [{ ...ROW, title: null }] })).toThrow('title');
+});
+
+it('only links to web addresses', () => {
+  expect(webLink('https://jobs.example/1')).toBe('https://jobs.example/1');
+  expect(webLink('javascript:alert(1)')).toBeNull();
+  expect(webLink('not an address')).toBeNull();
+});

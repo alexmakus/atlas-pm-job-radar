@@ -1,18 +1,25 @@
 import type { Session } from '@supabase/supabase-js';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
+import type { Api } from './api.js';
 import { returnAddress, type AuthClient } from './auth.js';
 import { createAppRouter } from './router.js';
 import { SignedOut, SignIn } from './SignIn.js';
 
+export interface Backend {
+  auth: AuthClient;
+  api: Api;
+}
+
 interface Props {
   /** Null when the site was built without its Supabase settings. */
-  auth: AuthClient | null;
+  backend: Backend | null;
   linkError?: string | null;
 }
 
-export function App({ auth, linkError = null }: Props) {
-  if (auth) return <Gate auth={auth} linkError={linkError} />;
+export function App({ backend, linkError = null }: Props) {
+  if (backend) return <Gate backend={backend} linkError={linkError} />;
   return (
     <SignedOut title="Atlas PM Job Radar">
       <p>Sign-in isn't available yet.</p>
@@ -20,7 +27,8 @@ export function App({ auth, linkError = null }: Props) {
   );
 }
 
-function Gate({ auth, linkError }: { auth: AuthClient; linkError: string | null }) {
+function Gate({ backend, linkError }: { backend: Backend; linkError: string | null }) {
+  const { auth } = backend;
   // undefined until Supabase has checked the address and this device for a session.
   const [session, setSession] = useState<Session | null | undefined>(undefined);
 
@@ -43,10 +51,32 @@ function Gate({ auth, linkError }: { auth: AuthClient; linkError: string | null 
     );
   }
   if (session === null) return <SignIn auth={auth} linkError={linkError} />;
-  return <SignedIn auth={auth} email={session.user.email} />;
+  return <SignedIn backend={backend} email={session.user.email} />;
 }
 
-function SignedIn({ auth, email }: { auth: AuthClient; email: string | undefined }) {
-  const [router] = useState(() => createAppRouter({ auth, email }));
-  return <RouterProvider router={router} context={{ auth, email }} />;
+function SignedIn({ backend, email }: { backend: Backend; email: string | undefined }) {
+  const context = { ...backend, email };
+  const [router] = useState(() => createAppRouter(context));
+  // Made at sign-in, so signing out drops everything that was loaded.
+  const [queries] = useState(createQueryClient);
+  return (
+    <QueryClientProvider client={queries}>
+      <RouterProvider router={router} context={context} />
+    </QueryClientProvider>
+  );
+}
+
+function createQueryClient() {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        // Roles change once a night.
+        staleTime: 10 * 60 * 1000,
+        gcTime: 30 * 60 * 1000,
+        retry: 1,
+        // Without a connection, fail and say so instead of waiting for one.
+        networkMode: 'always',
+      },
+    },
+  });
 }

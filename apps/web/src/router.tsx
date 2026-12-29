@@ -5,13 +5,19 @@ import {
   Link,
   Outlet,
   type RouterHistory,
+  useSearch,
 } from '@tanstack/react-router';
 import { AccountPage } from './AccountPage.js';
+import type { Api } from './api.js';
 import type { AuthClient } from './auth.js';
+import { ResultsPage } from './ResultsPage.js';
+import { SearchBox } from './SearchBox.js';
+import { readSearchParams } from './searchParams.js';
 import { Logo, Page, primaryButton } from './ui.js';
 
 export interface RouterContext {
   auth: AuthClient;
+  api: Api;
   email: string | undefined;
 }
 
@@ -23,7 +29,8 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
 const searchRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
-  component: SearchPlaceholder,
+  validateSearch: readSearchParams,
+  component: ResultsPage,
 });
 
 const accountRoute = createRoute({
@@ -65,6 +72,7 @@ export function createAppRouter(context: RouterContext, history?: RouterHistory)
     parseSearch,
     stringifySearch,
     defaultErrorComponent: PageError,
+    scrollRestoration: true,
     ...(history && { history }),
   });
 }
@@ -81,14 +89,16 @@ const navLink =
   'inline-flex min-h-11 items-center rounded-[10px] px-3 text-[15px] font-semibold text-muted hover:text-ink aria-[current=page]:bg-ground aria-[current=page]:text-ink';
 
 function Layout() {
+  const onResults = useSearch({ from: '/', shouldThrow: false }) !== undefined;
   return (
     <>
-      <header className="flex items-center justify-between gap-4 border-b border-line bg-card px-4 py-3 sm:px-6">
+      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line bg-card px-4 py-3 sm:px-6">
         <Link to="/" className="inline-flex min-h-11 items-center gap-2.5 text-lg font-bold">
           <Logo />
           Job Radar
         </Link>
-        <nav aria-label="Main" className="flex gap-2">
+        {onResults && <SearchBox />}
+        <nav aria-label="Main" className="ml-auto flex gap-2">
           <Link to="/" activeOptions={{ exact: true, includeSearch: false }} className={navLink}>
             Search
           </Link>
@@ -99,14 +109,6 @@ function Layout() {
       </header>
       <Outlet />
     </>
-  );
-}
-
-function SearchPlaceholder() {
-  return (
-    <Page title="Search">
-      <p>Role search is coming soon.</p>
-    </Page>
   );
 }
 

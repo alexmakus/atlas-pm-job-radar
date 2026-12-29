@@ -116,7 +116,7 @@ P0 = needed for the beta · P1 = next · P2 = later.
 
 - **Speed:** results within 1 s and first load within 2.5 s on 4G (PRD §7). The map loads only when opened.
 - **Accessibility:** WCAG 2.2 AA. Every map bubble is a labelled button, and everything the map does can also be done in the filters. 44 px targets on phones. Never colour alone.
-- **Privacy:** no analytics on what a member looks at. Last visit and viewed roles never leave the browser.
+- **Privacy:** no analytics on what a member looks at. Viewed roles never leave the browser. The last visit is kept there too, and sent only as a filter when a member asks for new roles.
 - **Safety:** posting text is shown as plain text. Outside links use `rel="noopener noreferrer"`. The content security policy stays as strict as it is, so fonts are served from our own site.
 - **Cost:** nothing here adds a paid service.
 - **Screens:** 360 px and up. One panel below 900 px, three above.

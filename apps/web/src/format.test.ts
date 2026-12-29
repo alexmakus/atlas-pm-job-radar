@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import { countText, initials, listedText, payText, placeText, sinceText } from './format.js';
+import { role } from './testing.js';
+
+describe('payText', () => {
+  it.each([
+    [165000, 205000, 'USD', '$165k to 205k'],
+    [115000, 140500, 'CAD', 'CA$115k to 140.5k'],
+    [150000, 150000, 'USD', '$150k'],
+    [null, 120000, 'USD', 'Up to $120k'],
+    [150000, null, 'USD', 'From $150k'],
+    [null, null, null, 'Pay not posted'],
+  ])('%s to %s %s', (pay_min, pay_max, pay_currency, text) => {
+    expect(payText(role(1, { pay_min, pay_max, pay_currency }))).toBe(text);
+  });
+});
+
+describe('placeText', () => {
+  const place = (workplace_type: string, ...raws: string[]) =>
+    placeText(
+      role(1, {
+        workplace_type,
+        locations: raws.map((raw) => ({ raw, is_remote: /remote/i.test(raw) })),
+      }),
+    );
+
+  it('says where and how, once', () => {
+    expect(place('onsite', 'Malvern, PA')).toBe('Malvern, PA (on site)');
+    expect(place('unknown', 'Austin, TX', 'Denver, CO')).toBe(
+      'Austin, TX and 1 more (workplace not stated)',
+    );
+    expect(place('remote', 'Remote - US/Canada', 'Remote - US/Canada')).toBe('Remote - US/Canada');
+    expect(place('remote', 'Boston, MA')).toBe('Boston, MA (remote)');
+    expect(place('remote')).toBe('Location not stated (remote)');
+  });
+});
+
+describe('listedText', () => {
+  const now = new Date(2026, 11, 29, 9);
+  const at = (date: Date) => date.toISOString();
+
+  it('counts calendar days', () => {
+    const late = at(new Date(2026, 11, 28, 23, 30));
+    expect(listedText(role(1, { listed_at: late, employer_posted_at: late }), now)).toBe(
+      'Yesterday',
+    );
+  });
+
+  it('reads a date without a time as that day everywhere', () => {
+    const day = '2026-12-29T00:00:00+00:00';
+    const changes = { listed_at: day, employer_posted_at: day, posted_at_precision: 'day' };
+    expect(listedText(role(1, changes), now)).toBe('Today');
+  });
+
+  it('says so when the date is only when we first saw it', () => {
+    const listed_at = at(new Date(2026, 11, 26, 9));
+    expect(listedText(role(1, { listed_at, employer_posted_at: null }), now)).toBe(
+      'Seen 3 days ago',
+    );
+  });
+});
+
+describe('sinceText', () => {
+  const now = new Date(2026, 11, 29, 18);
+  it.each([
+    [new Date(2026, 11, 29, 9, 5), '9:05 AM'],
+    [new Date(2026, 11, 28, 23), 'yesterday'],
+    [new Date(2026, 11, 25, 12), 'Friday'],
+    [new Date(2026, 11, 12, 12), 'Dec 12'],
+  ])('%s', (since, text) => {
+    expect(sinceText(since.getTime(), now)).toBe(text);
+  });
+});
+
+it('writes counts and initials', () => {
+  expect([countText(1), countText(2344)]).toEqual(['1 role', '2,344 roles']);
+  expect(['Northlake Bank', 'Quillstack', 'AT&T', '1Password'].map(initials)).toEqual([
+    'NB',
+    'Q',
+    'AT',
+    '1',
+  ]);
+});

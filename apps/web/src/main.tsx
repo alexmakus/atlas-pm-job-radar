@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { createApi } from './api.js';
 import { App } from './App.js';
 import { linkErrorMessage } from './auth.js';
 import { createSupabase } from './supabase.js';
@@ -16,6 +17,9 @@ const supabase = createSupabase(
 
 createRoot(root).render(
   <StrictMode>
-    <App auth={supabase?.auth ?? null} linkError={linkError} />
+    <App
+      backend={supabase && { auth: supabase.auth, api: createApi(supabase) }}
+      linkError={linkError}
+    />
   </StrictMode>,
 );

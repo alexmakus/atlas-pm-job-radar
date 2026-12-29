@@ -44,11 +44,15 @@ export function PrivacyNote() {
   );
 }
 
-/** A page of plain content under the header. */
-export function Page({ title, children }: { title: string; children: ReactNode }) {
+export function usePageTitle(title: string) {
   useEffect(() => {
     document.title = `${title} | Atlas PM Job Radar`;
   }, [title]);
+}
+
+/** A page of plain content under the header. */
+export function Page({ title, children }: { title: string; children: ReactNode }) {
+  usePageTitle(title);
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col items-start gap-6 px-4 py-8 sm:px-6 sm:py-10">
