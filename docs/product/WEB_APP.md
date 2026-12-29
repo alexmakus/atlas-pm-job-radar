@@ -133,6 +133,7 @@ P0 = needed for the beta · P1 = next · P2 = later.
 | `search_facets(filters)` | WEB-8, 12, 13 | New function: counts per level, workplace, metro and county, each ignoring its own filter |
 | `recent_changes(since)` | WEB-14 | New function returning closed roles' title, company and dates |
 | Pay comparison | WEB-15 | Part of `role_detail` |
+| `admin_crawl_status()` | WEB-19 | New function, refused to anyone but an admin |
 
 **Map approach (proposed):** draw state and province outlines ourselves from public-domain boundary data and place bubbles at metro centres. Street-map tiles would add a large library, tile hosting and a looser security policy, to show detail our city-level data doesn't have.
 

@@ -168,7 +168,12 @@ RLS policies have automated tests (see [TEST_PLAN](TEST_PLAN.md)): a member can 
   - **Null** when there is no such role, its board is disabled or its company is paused, for admins too.
 - `catalog_status()` returns `{last_crawl_at}`: when the last crawl with status `succeeded` finished, or null. Security definer with the same check; nothing else about crawls is visible to members.
 - `company_trend(company_id bigint)` (P1)
-- `admin_crawl_status()`, admin only.
+- `admin_crawl_status()` returns crawl health for the admin page. Security definer; it refuses anyone whose `members` row doesn't say `admin`, so hiding the page isn't what protects it.
+  - `last_crawl_at`: as in `catalog_status()`.
+  - `runs`: the 14 latest crawls, newest first, each with its times, status, boards (total, read, partly read, failed, skipped) and roles opened and closed. The counts are 0 until a crawl finishes.
+  - `platforms`: boards read, failed and skipped per job system in the last finished crawl.
+  - `attention`: boards in use that failed the last time they were tried, or that none of the last three finished crawls could read (skipped boards don't count as failures). Each has its company, failures in a row, when it was last read, and the latest error. At most 100, worst first; `attention_total` is the full number.
+  - `error` can quote the job site, so it is untrusted: show it as plain text.
 - `create_api_token(name text, days int default 90)` returns the plaintext token once; `revoke_api_token(id bigint)`. Security definer, caller's own tokens only.
 - *(After v1)* `mcp_search_roles(user_id uuid, filters jsonb, after_cursor text, page_size int)` and `mcp_saved_search_new_roles(user_id uuid, search_id bigint, since timestamptz)`: same logic as the member functions, callable **only** by the service role from the MCP Edge Function after it has verified the token. The second checks that the saved search belongs to `user_id`.
 
