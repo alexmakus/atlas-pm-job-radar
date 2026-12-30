@@ -1,5 +1,5 @@
 import { defaultCompleteness } from '../completeness.js';
-import { getJson } from '../http.js';
+import { getJson, getJsonIfFound } from '../http.js';
 import type { Adapter, BoardFetchResult, RawJob } from '../types.js';
 
 interface LeverPosting {
@@ -11,6 +11,10 @@ interface LeverPosting {
   workplaceType?: string;
   categories?: { location?: string; allLocations?: string[]; commitment?: string };
   descriptionPlain?: string;
+  description?: string;
+  lists?: Array<{ text?: string; content?: string }>;
+  additional?: string;
+  salaryDescription?: string;
   salaryRange?: { min?: number; max?: number; currency?: string; interval?: string };
 }
 
@@ -54,6 +58,15 @@ export const lever: Adapter = {
     }
     // Hit the page cap without reaching the end: report as truncated.
     return { jobs, sawEndMarker: false };
+  },
+  async getJob(board, id, ctx): Promise<RawJob | null> {
+    const url = `${API}/${encodeURIComponent(board.token)}/${encodeURIComponent(id)}?mode=json`;
+    const p = await getJsonIfFound<LeverPosting>(ctx, url);
+    if (!p) return null;
+    // The requirements are in the lists, apart from the description.
+    const lists = (p.lists ?? []).map((l) => `<h3>${l.text ?? ''}</h3><ul>${l.content ?? ''}</ul>`);
+    const parts = [p.description, ...lists, p.salaryDescription, p.additional];
+    return { ...mapLeverPosting(p), descriptionHtml: parts.filter(Boolean).join('<br>') };
   },
   completeness: defaultCompleteness,
 };

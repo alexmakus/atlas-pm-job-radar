@@ -34,6 +34,24 @@ export function decodeEntities(s: string): string {
   });
 }
 
+/** Visible text of an HTML fragment with its paragraphs and lists kept, for reading in full. */
+export function readableText(html: string): string {
+  return decodeEntities(
+    html
+      .replace(/<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1\s*>/gi, ' ')
+      .replace(/<li\b[^>]*>/gi, '\n- ')
+      .replace(/<br\b[^>]*>|<\/(?:li|tr)\s*>/gi, '\n')
+      .replace(/<\/?(?:p|div|h[1-6]|ul|ol|section|table)\b[^>]*>/gi, '\n\n')
+      .replace(/<[^>]*>/g, ' '),
+  )
+    .replace(/[^\S\n]+/g, ' ')
+    .replace(/ ?\n ?/g, '\n')
+    .replace(/\n-\s*\n+/g, '\n- ')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/\n+(?=\n- )/g, '')
+    .trim();
+}
+
 /** Visible text of an HTML fragment, whitespace collapsed. */
 export function textOf(html: string): string {
   return decodeEntities(html.replace(/<[^>]*>/g, ' '))

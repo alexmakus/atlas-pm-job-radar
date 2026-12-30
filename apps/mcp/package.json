@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.6.0",
+    "@radar/crawler": "workspace:*",
     "@radar/shared": "workspace:*",
     "zod": "^4.6.7"
   },

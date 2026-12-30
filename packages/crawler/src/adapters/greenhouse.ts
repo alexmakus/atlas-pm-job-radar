@@ -1,5 +1,5 @@
 import { defaultCompleteness } from '../completeness.js';
-import { getJson } from '../http.js';
+import { getJson, getJsonIfFound } from '../http.js';
 import type { Adapter, BoardFetchResult, RawJob } from '../types.js';
 
 interface GhJob {
@@ -46,6 +46,11 @@ export const greenhouse: Adapter = {
       // The board name is optional enrichment; the job list is what matters.
     }
     return result;
+  },
+  async getJob(board, id, ctx): Promise<RawJob | null> {
+    const url = `${API}/${encodeURIComponent(board.token)}/jobs/${encodeURIComponent(id)}`;
+    const job = await getJsonIfFound<GhJob>(ctx, url);
+    return job && mapGreenhouseJob(job);
   },
   completeness: defaultCompleteness,
 };

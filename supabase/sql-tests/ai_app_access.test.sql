@@ -57,7 +57,7 @@ declare
   v_path text;
 begin
   foreach v_path in array array['/rpc/search_roles', '/rpc/search_facets', '/rpc/role_detail',
-                                '/rpc/find_companies'] loop
+                                '/rpc/find_companies', '/rpc/posting_source'] loop
     perform set_config('request.path', v_path, true);
     perform public.check_api_request();
   end loop;
@@ -125,7 +125,50 @@ begin
 end $$;
 reset role;
 
+-- posting_source: open, visible roles only, and members only.
+do $$
+declare
+  r record;
+  v jsonb;
+begin
+  for r in
+    select o.id, o.external_id, b.token,
+      o.external_id in ('a', 'b') and b.token = 'zz-alder-bank' as readable
+    from public.roles o join public.boards b on b.id = o.board_id where b.token like 'zz-alder-bank%'
+  loop
+    perform set_config('request.jwt.claims',
+      '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+    set local role authenticated;
+    v := public.posting_source(r.id);
+    reset role;
+    if r.readable is distinct from (v is not null) then
+      raise exception 'FAIL: posting_source(% %) = %', r.token, r.external_id, v;
+    end if;
+    if r.readable and v <> jsonb_build_object('title', 'Product Manager', 'company', 'ZZ Alder Bank',
+        'platform', 'greenhouse', 'token', r.token, 'external_id', r.external_id,
+        'url', 'https://example.test/' || r.external_id) then
+      raise exception 'FAIL: posting_source answers %', v;
+    end if;
+  end loop;
+
+  perform set_config('request.jwt.claims',
+    '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+  set local role authenticated;
+  begin
+    perform public.posting_source(1);
+    raise exception 'FAIL: posting_source answered somebody who is not a member';
+  exception when insufficient_privilege then null;
+  end;
+  reset role;
+end $$;
+
 set local role anon;
+do $$
+begin
+  perform public.posting_source(1);
+  raise exception 'FAIL: anon may call posting_source';
+exception when insufficient_privilege then null;
+end $$;
 do $$
 begin
   perform public.find_companies('zz');

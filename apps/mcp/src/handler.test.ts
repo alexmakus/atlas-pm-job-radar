@@ -1,5 +1,5 @@
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHandler } from './handler.js';
 
 const SITE = 'https://radar.example';
@@ -41,23 +41,39 @@ const ROLE = {
 let answers: Record<string, () => Response>;
 let sent: Array<{ path: string; headers: Headers; body: unknown }>;
 let allowed: string[];
+let allow: { member: boolean; jobSite: boolean };
 let handle: ReturnType<typeof createHandler>;
+
+const options = {
+  url: `${SUPABASE}/`,
+  key: 'publishable',
+  contactUrl: 'https://example.test/radar',
+  allowMember: async (member: string) => {
+    allowed.push(member);
+    return allow.member;
+  },
+  allowJobSite: async (platform: string) => {
+    allowed.push(platform);
+    return allow.jobSite;
+  },
+};
 
 beforeEach(() => {
   answers = { '/auth/v1/user': () => Response.json({ id: 'member-1' }) };
   sent = [];
   allowed = [];
-  handle = createHandler({ url: `${SUPABASE}/`, key: 'publishable' });
+  allow = { member: true, jobSite: true };
+  handle = createHandler(options);
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     const { origin, pathname } = new URL(url);
-    expect(origin).toBe(SUPABASE);
+    const at = origin === SUPABASE ? pathname : origin + pathname;
     sent.push({
-      path: pathname,
+      path: at,
       headers: new Headers(init.headers),
       body: init.body ? JSON.parse(String(init.body)) : undefined,
     });
-    const answer = answers[pathname];
-    if (!answer) throw new Error(`Unexpected request to ${pathname}`);
+    const answer = answers[at];
+    if (!answer) throw new Error(`Unexpected request to ${at}`);
     return answer();
   });
 });
@@ -66,11 +82,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function ask(path: string, init?: RequestInit, allow = true): Promise<Response> {
-  const response = await handle(new Request(SITE + path, init), async (member) => {
-    allowed.push(member);
-    return allow;
-  });
+async function ask(path: string, init?: RequestInit): Promise<Response> {
+  const response = await handle(new Request(SITE + path, init));
   if (!response) throw new Error('Not an address of the MCP server');
   return response;
 }
@@ -105,7 +118,7 @@ async function use(name: string, args: Record<string, unknown>) {
 
 it('leaves the rest of the site alone', async () => {
   for (const path of ['/', '/mcp/', '/mcpx', '/account', '/.well-known/other']) {
-    expect(await handle(new Request(SITE + path), async () => true)).toBeNull();
+    expect(await handle(new Request(SITE + path))).toBeNull();
   }
 });
 
@@ -145,14 +158,15 @@ it("doesn't sign anyone out when Supabase is down", async () => {
 });
 
 it('limits requests by member', async () => {
-  const refused = await ask('/mcp', post(token()), false);
+  allow.member = false;
+  const refused = await ask('/mcp', post(token()));
   expect(refused.status).toBe(429);
   expect(refused.headers.get('retry-after')).toBe('60');
   expect(allowed).toEqual(['member-1']);
 });
 
 it('says so when the site has no settings', async () => {
-  handle = createHandler({ url: undefined, key: undefined });
+  handle = createHandler({ ...options, url: undefined, key: undefined });
   expect((await ask('/mcp', post(token()))).status).toBe(503);
 });
 
@@ -161,6 +175,7 @@ it('offers only tools that read', async () => {
   expect(tools.map(({ name }) => name).sort()).toEqual([
     'count_roles',
     'find_companies',
+    'get_posting',
     'get_role',
     'search_roles',
   ]);
@@ -177,7 +192,7 @@ it('offers only tools that read', async () => {
 
 it('says that a posting has to be read in full before judging it', async () => {
   const instructions = (await connect()).getInstructions();
-  expect(instructions).toContain('read the full posting at posting_url');
+  expect(instructions).toContain('read the whole posting with get_posting');
 });
 
 it('searches as the member', async () => {
@@ -256,4 +271,98 @@ it("passes on the database's advice, but not its failures", async () => {
   expect(failed.isError).toBe(true);
   expect(failed.text).not.toContain('secret');
   expect(JSON.stringify(log.mock.calls)).not.toMatch(/private|secret|ey[JK]/);
+});
+
+describe('get_posting', () => {
+  const SOURCE = '/rest/v1/rpc/posting_source';
+  const JOB = 'https://boards-api.greenhouse.io/v1/boards/alder/jobs/42';
+  const source = {
+    title: 'Director of Product',
+    company: 'Alder Bank',
+    platform: 'greenhouse',
+    token: 'alder',
+    external_id: '42',
+    url: 'https://jobs.example/42',
+  };
+  beforeEach(() => {
+    answers[SOURCE] = () => Response.json(source);
+  });
+
+  it('reads the whole posting from the job site', async () => {
+    const content =
+      '&lt;h2&gt;You have&lt;/h2&gt;&lt;ul&gt;&lt;li&gt;Grit &amp;amp; wit&lt;/li&gt;&lt;/ul&gt;';
+    answers[JOB] = () => Response.json({ id: 42, title: 'x', absolute_url: source.url, content });
+    const { isError, text } = await use('get_posting', { id: 7 });
+    expect(isError).toBe(false);
+    expect(JSON.parse(text)).toEqual({
+      title: 'Director of Product',
+      company: 'Alder Bank',
+      posting_url: source.url,
+      posted_pay: null,
+      employer_text: 'You have\n- Grit & wit',
+    });
+    expect(allowed).toContain('greenhouse');
+
+    const request = sent.at(-1);
+    expect(request?.headers.get('user-agent')).toBe(
+      'AtlasPMJobRadar/1.0 (+https://example.test/radar)',
+    );
+    // The member's token and our key are for Supabase only.
+    expect(request?.headers.get('authorization')).toBeNull();
+    expect(request?.headers.get('apikey')).toBeNull();
+  });
+
+  it('finds a Workday posting by its address', async () => {
+    const web = 'https://acme.wd5.myworkdayjobs.com';
+    answers[SOURCE] = () =>
+      Response.json({
+        ...source,
+        platform: 'workday',
+        token: 'acme|wd5|Careers',
+        url: `${web}/Careers/job/Philadelphia-PA/PM_R1`,
+      });
+    answers[`${web}/wday/cxs/acme/Careers/job/Philadelphia-PA/PM_R1`] = () =>
+      Response.json({ jobPostingInfo: { title: 'PM', jobDescription: '<p>Ten years</p>' } });
+    const { text } = await use('get_posting', { id: 7 });
+    expect(JSON.parse(text).employer_text).toBe('Ten years');
+  });
+
+  it('cuts a text that is far too long, and says so', async () => {
+    answers[JOB] = () => Response.json({ id: 42, content: 'a'.repeat(40_000) });
+    const posting = JSON.parse((await use('get_posting', { id: 7 })).text);
+    expect(posting.employer_text).toHaveLength(30_000);
+    expect(posting.cut_off).toBe(true);
+  });
+
+  it('says what to do when the posting cannot be read, without logging which one', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const failures: Array<[() => Response, RegExp]> = [
+      [() => new Response('', { status: 404 }), /probably closed/],
+      [() => new Response('', { status: 429 }), /didn't answer/],
+      [() => new Response('', { status: 500 }), /didn't answer/],
+      [() => new Response('<html>'), /didn't answer/],
+      [() => Response.json({ id: 42 }), /sent no text/],
+    ];
+    for (const [response, message] of failures) {
+      answers[JOB] = response;
+      const { isError, text } = await use('get_posting', { id: 7 });
+      expect(isError).toBe(true);
+      expect(text).toMatch(message);
+      expect(text).toContain(source.url);
+    }
+    // Asked once each: a job site that is struggling isn't asked again.
+    expect(sent.filter(({ path }) => path === JOB)).toHaveLength(failures.length);
+    expect(JSON.stringify(log.mock.calls)).not.toMatch(/alder|jobs/);
+
+    answers[SOURCE] = () => Response.json({ ...source, platform: 'icims' });
+    expect((await use('get_posting', { id: 7 })).text).toMatch(/can't be read here/);
+  });
+
+  it('leaves the job site alone for closed roles and past the limit', async () => {
+    allow.jobSite = false;
+    expect((await use('get_posting', { id: 7 })).text).toMatch(/Wait a minute/);
+    answers[SOURCE] = () => Response.json(null);
+    expect((await use('get_posting', { id: 7 })).text).toBe('There is no open role 7.');
+    expect(sent.some(({ path }) => path === JOB)).toBe(false);
+  });
 });

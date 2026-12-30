@@ -47,6 +47,9 @@ importers:
       '@modelcontextprotocol/server':
         specifier: ^2.6.0
         version: 2.6.0
+      '@radar/crawler':
+        specifier: workspace:*
+        version: link:../../packages/crawler
       '@radar/shared':
         specifier: workspace:*
         version: link:../../packages/shared
