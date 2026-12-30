@@ -113,7 +113,7 @@ Beta exit criteria (gate for the full invite list)
 |---|---|
 | Coverage | More Phenom/Radancy employers; Canada employers on enterprise ATSes; a per-company "request a company" form. |
 | Signals | Pay transparency coverage by state; employer response-time crowdsourcing among members; reposting-pattern scoring per company. |
-| MCP | Personal API tokens and the read-only MCP server (PRD §6.4, ADR-0007); then OAuth so it works as a Claude custom connector; more tools (company trends, Philly-view summaries). First item after the beta. |
+| MCP | The read-only server with OAuth sign-in was brought forward (PRD §6.4, ADR-0009). Later: tools for saved searches once they exist, company trends, Philly-view summaries. |
 | Experience | Metro areas, filter counts and the map (SRCH-7), what changed: [web app plan](../engineering/WEB_PLAN.md) steps 10 to 14, straight after the beta. Admin page for invites (if not shipped as P1). |
 | Platform | iOS app sharing the same back end; push notifications. |
 | Scale | Paid tiers if membership grows beyond free limits (see ARCHITECTURE §6 upgrade path). |

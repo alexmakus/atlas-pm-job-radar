@@ -4,12 +4,12 @@
 |---|---|
 | Status | Draft for review |
 | Owner | Product: repo owner · Build: Claude (AI pair) |
-| Last updated | 2026-12-29 (industry filter held, SRCH-7 and SRCH-8 added); 2026-12-15 (scope narrowed to search only; MCP access designed for after v1, see [ADR-0007](../adr/0007-search-only-scope-and-mcp.md)) |
+| Last updated | 2026-12-30 (MCP access brought forward, with OAuth: [ADR-0009](../adr/0009-mcp-oauth-on-cloudflare.md)); 2026-12-29 (industry filter held, SRCH-7 and SRCH-8 added); 2026-12-15 (scope narrowed to search only: [ADR-0007](../adr/0007-search-only-scope-and-mcp.md)) |
 | Related | [Roadmap](ROADMAP.md) · [Web app requirements](WEB_APP.md) · [Architecture](../engineering/ARCHITECTURE.md) · [Crawler spec](../engineering/CRAWLER.md) · [Company list](../engineering/COMPANY_LIST.md) · [ADRs](../adr/) |
 
 ## 1. Summary
 
-Atlas PM Job Radar is an **invite-only web app**. It shows open product-management roles across the **United States and Canada's main tech hubs**, with a dedicated **Greater Philadelphia** view. Data comes from our own crawler, which reads employers' applicant tracking systems (ATS) directly. Members can search and filter roles, save searches that trigger email digests, and, after v1, query the same data from their own tools through a read-only **MCP server**. The portal is a search product only: it holds no record of anyone's applications. Each role carries quality signals: a true first-posted date, days open, and repost and ghost-job flags.
+Atlas PM Job Radar is an **invite-only web app**. It shows open product-management roles across the **United States and Canada's main tech hubs**, with a dedicated **Greater Philadelphia** view. Data comes from our own crawler, which reads employers' applicant tracking systems (ATS) directly. Members can search and filter roles, save searches that trigger email digests, and search the same data from their own AI app through a read-only **MCP server**. The portal is a search product only: it holds no record of anyone's applications. Each role carries quality signals: a true first-posted date, days open, and repost and ghost-job flags.
 
 ## 2. Problem
 
@@ -27,7 +27,7 @@ Senior and mid-level PMs looking for work hit the same problems:
 - G2. Trustworthy freshness: every role shows a first-seen date. Where the ATS exposes it, it also shows the employer's own publish date.
 - G3. A Greater Philadelphia view that is accurate by county.
 - G4. A daily or weekly email digest of new roles matching each member's saved searches.
-- G5. *(After v1)* Read-only programmatic access over MCP, so members can pull search results into their own tools. Designed now so v1 doesn't block it; built after the beta.
+- G5. Read-only access over MCP, so members can search from the AI app of their choice.
 - G6. Runs at **$0/month** on free tiers for up to 25 members.
 
 ### Non-goals (v1)
@@ -48,7 +48,7 @@ Senior and mid-level PMs looking for work hit the same problems:
 | **Senior PM seeker** | Director / Principal / VP-level PM; remote or a specific metro. | Filter by level and location, see fresh roles daily, avoid ghost jobs. |
 | **Mid-level PM seeker** | PM / Senior PM; often open to hybrid. | Breadth, pay bands, company context. |
 | **Philly-area seeker** | Any level; wants roles commutable within Greater Philadelphia. | Regional view across PA, NJ and DE suburbs, including enterprise employers. |
-| **Tool-driven seeker** | Runs their search from their own pipeline or AI assistant. | Query roles and saved searches over MCP; get only what's new since the last check. |
+| **Tool-driven seeker** | Runs their search from their own pipeline or AI assistant. | Query roles (and later saved searches) over MCP; get only what's new since the last check. |
 
 Expected membership: **under 25** in the first six months, all personally invited.
 
@@ -93,7 +93,7 @@ Priority: **P0** = required for v1 launch · **P1** = v1 if time allows · **P2*
 | AUTH-1 | As the admin, I invite a person by email so only people I choose can sign in. | P0 | Self sign-up is disabled. An invited email receives an invitation. Uninvited emails cannot create an account. |
 | AUTH-2 | As a member, I sign in with a one-time email link. | P0 | Link expires within 1 hour. A session persists for 30 days on the device. |
 | AUTH-3 | As a member, I can sign in with Google if my Google email was invited. | P1 | The Google email must match an invited address, or sign-in is refused. |
-| AUTH-4 | As the admin, I remove a member and their access ends. | P0 | Removed users can't sign in. Their API tokens stop working immediately; their saved searches and digest history are deleted within 7 days. |
+| AUTH-4 | As the admin, I remove a member and their access ends. | P0 | Removed users can't sign in. Their connected AI apps stop working immediately; their saved searches and digest history are deleted within 7 days. |
 | AUTH-5 | As the admin, I invite and remove members from an admin page instead of the database console. | P1 | Admin-only route; every action is logged. |
 
 ### 6.2 Search and browse
@@ -115,16 +115,16 @@ Priority: **P0** = required for v1 launch · **P1** = v1 if time allows · **P2*
 | ALRT-3 | I pause or unsubscribe from digests in one click. | P0 | One-click unsubscribe link in every email; also a settings toggle. |
 | ALRT-4 | Total email volume stays within the provider's free daily cap. | P0 | Digest sender enforces a daily budget that leaves headroom for sign-in emails ([ARCHITECTURE §6](../engineering/ARCHITECTURE.md#6-free-tier-budget)). |
 
-### 6.4 Programmatic access (MCP), after v1
-Deferred past v1 on 2026-12-15 to focus on the crawler, back end and web app. The stories stay here so the data model and RPCs don't block them.
+### 6.4 Programmatic access (MCP)
+Deferred past v1 on 2026-12-15, then brought forward by the owner on 2026-12-30, with OAuth sign-in in place of personal tokens so that more AI apps can connect ([ADR-0009](../adr/0009-mcp-oauth-on-cloudflare.md)).
 | ID | Story | Priority | Acceptance criteria |
 |---|---|---|---|
-| MCP-1 | As a member, I create, name and revoke personal API tokens in settings. | P2 | Token shown once at creation; stored only as a hash. Up to 5 active tokens per member. Default expiry 90 days, maximum 365. Revocation takes effect on the next request. |
-| MCP-2 | My MCP client searches roles with the same filters and keyword search as the web app. | P2 | Tool `search_roles` accepts the PRD §6.2 filters plus `first_seen_since`; returns the SRCH-1 fields, quality signals and the official URL, paginated. |
-| MCP-3 | My MCP client fetches a role's or a company's details. | P2 | Tools `get_role` and `get_company` (open roles; trend when SRCH-5 ships). |
-| MCP-4 | My MCP client lists my saved searches and pulls roles first seen since a given time for one of them. | P2 | Tools `list_saved_searches` and `new_roles_for_saved_search(id, since)`. Only the token owner's saved searches are visible. |
-| MCP-5 | The MCP server is read-only and can't be used to change anything. | P2 | No write tools. Requests without a valid, unrevoked, unexpired token are refused. Per-token rate limit (60 requests/minute, 2,000/day). |
-| MCP-6 | I can add the server as a custom connector in Claude (web/desktop) without pasting a token. | P2 | OAuth sign-in that maps to the member's account; token flow stays available for other clients. |
+| MCP-1 | As a member, I see which AI apps are connected and disconnect them, on the account page. | P2 | Each app with its name and date. Disconnecting takes effect on the app's next request. (Was: personal API tokens.) |
+| MCP-2 | My AI app searches roles with the same filters and keyword search as the web app. | P2 | Tool `search_roles` accepts the PRD §6.2 filters plus `first_seen_since`; returns the SRCH-1 fields, quality signals and the official URL, paginated. `count_roles` counts them by level, type, workplace and place. |
+| MCP-3 | My AI app fetches a role's details and finds companies. | P2 | Tools `get_role` and `find_companies` (website, open roles; trend when SRCH-5 ships). |
+| MCP-4 | My AI app lists my saved searches and pulls roles first seen since a given time for one of them. | P2, after ALRT-1 | Tools `list_saved_searches` and `new_roles_for_saved_search(id, since)`. Only the member's own saved searches are visible. |
+| MCP-5 | A connected app can't change anything. | P2 | No write tools, and the database itself refuses the app's token everything but searching. Requests without a valid token of a connected app are refused. 60 requests a minute per member. |
+| MCP-6 | I connect an AI app such as Claude or ChatGPT by adding one address and signing in. | P2 | OAuth sign-in that maps to the member's account. The approval page says who asks, what they get and where the answer goes. Nothing to copy but the address. |
 
 ### 6.5 Quality signals
 | ID | Story | Priority | Acceptance criteria |
@@ -190,4 +190,4 @@ v1 ships to a **private beta** of 3–5 members, then to the full invite list on
 2. Should remote-US roles at Philly-headquartered companies appear in the Philly view by default, or only behind a toggle? Proposed: separate group, shown by default.
 3. Digest send time and timezone per member. Proposed: v1 fixed at 07:00 ET.
 4. Do we keep closed roles visible to members (e.g. for trends) and for how long? Proposed: 180 days, then summary only.
-5. OAuth for MCP-6: Supabase Auth's OAuth server support vs. a small authorization shim in the Edge Function. Decide in an ADR when MCP work starts.
+5. ~~OAuth for MCP-6~~ Decided on 2026-12-30: Supabase Auth's OAuth server ([ADR-0009](../adr/0009-mcp-oauth-on-cloudflare.md)).

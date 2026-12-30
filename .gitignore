@@ -3,6 +3,7 @@ node_modules/
 dist/
 test-results/
 .turbo/
+.wrangler/
 
 # Local environment and secrets
 .env

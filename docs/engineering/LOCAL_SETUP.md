@@ -60,7 +60,7 @@ Sign-up is off locally too, so invite a test member first:
 `supabase stop` keeps the test members but empties the mailbox. After changing `supabase/config.toml`, stop and start again.
 
 ## 5. Browser tests
-With the local Supabase running, no dev server on port 5173, and Google Chrome installed:
+With the local Supabase running, nothing on ports 5173 and 8787, and Google Chrome installed:
 ```sh
 pnpm --filter @radar/web e2e
 pnpm --filter @radar/web lighthouse

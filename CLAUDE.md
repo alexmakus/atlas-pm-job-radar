@@ -26,6 +26,7 @@ Node 22 (`.nvmrc`) and pnpm (version pinned in `package.json`; `corepack enable`
 - Build: `pnpm build`
 - Deploy: automatic on merge to `main` (Cloudflare Workers Builds runs `pnpm run build`, then `npx wrangler deploy` using `wrangler.jsonc`). Check config locally with `npx wrangler deploy --dry-run`.
 - Web app locally: `pnpm --filter @radar/web dev`
+- MCP server locally: `apps/web/playwright.config.ts` shows how to build and serve it with `wrangler dev`. A new database function is closed to AI apps until it is listed in `check_api_request()`.
 - Browser and accessibility tests: `pnpm --filter @radar/web e2e` (needs the local Supabase and Chrome; see LOCAL_SETUP §5). Speed of the list page: `pnpm --filter @radar/web lighthouse`.
 - Nightly crawl: `pnpm crawl --dry-run --limit 5` reads boards without a database (needs network to ATS hosts and `CRAWLER_CONTACT_URL`); `crawl.yml` runs the real one.
 - Checking the rules against real postings: `pnpm crawl --dry-run --review-out data/review/jobs.jsonl` (no database; keep the file out of git).
@@ -38,7 +39,7 @@ Node 22 (`.nvmrc`) and pnpm (version pinned in `package.json`; `corepack enable`
   - Without Docker, on a plain local Postgres with an empty database: `pnpm db:test --local <db-url>` (applies a minimal Supabase stub, then the migrations).
   - Production: migrations apply automatically on merge to `main` (`db-migrate.yml`). Title such PRs `[migration]`.
 
-Workspace layout: `apps/web` (Vite + React SPA), `packages/shared` (types, taxonomy, classifiers), `packages/crawler` (adapters and pipeline), `supabase/` (migrations), `data/` (company registry).
+Workspace layout: `apps/web` (Vite + React SPA), `apps/mcp` (MCP server for members' AI apps, in the site's Worker), `packages/shared` (types, taxonomy, classifiers), `packages/crawler` (adapters and pipeline), `supabase/` (migrations), `data/` (company registry).
 
 TypeScript stays on 6.0.x until `typescript-eslint` supports 7.
 

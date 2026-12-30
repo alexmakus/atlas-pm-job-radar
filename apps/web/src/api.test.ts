@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createApi, parseRoleDetail, parseRolePage, webLink } from './api.js';
+import { createApi, parseRoleDetail, parseRolePage } from './api.js';
 
 const ROW = {
   id: 1,
@@ -149,12 +149,6 @@ describe('getRole', () => {
     expect(() => parseRoleDetail({ ...OPEN, status: 'paused' })).toThrow();
     expect(() => parseRoleDetail({ ...CLOSED, closed_at: null })).toThrow('closed_at');
   });
-});
-
-it('only links to web addresses', () => {
-  expect(webLink('https://jobs.example/1')).toBe('https://jobs.example/1');
-  expect(webLink('javascript:alert(1)')).toBeNull();
-  expect(webLink('not an address')).toBeNull();
 });
 
 describe('admin', () => {

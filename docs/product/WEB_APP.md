@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Accepted by the owner on 2026-12-29. Items marked "new" extend the [PRD](PRD.md) |
-| Last updated | 2026-12-29 |
+| Last updated | 2026-12-30 (WEB-24) |
 | Covers | The signed-in portal: search, map, role, company, saved searches, crawl status |
 | Next | Build it: [implementation plan](../engineering/WEB_PLAN.md) |
 
@@ -112,6 +112,7 @@ P0 = needed for the beta · P1 = next · P2 = later.
 | WEB-19 | Crawl status page | P0 | ADM-1 |
 | WEB-20 | Light and dark themes, following the device | P1 | new |
 | WEB-23 | A switch between two colour schemes, Colour (the default) and Mono, each in light and dark. In the header on a computer and on the account page everywhere. Remembered in this browser only | P1 | new |
+| WEB-24 | Connect an AI app: the server's address and the connected apps on the account page, and a page to approve an app. Hidden while Supabase's OAuth server is off | P2 | MCP-1, 6 |
 | WEB-21 | Keyboard: `/` to search, up and down through results, Enter to open the posting | P2 | new |
 | WEB-22 | Industry, company size and headquarters filters | Held | SRCH-2 (part), needs data |
 

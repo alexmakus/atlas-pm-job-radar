@@ -23,6 +23,12 @@ Last updated 2026-12-30. This is the handoff between work sessions: read it firs
 
 - [x] **First load:** as a phone on slow 4G with nothing cached, the list's largest item appears after 2.6 s, down from 2.9; the script is 156 KB compressed, down from 184. The PRD's target is 2.5 s. The local database doesn't compress its answers; with compression added it was 2.3 s, and Cloudflare compresses other answers of the live project, so the live site should meet the target. Not measured there. What changed: only the parts of Supabase the site uses (`supabase.ts`), and an early connection to the database and an early font (`vite.config.ts`). Loading the account and crawl status pages on demand was tried and saved 1 KB, so it was left out.
 
+### AI apps (MCP)
+Built on 2026-12-30, ahead of the original plan, at the owner's request ([ADR-0009](adr/0009-mcp-oauth-on-cloudflare.md)). A member adds one address to Claude, ChatGPT or another AI app, signs in and approves. The app can search, count and read roles and look up companies, and nothing else.
+- **Not on yet.** The owner turns it on in Supabase, after the migration has been applied: [OPERATIONS](engineering/OPERATIONS.md#ai-apps-mcp). Until then the account page doesn't mention it.
+- **Tested** against a local Supabase, with the built server in Cloudflare's own runtime and the official MCP client: connecting, refusing, every tool, disconnecting, and using the app's token directly on the database.
+- **Not tested:** any real AI app, and the hosted Supabase, whose OAuth server is in beta. After turning it on, connect Claude and ChatGPT and note here what happened.
+
 **Not covered by the beta check**, so still to do on the live site, by the owner:
 - Time the first searches (SRCH-2 asks for under 1 second). The local database is much smaller and has no network in between.
 - Ask for a sign-in link as an existing member, and stay signed in over the coming weeks (AUTH-2 promises 30 days).
@@ -50,7 +56,8 @@ Expect about 2,500 open roles, about 1,150 with pay and about 34 at VP level. Ro
 - **Industry** is filled in for 101 of 754 companies, so an industry filter would hide most roles.
 - **Headquarters** aren't filled in for any company, so `philly_remote` relies on the hand-curated flag.
 - Dependabot PRs #14 and #28 are open; #28 fails CI.
-- MCP access waits until after the beta ([ADR-0007](adr/0007-search-only-scope-and-mcp.md)).
+- **Posting text is short:** the crawler keeps the first 700 characters, which often stop before the requirements. Keyword search and AI apps see no more than that; an AI app has to open the employer's page for the rest. Checked on 2026-12-30: a plain page reader gets the full text from Greenhouse and Lever, but nothing useful from Ashby and Workday (about half the boards), which need a real browser.
+- **AI apps:** no tools for saved searches yet (MCP-4); they need plan step 8 first. For up to an hour after disconnecting, an app could still search the catalog on the database directly ([ADR-0009](adr/0009-mcp-oauth-on-cloudflare.md)).
 
 ## Working notes
 - A PR merges only when all three jobs in `ci.yml` pass: lint and unit tests, database tests, browser tests. The rule on `main` goes by the jobs' names, so change it there too when renaming one.

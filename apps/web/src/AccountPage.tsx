@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import type { Api } from './api.js';
 import type { AuthClient } from './auth.js';
+import { ConnectedApps } from './ConnectedApps.js';
 import { SchemeSwitch } from './SchemeSwitch.js';
 import { ErrorMessage, Page, PrivacyNote, secondaryButton, textButton } from './ui.js';
 import { forgetVisit } from './visit.js';
@@ -51,6 +52,7 @@ export function AccountPage({ auth, api, email }: Props) {
           Light or dark follows your device. Your choice is kept in this browser only.
         </p>
       </section>
+      <ConnectedApps auth={auth} />
       {admin.data && (
         <section className="flex w-full flex-col items-start border-t border-line pt-6">
           <h2 className="text-lg font-semibold tracking-tight">Admin</h2>

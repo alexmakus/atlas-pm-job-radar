@@ -4,6 +4,7 @@ import {
   useEffectEvent,
   useLayoutEffect,
   useRef,
+  useState,
   useSyncExternalStore,
   type ComponentProps,
   type ReactNode,
@@ -109,6 +110,43 @@ export function ErrorMessage({ children, id }: { children: ReactNode; id?: strin
     <div role="alert" id={id} className="empty:hidden">
       {children && <Notice>{children}</Notice>}
     </div>
+  );
+}
+
+/** `copied` is only heard, by screen readers. `failed` says what to do instead. */
+export function CopyButton(props: {
+  text: () => string;
+  label: string;
+  copied: string;
+  failed: string;
+}) {
+  const [result, setResult] = useState<'copied' | 'failed' | null>(null);
+
+  useEffect(() => {
+    if (!result) return;
+    const timer = setTimeout(() => setResult(null), 4000);
+    return () => clearTimeout(timer);
+  }, [result]);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(props.text());
+      setResult('copied');
+    } catch {
+      setResult('failed');
+    }
+  }
+
+  return (
+    <>
+      <button type="button" className={secondaryButton} onClick={() => void copy()}>
+        {result === 'copied' ? 'Copied' : result === 'failed' ? "Couldn't copy" : props.label}
+      </button>
+      <span role="status" className={result === 'failed' ? 'w-full text-sm' : 'sr-only'}>
+        {result === 'copied' && props.copied}
+        {result === 'failed' && props.failed}
+      </span>
+    </>
   );
 }
 
