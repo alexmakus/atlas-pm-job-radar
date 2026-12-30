@@ -11,6 +11,11 @@ export interface Board {
    * reports as truncated, so it can never close roles.
    */
   sampleLimit?: number;
+  /**
+   * Roles this board had open before tonight's read, when the database supplies it. With it,
+   * a read that finds none or fewer than half of them is not trusted to count absences.
+   */
+  openRoles?: number;
 }
 
 export type PostedAtPrecision = 'exact' | 'day' | 'relative';
