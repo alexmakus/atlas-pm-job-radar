@@ -61,8 +61,8 @@ Expect about 2,500 open roles and about 34 at VP level. Many more should have pa
 
 ## For the owner, from the review of 2026-12-30
 These need the owner's GitHub account; the steps are in [OPERATIONS §6 to §8](engineering/OPERATIONS.md).
-- **Backups aren't live until the `BACKUP_PASSPHRASE` secret exists.** Until then the Sunday backup fails and opens an issue, and migrations apply with a warning and no backup. The restore was rehearsed on a local database, not on a hosted project.
-- **Production keys are still readable by any branch** until the `production` environment is restricted to `main` and the secrets are moved into it. The workflows already name the environment.
+- **Backups are live** (2026-12-30): the passphrase is set and two backups by hand succeeded. Still to do: rehearse a restore on a hosted throwaway project; so far it was rehearsed on a local database only.
+- **Production keys are no longer readable from branches** (2026-12-30): they live in the `production` environment, limited to `main`, and the repository-level copies are deleted. Still to do: rotate the service key, and the database password if it wasn't reset that day, because the old values were readable from branches before.
 - **Nothing makes a person look at a PR before it merges.** `CODEOWNERS` is in place but GitHub can't enforce it while agents and the owner share one account.
 - Not run on GitHub yet: the backup, the failure issues (crawl, migration, backup, weekly audit), the two-job company scan and the migration dry run.
 
