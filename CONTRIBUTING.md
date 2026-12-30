@@ -11,12 +11,13 @@
   - `area:crawler`, `area:web`, `area:db`, `area:jobs`, `area:data`, `area:docs`
   - `P0`, `P1`, `P2`
   - `type:feature`, `type:bug`, `type:chore`
-  - `crawl-health`
+  - `crawl-health` (made by `crawl.yml` the first time a crawl fails)
 - Significant technical decisions get an ADR in `docs/adr/`.
 
 ## Branches and commits
-- `main` is protected: PR required, the `Lint, typecheck, test, build` check must pass, branch up to date, no direct pushes or force pushes.
-- **Auto-merge:** every PR has auto-merge (squash) turned on when it's opened, and merges as soon as CI is green. No approval is required.
+- `main` is protected: PR required, branch up to date, no direct pushes or force pushes, and three checks must pass: `Lint, typecheck, test, build`, `Database migrations and RLS tests`, `Browser and accessibility tests`. The rule matches the jobs' names in `ci.yml`, so don't rename them. Other jobs (the dependency audit, the migration warning) don't block a merge.
+- **Auto-merge:** a PR has auto-merge (squash) turned on when it's opened, and merges as soon as CI is green. No approval is required. **Exception:** a PR that changes `supabase/migrations/**` doesn't get auto-merge. Open it, tell the owner, and merge after the owner's OK ([Database migrations](#database-migrations)).
+- `.github/CODEOWNERS` names the owner for workflows, migrations, `wrangler.jsonc`, `scripts/` and `data/companies.yaml`. GitHub asks for the review but doesn't wait for it yet ([OPERATIONS §8](docs/engineering/OPERATIONS.md#8-make-owner-review-binding)).
 - Because nothing waits for a human, the PR author is responsible for the checks below *before* opening the PR. Call out database migrations, workflow or security changes, and spec/ADR changes in the PR title (`[migration]`, `[workflow]`, `[spec]`) so they're easy to spot in notifications.
 - Branch names: `feat/<short>`, `fix/<short>`, `chore/<short>`, `docs/<short>`.
 - [Conventional Commits](https://www.conventionalcommits.org/): `feat(crawler): add workday adapter`.
@@ -27,6 +28,13 @@
 - Fill in the template: what and why, linked issue and story IDs, test evidence, screenshots for UI, migration notes.
 - Any change to a spec'd behaviour updates the relevant doc in the same PR.
 
+## Database migrations
+Merging a migration changes the production database (`db-migrate.yml`). The site deploys from Cloudflare on the same merge. Nothing orders the two, and either can fail while the other succeeds.
+- **A migration must work with the site that is live now.** Add; don't rename or drop what the live site still uses. To remove or rename something, first ship the site change that stops using it, then the migration in a later PR.
+- **Site or MCP code that needs a new table, column or function ships in a later PR than the migration.** One PR for both is fine only when the author has checked both pairs (new site with old database, old site with new database) and says so in the PR. CI prints a warning on such a PR; it doesn't fail.
+- **No auto-merge.** Title the PR `[migration]`, tell the owner, and merge after the owner's OK.
+- The run takes an encrypted backup before it applies anything ([OPERATIONS §6](docs/engineering/OPERATIONS.md#6-backups)). Migrations are forward-only: to undo one, merge a new migration that reverses it.
+
 ## Definition of done
 - [ ] Acceptance criteria met and demonstrated.
 - [ ] Unit/contract tests added; CI green (lint, typecheck, tests).
@@ -34,6 +42,7 @@
 - [ ] No secrets, member data or emails in code, fixtures or logs.
 - [ ] Docs updated (PRD, spec, ADR, runbook as relevant).
 - [ ] Migrations, workflow and spec changes flagged in the PR title.
+- [ ] A migration works with the live site, and the owner has said OK before it merges.
 
 ## Code conventions
 - TypeScript strict mode. No `any` without a comment explaining why.

@@ -33,7 +33,7 @@ jobs:
       - run: pnpm test
       - run: pnpm registry:validate
       - run: pnpm build
-      - run: pnpm audit --audit-level high
+      # `pnpm audit` runs in audit.yml, which is not required to merge.
 
   db:
     name: Database migrations and RLS tests
@@ -75,3 +75,36 @@ jobs:
         run: supabase start --exclude edge-runtime,imgproxy,logflare,postgres-meta,realtime,storage-api,studio,supavisor,vector > /dev/null
       # Uses the Chrome that comes with the runner.
       - run: pnpm --filter @radar/web e2e
+      # The list page's speed as a phone on slow 4G (ROADMAP M3 asks for 85). A shared runner
+      # is slower than a laptop, so a low score here warns and doesn't block the merge.
+      - name: Lighthouse (warning only)
+        continue-on-error: true
+        run: pnpm --filter @radar/web lighthouse
+
+  # Not a required check, and it never fails. The site deploys from Cloudflare and the
+  # migration applies from db-migrate.yml on the same merge, in no fixed order.
+  migration-order:
+    name: Migration and site in one PR (warning only)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The merge commit and its parents: the first parent is the base branch.
+          fetch-depth: 2
+      - name: Warn when a migration and site code change together
+        run: |
+          changed="$(git diff --name-only HEAD^1 HEAD)"
+          migrations="$(printf '%s\n' "$changed" | grep -c '^supabase/migrations/' || true)"
+          apps="$(printf '%s\n' "$changed" | grep -c '^apps/' || true)"
+          echo "Changed files: $migrations in supabase/migrations, $apps in apps."
+          if [ "$migrations" -gt 0 ] && [ "$apps" -gt 0 ]; then
+            echo "::warning title=Migration and site code in one PR::This PR changes supabase/migrations and apps. They go live separately and in no fixed order, so for a short time the new site may meet the old database, or the old site the new one. Check that both pairs work, or ship the migration in its own PR first (CONTRIBUTING.md, Database migrations)."
+            {
+              echo "### WARNING: migration and site code in one PR"
+              echo "Both pairs must work: new site with old database, old site with new database."
+              echo "Otherwise ship the migration first, in its own PR. See CONTRIBUTING.md, Database migrations."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi

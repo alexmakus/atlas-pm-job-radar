@@ -13,17 +13,25 @@ name: Discovery (qualification scan)
 #     and its public ATS identifier lists, used to look up our own seeds by name
 
 on:
-  # Pushing a scan/* branch (cut from main) starts a scan with the defaults below,
-  # so a scan can be requested without the Actions UI. A scan/seeds-* branch scans our
-  # employer list plus the Workday part of the public list, not every startup board. A scan/pending-* branch reads only boards we
-  # already know about but haven't read yet (data/seeds/boards.csv and public Workday boards).
-  push:
-    branches: ['scan/**']
+  # By hand only: Actions -> Discovery -> Run workflow, or
+  # `gh workflow run discovery.yml -f mode=pending`. It no longer starts when a
+  # scan/* branch is pushed; `mode` selects what those branch names used to.
   workflow_dispatch:
     inputs:
+      mode:
+        description: >-
+          full = our employer list plus every board on the public list (was scan/<anything>).
+          seeds = our employer list plus the Workday part of the public list (was scan/seeds-*).
+          pending = only boards we know about but haven't read yet, from data/seeds/boards.csv
+          and public Workday boards (was scan/pending-*).
+        type: choice
+        options: [full, seeds, pending]
+        default: full
       platforms:
-        description: Platforms to scan from the public list (our employer list is always scanned)
-        default: greenhouse,lever,ashby,workday,oracle,smartrecruiters,icims,rippling,bamboohr
+        description: >-
+          Platforms to scan from the public list, comma-separated. Empty means the mode's own:
+          all of them for full, workday for seeds and pending. Our employer list is always scanned.
+        default: ''
       offset:
         description: Skip this many candidates (for slicing a long scan)
         default: '0'
@@ -31,8 +39,10 @@ on:
         description: Scan at most this many candidates
         default: '5000'
 
+# The scan runs code from many packages for hours, so it gets a read-only token and
+# no database key. Only the short last job may write to the repository.
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: discovery
@@ -46,8 +56,12 @@ jobs:
   qualify:
     runs-on: ubuntu-latest
     timeout-minutes: 240
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -70,20 +84,56 @@ jobs:
       - name: Qualification scan
         env:
           CRAWLER_CONTACT_URL: ${{ secrets.CRAWLER_CONTACT_URL }}
-          PLATFORMS: ${{ inputs.platforms || ((startsWith(github.ref_name, 'scan/seeds-') || startsWith(github.ref_name, 'scan/pending-')) && 'workday') || env.ALL_PLATFORMS }}
+          PLATFORMS: ${{ inputs.platforms || ((inputs.mode == 'seeds' || inputs.mode == 'pending') && 'workday') || env.ALL_PLATFORMS }}
           OFFSET: ${{ inputs.offset || '0' }}
           LIMIT: ${{ inputs.limit || '5000' }}
-          PENDING: ${{ startsWith(github.ref_name, 'scan/pending-') && '--boards data/seeds/boards.csv --new-only --workday-interval 20 --max-minutes 110' || '' }}
+          PENDING: ${{ inputs.mode == 'pending' && '--boards data/seeds/boards.csv --new-only --workday-interval 20 --max-minutes 110' || '' }}
         run: |
+          # $PENDING holds several options, so it is left unquoted on purpose.
+          # shellcheck disable=SC2086
           pnpm discovery:qualify \
             --seeds data/seeds/employers.csv --identifiers data/candidates/ids $PENDING \
             --candidates "data/candidates/tolara-companies.csv=tolara-atlas@${TOLARA_COMMIT:0:7}" \
             --platforms "$PLATFORMS" --offset "$OFFSET" --limit "$LIMIT"
 
+      - name: Check for registry changes
+        id: diff
+        run: |
+          if git diff --quiet -- data/companies.yaml; then
+            echo "No registry changes." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Hand the proposed registry to the next job
+        if: steps.diff.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: registry-proposal
+          path: data/companies.yaml
+          retention-days: 7
+          if-no-files-found: error
+
+  propose:
+    name: Push the proposed registry to a branch
+    needs: qualify
+    if: needs.qualify.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: registry-proposal
+          path: ${{ runner.temp }}/registry-proposal
       - name: Push proposed registry changes
         env:
           RUN_ID: ${{ github.run_id }}
         run: |
+          # Take only the registry from the scan job, whatever else it sent.
+          cp "$RUNNER_TEMP/registry-proposal/companies.yaml" data/companies.yaml
           git add data/companies.yaml
           if git diff --cached --quiet; then
             echo "No registry changes."

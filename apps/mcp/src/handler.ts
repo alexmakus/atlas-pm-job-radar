@@ -16,29 +16,50 @@ interface Options {
   key: string | undefined;
   /** Tells job sites who is asking (SECURITY_PRIVACY §4). */
   contactUrl: string;
+  /** Whether this address may make another request now. Asked before anyone is identified. */
+  allowAddress(address: string): Promise<boolean>;
   /** Whether this member may make another request now. */
   allowMember(member: string): Promise<boolean>;
+  /** Whether this member may have another posting read from this job site now. */
+  allowMemberPosting(key: string): Promise<boolean>;
   /** Whether this job site may be asked for another posting now, whoever wants it. */
   allowJobSite(platform: string): Promise<boolean>;
+}
+
+/** Our answers are data, whatever a browser might guess from their content. */
+function sealed(response: Response): Response {
+  // A copy: the headers of an answer made elsewhere may be closed to changes.
+  const copy = new Response(response.body, response);
+  copy.headers.set('x-content-type-options', 'nosniff');
+  return copy;
 }
 
 const problem = (status: number, error: string, headers: HeadersInit = {}) =>
   Response.json({ error }, { status, headers });
 
+const tooMany = () => problem(429, 'Too many requests. Wait a minute.', { 'retry-after': '60' });
+
 /** Answers requests for the MCP server, and returns null for every other address. */
-export function createHandler({ url, key, contactUrl, allowMember, allowJobSite }: Options) {
+export function createHandler(options: Options) {
+  const { url, key, contactUrl, allowAddress, allowMember, allowMemberPosting, allowJobSite } =
+    options;
   const supabase: Settings | null = url && key ? { url: new URL(url).origin, key } : null;
   const mcp = createMcpHandler(({ authInfo, requestInfo }) => {
     if (!supabase || !authInfo || !requestInfo) throw new Error('Not signed in');
+    const member = String(authInfo.extra?.member);
     return createServer(
       databaseFor(supabase, authInfo.token),
       new URL(requestInfo.url).origin,
       // Made for each request: a Worker may not wait for another request's fetch.
-      { ctx: politeFetch(contactUrl), allow: allowJobSite },
+      {
+        ctx: politeFetch(contactUrl),
+        allowMember: (platform) => allowMemberPosting(`${member}:${platform}`),
+        allow: allowJobSite,
+      },
     );
   });
 
-  return async (request: Request): Promise<Response | null> => {
+  async function respond(request: Request): Promise<Response | null> {
     const { origin, pathname } = new URL(request.url);
     const isMetadata = pathname === METADATA || pathname === METADATA + PATH;
     if (pathname !== PATH && !isMetadata) return null;
@@ -59,6 +80,12 @@ export function createHandler({ url, key, contactUrl, allowMember, allowJobSite 
       );
     }
 
+    // Before the token is looked at: checking one costs a request to Supabase, and anyone can
+    // send something that looks like one. Cloudflare sets the header; a caller can't.
+    if (!(await allowAddress(request.headers.get('cf-connecting-ip') ?? 'unknown'))) {
+      return tooMany();
+    }
+
     const resourceMetadataUrl = getOAuthProtectedResourceMetadataUrl(resource);
     const gate = requireBearerAuth({
       resourceMetadataUrl,
@@ -74,9 +101,12 @@ export function createHandler({ url, key, contactUrl, allowMember, allowJobSite 
     );
     if (auth instanceof Response) return auth;
 
-    if (!(await allowMember(String(auth.extra?.member)))) {
-      return problem(429, 'Too many requests. Wait a minute.', { 'retry-after': '60' });
-    }
+    if (!(await allowMember(String(auth.extra?.member)))) return tooMany();
     return mcp.fetch(request, { authInfo: auth });
+  }
+
+  return async (request: Request): Promise<Response | null> => {
+    const response = await respond(request);
+    return response && sealed(response);
   };
 }

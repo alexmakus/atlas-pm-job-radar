@@ -62,6 +62,14 @@ interface Mail {
   messages: Array<{ ID: string }>;
 }
 
+/** How many emails this address has had. Gives one that is on its way a moment to arrive. */
+export async function mailCount(email: string): Promise<number> {
+  const search = `${stack.MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`;
+  await new Promise((done) => setTimeout(done, 1000));
+  const { messages } = (await (await fetch(search)).json()) as Mail;
+  return messages.length;
+}
+
 /** The link in the newest email to this address, once there are `count` of them. */
 export async function emailedLink(email: string, count: number): Promise<string> {
   const search = `${stack.MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`;

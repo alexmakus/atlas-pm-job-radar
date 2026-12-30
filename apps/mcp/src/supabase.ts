@@ -50,7 +50,9 @@ export async function identify({ url, key }: Settings, token: string): Promise<C
   // 403 is how Supabase reports a session that has ended.
   if (response.status === 401 || response.status === 403) throw invalid('Sign in again');
   if (!response.ok) throw new Error(`Supabase Auth answered ${response.status}`);
-  const { id } = (await response.json()) as { id: string };
+  const { id } = (await response.json().catch(() => ({}))) as { id?: unknown };
+  // Limits are counted by member, so an answer without one is no answer.
+  if (typeof id !== 'string' || !id) throw new Error('Supabase Auth named no member');
   return { token, member: id, clientId, expiresAt };
 }
 

@@ -41,16 +41,24 @@ const ROLE = {
 let answers: Record<string, () => Response>;
 let sent: Array<{ path: string; headers: Headers; body: unknown }>;
 let allowed: string[];
-let allow: { member: boolean; jobSite: boolean };
+let allow: { address: boolean; member: boolean; memberPosting: boolean; jobSite: boolean };
 let handle: ReturnType<typeof createHandler>;
 
 const options = {
   url: `${SUPABASE}/`,
   key: 'publishable',
   contactUrl: 'https://example.test/radar',
+  allowAddress: async (address: string) => {
+    allowed.push(`address ${address}`);
+    return allow.address;
+  },
   allowMember: async (member: string) => {
     allowed.push(member);
     return allow.member;
+  },
+  allowMemberPosting: async (key: string) => {
+    allowed.push(key);
+    return allow.memberPosting;
   },
   allowJobSite: async (platform: string) => {
     allowed.push(platform);
@@ -62,7 +70,7 @@ beforeEach(() => {
   answers = { '/auth/v1/user': () => Response.json({ id: 'member-1' }) };
   sent = [];
   allowed = [];
-  allow = { member: true, jobSite: true };
+  allow = { address: true, member: true, memberPosting: true, jobSite: true };
   handle = createHandler(options);
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     const { origin, pathname } = new URL(url);
@@ -140,7 +148,44 @@ it('refuses tokens that are malformed, expired or not for an app, without asking
   for (const bearer of bad) expect((await ask('/mcp', post(bearer))).status).toBe(401);
   expect(sent).toEqual([]);
   expect((await ask('/mcp', post(token({ exp: 1 })))).status).toBe(401);
-  expect(allowed).toEqual([]);
+  expect(allowed.filter((key) => !key.startsWith('address '))).toEqual([]);
+});
+
+it('limits requests by address before it asks Supabase who is calling', async () => {
+  const from = (address: string): RequestInit => {
+    const init = post(token());
+    return { ...init, headers: { ...init.headers, 'cf-connecting-ip': address } };
+  };
+  allow.address = false;
+  const refused = await ask('/mcp', from('203.0.113.7'));
+  expect(refused.status).toBe(429);
+  expect(refused.headers.get('retry-after')).toBe('60');
+  expect(allowed).toEqual(['address 203.0.113.7']);
+  expect(sent).toEqual([]);
+
+  // Finding out where to sign in costs nothing, and isn't counted.
+  expect((await ask('/.well-known/oauth-protected-resource/mcp')).status).toBe(200);
+  expect(allowed).toHaveLength(1);
+
+  allow.address = true;
+  expect((await ask('/mcp', from('203.0.113.7'))).status).toBe(200);
+  expect(allowed.slice(1)).toEqual(['address 203.0.113.7', 'member-1']);
+});
+
+it('tells browsers not to guess what its answers are', async () => {
+  allow.member = false;
+  const answers = [
+    await ask('/.well-known/oauth-protected-resource/mcp'),
+    await ask('/mcp', post()),
+    await ask('/mcp', post(token())),
+    await createHandler({ ...options, url: undefined })(new Request(`${SITE}/mcp`)),
+  ];
+  allow.member = true;
+  answers.push(await ask('/mcp', post(token())));
+  expect(answers.map((answer) => answer?.status)).toEqual([200, 401, 429, 503, 200]);
+  for (const answer of answers) {
+    expect(answer?.headers.get('x-content-type-options')).toBe('nosniff');
+  }
 });
 
 it('asks to sign in again once the app is disconnected or the member removed', async () => {
@@ -157,12 +202,21 @@ it("doesn't sign anyone out when Supabase is down", async () => {
   expect((await ask('/mcp', post(token()))).status).toBe(500);
 });
 
+it('lets nobody in when Supabase names no member', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  for (const body of ['{}', '{"id":""}', '{"id":7}', '{"id":null}', 'null', 'not json']) {
+    answers['/auth/v1/user'] = () => new Response(body);
+    expect((await ask('/mcp', post(token()))).status, body).toBe(500);
+  }
+  expect(allowed.filter((key) => !key.startsWith('address '))).toEqual([]);
+});
+
 it('limits requests by member', async () => {
   allow.member = false;
   const refused = await ask('/mcp', post(token()));
   expect(refused.status).toBe(429);
   expect(refused.headers.get('retry-after')).toBe('60');
-  expect(allowed).toEqual(['member-1']);
+  expect(allowed).toEqual(['address unknown', 'member-1']);
 });
 
 it('says so when the site has no settings', async () => {
@@ -358,9 +412,66 @@ describe('get_posting', () => {
     expect((await use('get_posting', { id: 7 })).text).toMatch(/can't be read here/);
   });
 
+  it("doesn't call a Workday role closed when its address is on another site", async () => {
+    for (const url of [
+      'https://jobs.example/42',
+      'https://acme.wd5.myworkdayjobs.com.evil.example/a',
+    ]) {
+      answers[SOURCE] = () =>
+        Response.json({ ...source, platform: 'workday', token: 'acme|wd5|Careers', url });
+      const { isError, text } = await use('get_posting', { id: 7 });
+      expect(isError).toBe(true);
+      expect(text).toMatch(/can't be read here/);
+      expect(text).not.toMatch(/closed/);
+    }
+    expect(sent.some(({ path }) => path.includes('myworkdayjobs'))).toBe(false);
+  });
+
+  it("doesn't follow a job site to another address, or read an answer that is far too long", async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const refused: Array<() => Response> = [
+      () => new Response(null, { status: 302, headers: { location: 'http://169.254.169.254/' } }),
+      () => new Response('{}', { headers: { 'content-length': '2000001' } }),
+      () => new Response(JSON.stringify({ id: 42, content: 'a'.repeat(2_000_001) })),
+    ];
+    for (const response of refused) {
+      answers[JOB] = response;
+      const { isError, text } = await use('get_posting', { id: 7 });
+      expect(isError).toBe(true);
+      expect(text).toMatch(/didn't answer/);
+    }
+    expect(sent.filter(({ path }) => path !== JOB && !path.startsWith('/'))).toEqual([]);
+  });
+
+  it('asks for robots.txt once, not for every posting', async () => {
+    const page = 'https://jobs.ashbyhq.com/alder/42';
+    const data = { '@type': 'JobPosting', title: 'x', description: '<p>Ten years</p>' };
+    answers[SOURCE] = () => Response.json({ ...source, platform: 'ashby' });
+    answers['https://jobs.ashbyhq.com/robots.txt'] = () => new Response('User-agent: *\nDisallow:');
+    answers[page] = () =>
+      new Response(`<script type="application/ld+json">${JSON.stringify(data)}</script>`);
+    for (let reads = 0; reads < 3; reads++) {
+      expect(JSON.parse((await use('get_posting', { id: 7 })).text).employer_text).toBe(
+        'Ten years',
+      );
+    }
+    expect(sent.filter(({ path }) => path.endsWith('/robots.txt'))).toHaveLength(1);
+    expect(sent.filter(({ path }) => path === page)).toHaveLength(3);
+  });
+
   it('leaves the job site alone for closed roles and past the limit', async () => {
     allow.jobSite = false;
-    expect((await use('get_posting', { id: 7 })).text).toMatch(/Wait a minute/);
+    expect((await use('get_posting', { id: 7 })).text).toMatch(/^Too many postings.*Wait a minute/);
+    expect(allowed.slice(-2)).toEqual(['member-1:greenhouse', 'greenhouse']);
+
+    // The member's own limit comes first, and doesn't use up what all members share.
+    allow.memberPosting = false;
+    allowed = [];
+    expect((await use('get_posting', { id: 7 })).text).toMatch(
+      /^You have read many.*Wait a minute/,
+    );
+    expect(allowed).toContain('member-1:greenhouse');
+    expect(allowed).not.toContain('greenhouse');
     answers[SOURCE] = () => Response.json(null);
     expect((await use('get_posting', { id: 7 })).text).toBe('There is no open role 7.');
     expect(sent.some(({ path }) => path === JOB)).toBe(false);

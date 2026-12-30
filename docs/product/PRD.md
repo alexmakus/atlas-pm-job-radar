@@ -91,7 +91,7 @@ Priority: **P0** = required for v1 launch · **P1** = v1 if time allows · **P2*
 | ID | Story | Priority | Acceptance criteria |
 |---|---|---|---|
 | AUTH-1 | As the admin, I invite a person by email so only people I choose can sign in. | P0 | Self sign-up is disabled. An invited email receives an invitation. Uninvited emails cannot create an account. |
-| AUTH-2 | As a member, I sign in with a one-time email link. | P0 | Link expires within 1 hour. A session persists for 30 days on the device. |
+| AUTH-2 | As a member, I sign in with a one-time email link. | P0 | Link expires within 1 hour. A session persists for 30 days on the device. The sign-in page gives the same answer whether or not the address has an invite, with what to do if no link arrives. |
 | AUTH-3 | As a member, I can sign in with Google if my Google email was invited. | P1 | The Google email must match an invited address, or sign-in is refused. |
 | AUTH-4 | As the admin, I remove a member and their access ends. | P0 | Removed users can't sign in. Their connected AI apps stop working immediately; their saved searches and digest history are deleted within 7 days. |
 | AUTH-5 | As the admin, I invite and remove members from an admin page instead of the database console. | P1 | Admin-only route; every action is logged. |

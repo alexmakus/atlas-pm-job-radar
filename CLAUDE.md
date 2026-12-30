@@ -7,7 +7,7 @@ Read before making changes:
 4. The engineering spec for the area you touch: `docs/engineering/*.md`.
 
 Rules:
-- Work on a branch and open a PR. Never push to `main`. Turn on auto-merge (squash) for every PR you open; it merges when CI is green, with no human approval, so run the full checks locally first and flag `[migration]`, `[workflow]` or `[spec]` in the title when they apply.
+- Work on a branch and open a PR. Never push to `main`. Turn on auto-merge (squash) for every PR you open; it merges when CI is green, with no human approval, so run the full checks locally first and flag `[migration]`, `[workflow]` or `[spec]` in the title when they apply. PRs that change `supabase/migrations/**` do NOT get auto-merge turned on: open them, say so to the owner, and merge only after the owner's OK.
 - Follow `CONTRIBUTING.md` (Conventional Commits, definition of done).
 - If you change behaviour described in a spec, update the spec in the same PR. If you make a significant technical decision, add an ADR.
 - **This repo is public.** Never commit secrets, member data, real email addresses, or personal information about the owner. Never print personal data in CI logs.

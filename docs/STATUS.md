@@ -30,6 +30,11 @@ Built on 2026-12-30, ahead of the original plan, at the owner's request ([ADR-00
 - **Claude works on the live site** (2026-12-30): connected as a custom connector, signed in and approved. `search_roles` with paging, `count_roles`, `get_role` and `find_companies` all answered with live data.
 - **Full postings** (`get_posting`, [ADR-0010](adr/0010-read-full-postings-on-request.md)): one real posting each was read from Greenhouse, Lever, Ashby, Oracle, Rippling and BambooHR, and Ashby also through Cloudflare's runtime on a computer. Three Workday employers were asked: Omnissa answers with a bot challenge, which we respect; Expedia and Capital One answered the same requests made by hand. **Still to do:** try it on the live site, where requests come from Cloudflare's addresses.
 - **Not tested:** ChatGPT and other AI apps.
+- **Hardened after the review of 2026-12-30:** a limit per caller's address before any token is checked, a limit per member on full postings, no following a job site to another address, a 2 MB cap on what is read, and robots.txt kept for an hour. Not tried on the live site.
+
+### Sign-in and headers, after the review of 2026-12-30
+- The sign-in page answers the same way for a member, an unopened invite and a stranger. Someone calling Supabase directly with the public key can still tell them apart; closing that needs a server in between.
+- The site's headers are written at build time, name our Supabase project only, and add HSTS. Every browser test now runs under them. Check the live site's headers after the first deploy: a wrong project address there would stop every search.
 
 **Not covered by the beta check**, so still to do on the live site, by the owner:
 - Time the first searches (SRCH-2 asks for under 1 second). The local database is much smaller and has no network in between.
@@ -44,9 +49,22 @@ After the live checks above, the beta can open. Then follow the [web app plan](e
 ## Check after the next nightly crawl
 Expect about 2,500 open roles and about 34 at VP level. Many more should have pay than the 1,150 expected before: since 2026-12-30 the crawler reads Ashby's salary field. On 61 of the 336 Ashby boards, roles with pay went from 26 to 91 of 130. Note the new total here. Roles that the new rules exclude close only after two complete crawls have missed them.
 
+### Crawl safety, from the review of 2026-12-30
+- A listed role whose location lookup answers with nothing is no longer dropped as if it were gone, Workday ids can't come from "2 Locations", and a repeated row no longer stands in for a missed job.
+- The run now fails, and says why, when under 80% of all boards were read (skipped ones count), a board couldn't be stored, or more than 20% of the open roles closed in one night. It writes its counts for the workflow to put in an issue.
+- **Waits for the database change:** naming boards that suddenly show none or under half of their open roles needs `open_roles` from `sync_registry`, and holding their absences happens in `ingest_board`. Until that migration merges, an empty answer from Lever or Workday two nights running still closes a board's roles.
+- The iCIMS "no results" wording was written from memory, not checked on a live board; no iCIMS board is in the registry yet.
+
 ## For the search page
 - About half the roles don't say whether they are remote, hybrid or onsite in a field we read (mostly Greenhouse and Oracle boards). The list says how many of these a workplace filter leaves out. The numbers beside the filters take one `search_facets` call after each new search.
 - Few roles have pay on some job systems. A pay filter keeps those unless the member turns that off.
+
+## For the owner, from the review of 2026-12-30
+These need the owner's GitHub account; the steps are in [OPERATIONS §6 to §8](engineering/OPERATIONS.md).
+- **Backups aren't live until the `BACKUP_PASSPHRASE` secret exists.** Until then the Sunday backup fails and opens an issue, and migrations apply with a warning and no backup. The restore was rehearsed on a local database, not on a hosted project.
+- **Production keys are still readable by any branch** until the `production` environment is restricted to `main` and the secrets are moved into it. The workflows already name the environment.
+- **Nothing makes a person look at a PR before it merges.** `CODEOWNERS` is in place but GitHub can't enforce it while agents and the owner share one account.
+- Not run on GitHub yet: the backup, the failure issues (crawl, migration, backup, weekly audit), the two-job company scan and the migration dry run.
 
 ## Known gaps
 - **Capital One** (about 245 PM roles): only 25 get their full office list each night; the rest show the main office, so some Wilmington and Philadelphia roles are missing from the Philadelphia view. Fix: look up a different 25 each night and have `ingest_board` keep locations found on earlier nights (needs a migration).
@@ -57,7 +75,7 @@ Expect about 2,500 open roles and about 34 at VP level. Many more should have pa
 - **Cities** are only recognised in Greater Philadelphia. Elsewhere `role_locations` has the state and the raw text. Plan step 10 adds metro areas.
 - **Industry** is filled in for 101 of 754 companies, so an industry filter would hide most roles.
 - **Headquarters** aren't filled in for any company, so `philly_remote` relies on the hand-curated flag.
-- Dependabot PRs #14 and #28 are open; #28 fails CI.
+- Dependabot PR #14 (Supabase CLI action, a major version) is open and needs a look by a person. TypeScript 7 is no longer proposed.
 - **Keyword search sees the start of a posting only:** the crawler keeps the first 700 characters, which often stop before the requirements.
 - **"New" can include old postings:** a role counts as first seen on the day we first manage to read it. On 2026-12-29 that was 219 Capital One roles at once, after the location fix of the evening before. Adding a company does the same. `posted_within_days` leaves them out.
 - **AI apps:** no tools for saved searches yet (MCP-4); they need plan step 8 first. For up to an hour after disconnecting, an app could still search the catalog on the database directly ([ADR-0009](adr/0009-mcp-oauth-on-cloudflare.md)).
@@ -67,8 +85,8 @@ Expect about 2,500 open roles and about 34 at VP level. Many more should have pa
 - `main` only takes branches that are up to date. After one PR merges, update the next one and let CI rerun.
 - The Supabase CLI version is fixed in `ci.yml` (twice) and `db-migrate.yml`. Dependabot doesn't update it, so raise both by hand, together.
 - Turn on auto-merge right after opening a PR (`gh pr merge --auto --squash`). GitHub refuses it once the checks have passed; then merge normally.
-- Merging a `[migration]` PR changes the production database. Say so to the owner first.
-- Pushing a branch starts these runs: `crawl/<name>` a crawl, `scan/seeds-<name>` or `scan/pending-<name>` a company scan.
+- Merging a `[migration]` PR changes the production database. Don't turn on auto-merge for it: say so to the owner and merge after his OK.
+- Crawls and scans start by hand from `main` only: `gh workflow run crawl.yml`, and `gh workflow run discovery.yml -f mode=full|seeds|pending`. Pushing a `crawl/` or `scan/` branch no longer starts anything.
 - The production service role has no table grants. Crawler writes go through SQL functions only.
 - Cloud sessions can't reach job sites or download GitHub artifacts. A session on the owner's computer can.
 - **Database rules since the review of 2026-12-30** (migration `20261230000005`): a board read counts once per run, however often the crawler sends it. A complete read that lacks more than half of a board's open roles (boards with 3 or more) is not believed for three nights in a row, so such roles close on the fifth night at the earliest. A token without a `members` row reads nothing. A takedown (`status: excluded`) closes the company's roles at the next crawl; they are deleted 180 days later, not at once.

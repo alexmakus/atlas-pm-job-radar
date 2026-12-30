@@ -25,7 +25,9 @@ export const smartrecruiters: Adapter = {
     const token = encodeURIComponent(board.token);
     const base = `https://api.smartrecruiters.com/v1/companies/${token}/postings`;
     if (!(await ctx.robotsAllowed(base))) throw new Error('disallowed by robots.txt');
-    const jobs: RawJob[] = [];
+    // By external id: paging by offset can repeat a posting when the list shifts.
+    const jobs = new Map<string, RawJob>();
+    let rows = 0;
     let total = 0;
     let boardName: string | undefined;
     for (let offset = 0; offset < (board.sampleLimit ?? MAX_JOBS); offset += PAGE) {
@@ -48,11 +50,13 @@ export const smartrecruiters: Adapter = {
         if (l?.remote) job.workplaceHint = 'Remote';
         if (p.typeOfEmployment?.label) job.employmentType = p.typeOfEmployment.label;
         if (p.releasedDate) job.postedAt = { value: p.releasedDate, precision: 'exact' };
-        jobs.push(job);
+        if (!jobs.has(job.externalId)) jobs.set(job.externalId, job);
       }
-      if (postings.length < PAGE || jobs.length >= total) break;
+      rows += postings.length;
+      if (postings.length < PAGE || rows >= total) break;
     }
-    const result: BoardFetchResult = { jobs, reportedTotal: total };
+    // Fewer distinct jobs than the total reads as truncated (completeness.ts).
+    const result: BoardFetchResult = { jobs: [...jobs.values()], reportedTotal: total };
     if (boardName) result.boardName = boardName;
     return result;
   },
