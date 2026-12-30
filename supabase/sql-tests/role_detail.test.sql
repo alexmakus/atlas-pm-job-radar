@@ -110,6 +110,50 @@ begin
 end $$;
 reset role;
 
+-- Pay comparison (WEB-15): other open, visible roles, same level and currency, 3 or more.
+do $$
+declare
+  board bigint := (select id from public.boards where token = 'zz-on');
+  got jsonb;
+begin
+  -- An empty catalog for this level, whatever else the database holds.
+  update public.roles set level = 'vp' where url like 'https://x.test/%';
+  if exists (select 1 from public.roles where level = 'vp' and url not like 'https://x.test/%') then
+    raise exception 'this test needs a database without other VP roles';
+  end if;
+  insert into public.roles (board_id, external_id, title, family, level, classifier_version, url,
+    pay_min, pay_max, pay_currency) values
+    (board, 'p1', 'VP', 'pm', 'vp', 't', 'https://y.test/1', 100000, 140000, 'USD'),  -- 120k
+    (board, 'p2', 'VP', 'pm', 'vp', 't', 'https://y.test/2', null, 200000, 'USD'),    -- 200k
+    (board, 'p3', 'VP', 'pm', 'vp', 't', 'https://y.test/3', null, null, null),
+    (board, 'p4', 'VP', 'pm', 'vp', 't', 'https://y.test/4', 900000, 900000, 'CAD'),
+    (board, 'p5', 'PM', 'pm', 'pm', 't', 'https://y.test/5', 900000, 900000, 'USD');
+  set local role authenticated;
+  got := pg_temp.detail('open');
+  reset role;
+  if got -> 'pay_comparison' <> 'null'::jsonb then
+    raise exception 'FAIL: compared with only two roles: %', got -> 'pay_comparison';
+  end if;
+
+  insert into public.roles (board_id, external_id, title, family, level, classifier_version, url,
+    pay_min, pay_max, pay_currency) values
+    (board, 'p6', 'VP', 'pm', 'vp', 't', 'https://y.test/6', 150000, null, 'USD');    -- 150k
+  set local role authenticated;
+  got := pg_temp.detail('open');
+  reset role;
+  if got -> 'pay_comparison' is distinct from '{"others": 3, "median": 150000}'::jsonb then
+    raise exception 'FAIL: pay comparison: %', got -> 'pay_comparison';
+  end if;
+
+  update public.roles set pay_min = null, pay_max = null where url = 'https://x.test/open';
+  set local role authenticated;
+  got := pg_temp.detail('open');
+  reset role;
+  if got -> 'pay_comparison' <> 'null'::jsonb then
+    raise exception 'FAIL: a role without pay was compared: %', got -> 'pay_comparison';
+  end if;
+end $$;
+
 -- An admin gets the same answers as a member.
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000ad","role":"authenticated"}', true);
 set local role authenticated;

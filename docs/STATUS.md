@@ -1,6 +1,6 @@
 # Status and next steps
 
-Last updated 2026-12-29. This is the handoff between work sessions: read it first, and update it in the same PR as the work.
+Last updated 2026-12-30. This is the handoff between work sessions: read it first, and update it in the same PR as the work.
 
 ## Where things stand
 - **Crawler (M0, M2 core): live.** `crawl.yml` runs nightly at 06:23 UTC (GitHub often starts it hours late). The first full crawl, on 2026-12-28, read 735 of 759 boards in full and found 2,344 open roles.
@@ -19,6 +19,7 @@ Last updated 2026-12-29. This is the handoff between work sessions: read it firs
 - [x] **Crawl status page** (plan step 6, ADM-1): at `/admin`, linked from an admin's account page. Last run, boards that need attention, recent nights. The database refuses members and signed-out visitors. Tried with made-up data in a local database as an admin and as a member, at 360 and 1200 px.
 - [x] **Beta check** (plan step 7): 62 browser tests on the built site with a local Supabase, at a computer's and a phone's size. They cover the P0 stories AUTH-1, AUTH-2, AUTH-4, SRCH-1 to SRCH-4 and SRCH-8, and check every screen with axe in both themes. Lighthouse on the list page, as a phone on slow 4G with nothing cached: performance 97, accessibility 100 (target: 85).
 - [x] **Redesign** (plan step 7b, WEB-23): white or near-black ground, hairlines, Geist, a workplace band with counts, pay drawn on one scale with a slider, a days-open ring, and a switch between Colour and Mono. Both follow the device's light or dark setting. Looked at with made-up roles in all four combinations from 320 to 1920 px, on a production build with the real security headers, in Chrome only. Three panels now need 1160 px instead of 900.
+- [ ] **Option counts and pay comparison** (plan steps 11 and 13, WEB-12 and 15): the database part is done, `search_facets` and `pay_comparison` in `role_detail`. 40 to 90 ms on 30,000 synthetic roles, where its counts agreed with `search_roles`. The page comes next.
 
 **Not covered by the beta check**, so still to do on the live site, by the owner:
 - Time the first searches (SRCH-2 asks for under 1 second). The local database is much smaller and has no network in between.
