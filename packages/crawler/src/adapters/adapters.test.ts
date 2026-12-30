@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { normalizeJob } from '../normalize.js';
 import { board, fakeCtx } from '../test-utils.js';
 import { ashby } from './ashby.js';
 import { greenhouse } from './greenhouse.js';
@@ -127,5 +128,109 @@ describe('ashby', () => {
     const partial = fakeCtx(() => ({ body: { jobs: [] } }));
     const p = await ashby.fetchBoard(board('ashby', 'acme'), partial);
     expect(ashby.completeness(p)).toBe('truncated');
+  });
+
+  describe('pay', () => {
+    const part = (
+      compensationType: string,
+      minValue: number | null,
+      maxValue: number | null,
+      more: object = {},
+    ) => ({
+      compensationType,
+      minValue,
+      maxValue,
+      interval: '1 YEAR',
+      currencyCode: 'USD',
+      summary: '',
+      ...more,
+    });
+    const read = async (tiers: object[][], country = 'United States') => {
+      const ctx = fakeCtx(() => ({
+        body: {
+          jobs: [
+            {
+              id: 'a1',
+              title: 'Senior Product Manager',
+              jobUrl: 'https://jobs.ashbyhq.com/acme/a1',
+              location: country,
+              address: { postalAddress: { addressCountry: country } },
+              compensation: { compensationTiers: tiers.map((components) => ({ components })) },
+            },
+          ],
+          apiVersion: '1',
+        },
+      }));
+      const [job] = (await ashby.fetchBoard(board('ashby', 'acme'), ctx)).jobs;
+      if (!job) throw new Error('no job');
+      return { pay: job.pay, role: normalizeJob(job) };
+    };
+
+    it('reads base salary and leaves out equity, bonus and commission', async () => {
+      const { pay, role } = await read([
+        [
+          part('EquityCashValue', 50000, 90000),
+          part('Bonus', 20000, 30000),
+          part('Commission', null, null),
+          part('Salary', 185300, 297400),
+        ],
+      ]);
+      expect(pay).toEqual({
+        min: 185300,
+        max: 297400,
+        currency: 'USD',
+        period: 'year',
+        source: 'ats_field',
+      });
+      expect(role).toMatchObject({ pay_min: 185300, pay_max: 297400, pay_source: 'ats_field' });
+    });
+
+    it('spreads several tiers into one range', async () => {
+      const { pay } = await read([
+        [part('Salary', 179900, 269900)],
+        [part('Salary', 168200, 252200)],
+      ]);
+      expect(pay).toMatchObject({ min: 168200, max: 269900 });
+    });
+
+    it("never mixes currencies, and takes the one of the job's country", async () => {
+      const tiers = [
+        [part('Salary', 90000, 110000, { currencyCode: 'GBP' })],
+        [part('Salary', 180000, 220000)],
+        [part('Salary', 170000, 200000, { currencyCode: 'CAD' })],
+      ];
+      expect((await read(tiers)).pay).toMatchObject({ min: 180000, max: 220000, currency: 'USD' });
+      expect((await read(tiers, 'Canada')).pay).toMatchObject({
+        min: 170000,
+        max: 200000,
+        currency: 'CAD',
+      });
+    });
+
+    it('prefers yearly pay, and other periods never become a yearly amount', async () => {
+      const hourly = part('Salary', 60, 80, { interval: '1 HOUR' });
+      expect((await read([[hourly], [part('Salary', 120000, 150000)]])).pay).toMatchObject({
+        min: 120000,
+        period: 'year',
+      });
+      const only = await read([[hourly]]);
+      expect(only.pay).toMatchObject({ min: 60, max: 80, period: 'hour' });
+      expect(only.role?.pay_min).toBeNull();
+      const monthly = await read([[part('Salary', 41000, 45000, { interval: '1 MONTH' })]]);
+      expect(monthly.role?.pay_min).toBeNull();
+    });
+
+    it.each([
+      ['on-target earnings', part('Salary', 383000, 425000, { summary: 'OTE $383K – $425K' })],
+      ['total package', part('Salary', 200000, 300000, { summary: 'Total Package $200K – $300K' })],
+      ['a one-off payment', part('Salary', 50000, 60000, { interval: '1 TIME' })],
+      ['an empty range', part('Salary', null, null)],
+    ])('has no pay for %s', async (_, component) => {
+      expect((await read([[component]])).pay).toBeUndefined();
+    });
+
+    it('has no pay when the employer hides it', async () => {
+      expect((await read([])).pay).toBeUndefined();
+    });
   });
 });
