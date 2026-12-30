@@ -48,6 +48,13 @@ Expect about 2,500 open roles and about 34 at VP level. Many more should have pa
 - About half the roles don't say whether they are remote, hybrid or onsite in a field we read (mostly Greenhouse and Oracle boards). The list says how many of these a workplace filter leaves out. The numbers beside the filters take one `search_facets` call after each new search.
 - Few roles have pay on some job systems. A pay filter keeps those unless the member turns that off.
 
+## For the owner, from the review of 2026-12-30
+These need the owner's GitHub account; the steps are in [OPERATIONS §6 to §8](engineering/OPERATIONS.md).
+- **Backups aren't live until the `BACKUP_PASSPHRASE` secret exists.** Until then the Sunday backup fails and opens an issue, and migrations apply with a warning and no backup. The restore was rehearsed on a local database, not on a hosted project.
+- **Production keys are still readable by any branch** until the `production` environment is restricted to `main` and the secrets are moved into it. The workflows already name the environment.
+- **Nothing makes a person look at a PR before it merges.** `CODEOWNERS` is in place but GitHub can't enforce it while agents and the owner share one account.
+- Not run on GitHub yet: the backup, the failure issues (crawl, migration, backup, weekly audit), the two-job company scan and the migration dry run.
+
 ## Known gaps
 - **Capital One** (about 245 PM roles): only 25 get their full office list each night; the rest show the main office, so some Wilmington and Philadelphia roles are missing from the Philadelphia view. Fix: look up a different 25 each night and have `ingest_board` keep locations found on earlier nights (needs a migration).
 - **Workday** refuses many requests from GitHub's servers. The first two full crawls skipped 18 and 19 of its 36 boards. Since 2026-12-29 the crawl tries throttled boards once more at the end; after the next crawl, check "Not reached" for Workday on the crawl status page. About 120 employers wait in `data/seeds/boards.csv`. Idea to test: run that scan from the owner's computer, within the crawling policy.
@@ -57,7 +64,7 @@ Expect about 2,500 open roles and about 34 at VP level. Many more should have pa
 - **Cities** are only recognised in Greater Philadelphia. Elsewhere `role_locations` has the state and the raw text. Plan step 10 adds metro areas.
 - **Industry** is filled in for 101 of 754 companies, so an industry filter would hide most roles.
 - **Headquarters** aren't filled in for any company, so `philly_remote` relies on the hand-curated flag.
-- Dependabot PRs #14 and #28 are open; #28 fails CI.
+- Dependabot PR #14 (Supabase CLI action, a major version) is open and needs a look by a person. TypeScript 7 is no longer proposed.
 - **Keyword search sees the start of a posting only:** the crawler keeps the first 700 characters, which often stop before the requirements.
 - **"New" can include old postings:** a role counts as first seen on the day we first manage to read it. On 2026-12-29 that was 219 Capital One roles at once, after the location fix of the evening before. Adding a company does the same. `posted_within_days` leaves them out.
 - **AI apps:** no tools for saved searches yet (MCP-4); they need plan step 8 first. For up to an hour after disconnecting, an app could still search the catalog on the database directly ([ADR-0009](adr/0009-mcp-oauth-on-cloudflare.md)).
@@ -67,7 +74,7 @@ Expect about 2,500 open roles and about 34 at VP level. Many more should have pa
 - `main` only takes branches that are up to date. After one PR merges, update the next one and let CI rerun.
 - The Supabase CLI version is fixed in `ci.yml` (twice) and `db-migrate.yml`. Dependabot doesn't update it, so raise both by hand, together.
 - Turn on auto-merge right after opening a PR (`gh pr merge --auto --squash`). GitHub refuses it once the checks have passed; then merge normally.
-- Merging a `[migration]` PR changes the production database. Say so to the owner first.
-- Pushing a branch starts these runs: `crawl/<name>` a crawl, `scan/seeds-<name>` or `scan/pending-<name>` a company scan.
+- Merging a `[migration]` PR changes the production database. Don't turn on auto-merge for it: say so to the owner and merge after his OK.
+- Crawls and scans start by hand from `main` only: `gh workflow run crawl.yml`, and `gh workflow run discovery.yml -f mode=full|seeds|pending`. Pushing a `crawl/` or `scan/` branch no longer starts anything.
 - The production service role has no table grants. Crawler writes go through SQL functions only.
 - Cloud sessions can't reach job sites or download GitHub artifacts. A session on the owner's computer can.

@@ -75,6 +75,11 @@ jobs:
         run: supabase start --exclude edge-runtime,imgproxy,logflare,postgres-meta,realtime,storage-api,studio,supavisor,vector > /dev/null
       # Uses the Chrome that comes with the runner.
       - run: pnpm --filter @radar/web e2e
+      # The list page's speed as a phone on slow 4G (ROADMAP M3 asks for 85). A shared runner
+      # is slower than a laptop, so a low score here warns and doesn't block the merge.
+      - name: Lighthouse (warning only)
+        continue-on-error: true
+        run: pnpm --filter @radar/web lighthouse
 
   # Not a required check, and it never fails. The site deploys from Cloudflare and the
   # migration applies from db-migrate.yml on the same merge, in no fixed order.

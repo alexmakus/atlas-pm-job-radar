@@ -32,7 +32,7 @@ We don't collect resumes, applications, application statuses or notes, phone num
 - **Dependencies:**
   - Dependabot for npm and GitHub Actions.
   - Actions pinned to commit SHAs.
-  - `pnpm audit` in CI (fail on high severity).
+  - `pnpm audit` once a week and on PRs that change dependencies (`audit.yml`, high severity; not a required check, so a new advisory can't block an urgent fix).
 - **Web:**
   - Strict Content-Security-Policy via `_headers` (self + Supabase + Resend tracking off).
   - Escape all ATS-provided HTML. Descriptions are stored as sanitized plain text.
