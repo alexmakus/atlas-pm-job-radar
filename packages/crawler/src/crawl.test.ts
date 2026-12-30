@@ -93,6 +93,113 @@ describe('crawlBoard', () => {
   });
 });
 
+describe('suspicious drops (ADR-0006: an empty answer is not a closed board)', () => {
+  const postings = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      id: String(i),
+      text: 'Product Manager',
+      hostedUrl: 'https://x',
+      categories: { location: 'Austin, TX' },
+    }));
+  const read = (platform: 'lever' | 'rippling' | 'workday', body: unknown, openRoles?: number) =>
+    crawlBoard(
+      {
+        ...board(platform, platform === 'workday' ? 'a|wd1|b' : 'a'),
+        ...(openRoles && { openRoles }),
+      },
+      fakeCtx(() => ({ body })),
+    );
+  it.each([
+    ['lever', []],
+    ['rippling', []],
+    ['workday', { total: 0, jobPostings: [] }],
+  ] as const)('an empty %s board that had open roles closes nothing', async (platform, body) => {
+    const r = await read(platform, body, 5);
+    expect(r).toMatchObject({ outcome: 'success_truncated', suspiciousDrop: true, roles: [] });
+  });
+  it('fewer than half the known roles is a drop; half is not', async () => {
+    expect(await read('lever', postings(2), 6)).toMatchObject({
+      outcome: 'success_truncated',
+      suspiciousDrop: true,
+    });
+    expect((await read('lever', postings(2), 6)).roles).toHaveLength(2);
+    expect(await read('lever', postings(3), 6)).toMatchObject({
+      outcome: 'success_complete',
+      suspiciousDrop: false,
+    });
+  });
+  it('counts in-scope roles, not rows', async () => {
+    const others = postings(9).map((p) => ({ ...p, text: 'Data Engineer' }));
+    expect(await read('lever', others, 4)).toMatchObject({
+      outcome: 'success_truncated',
+      suspiciousDrop: true,
+      items: 9,
+    });
+  });
+  it('leaves small boards alone', async () => {
+    expect(await read('lever', [], 2)).toMatchObject({
+      outcome: 'success_complete',
+      suspiciousDrop: false,
+    });
+  });
+  it('is off when the open-role count is not known', async () => {
+    expect(await read('lever', [])).toMatchObject({
+      outcome: 'success_complete',
+      suspiciousDrop: false,
+    });
+  });
+  it('never turns a failure or a truncated read into anything else', async () => {
+    const failed = await crawlBoard(
+      { ...board('lever', 'a'), openRoles: 5 },
+      fakeCtx(() => ({ status: 500 })),
+    );
+    expect(failed).toMatchObject({ outcome: 'failed', suspiciousDrop: false });
+    // Already truncated (fewer jobs than the reported total): not a drop on top of that.
+    const cut = await read('workday', { total: 9, jobPostings: [] }, 5);
+    expect(cut).toMatchObject({ outcome: 'success_truncated', suspiciousDrop: false });
+  });
+});
+
+describe('a detail lookup that yields no locations', () => {
+  const ctxFor = (externalPath: string, detail: { status?: number; body?: unknown }) =>
+    fakeCtx((u) =>
+      u.pathname.endsWith('/jobs')
+        ? {
+            body: {
+              total: 1,
+              jobPostings: [
+                { title: 'Product Manager', externalPath, locationsText: '2 Locations' },
+              ],
+            },
+          }
+        : detail,
+    );
+  const elsewhere = '/job/United-Kingdom---Remote/PM_R1';
+  it.each([
+    ['is gone (404)', { status: 404 }],
+    ['has no posting', { body: {} }],
+    ['has no locations', { body: { jobPostingInfo: { title: 'Product Manager' } } }],
+  ])('keeps the board from closing roles when the detail %s', async (_, detail) => {
+    const r = await crawlBoard(board('workday', 'a|wd1|b'), ctxFor(elsewhere, detail));
+    expect(r).toMatchObject({ outcome: 'success_truncated', roles: [] });
+  });
+  it('falls back to the main location, which keeps the role and the board complete', async () => {
+    const r = await crawlBoard(
+      board('workday', 'a|wd1|b'),
+      ctxFor('/job/New-York-NY/PM_R1', { status: 404 }),
+    );
+    expect(r.outcome).toBe('success_complete');
+    expect(r.roles[0]?.locations[0]).toMatchObject({ raw: 'New York, NY' });
+  });
+  it('still drops a role whose detail names places elsewhere', async () => {
+    const r = await crawlBoard(
+      board('workday', 'a|wd1|b'),
+      ctxFor(elsewhere, { body: { jobPostingInfo: { location: 'London, UK' } } }),
+    );
+    expect(r).toMatchObject({ outcome: 'success_complete', roles: [] });
+  });
+});
+
 describe('vague Workday locations', () => {
   const list = (paths: string[]) => (u: URL) =>
     u.pathname.endsWith('/jobs')
@@ -239,5 +346,61 @@ describe('createDb', () => {
     const fresh = capture('sb_secret_x');
     await fresh.db.startRun();
     expect(fresh.auth()).toBeNull();
+  });
+});
+
+describe('database retries', () => {
+  const args = { p_run_id: 7, p_board_id: 3, p_outcome: 'success_complete', p_jobs: [] };
+  const dbWith = (answers: Array<() => Response>) => {
+    const sent: Array<{ url: string; body: string }> = [];
+    const f = (async (url: string, init?: RequestInit) => {
+      sent.push({ url, body: String(init?.body) });
+      const answer = answers[sent.length - 1];
+      if (!answer) throw new Error('unexpected call');
+      return answer();
+    }) as typeof fetch;
+    return { db: createDb('https://p.test/', 'sb_secret_x', f), sent };
+  };
+  const counts = () => new Response(JSON.stringify({ opened: 0, updated: 0, closed: 0 }));
+  const dropped = () => {
+    throw new TypeError('fetch failed', { cause: { code: 'ECONNRESET' } });
+  };
+  const withTimers = async <T>(run: () => Promise<T>): Promise<T> => {
+    vi.useFakeTimers();
+    try {
+      const pending = run();
+      pending.catch(() => {});
+      await vi.runAllTimersAsync();
+      return await pending;
+    } finally {
+      vi.useRealTimers();
+    }
+  };
+
+  // The first attempt may have been applied before the connection dropped, so `ingest_board`
+  // can run twice for one board. The client sends the same (run_id, board_id) again and
+  // relies on the database to apply it once; it must not count a role as missing twice.
+  it('sends ingest_board again, unchanged, after a dropped connection or a 5xx', async () => {
+    const { db, sent } = dbWith([dropped, () => new Response('busy', { status: 503 }), counts]);
+    expect(await withTimers(() => db.rpc('ingest_board', args))).toEqual({
+      opened: 0,
+      updated: 0,
+      closed: 0,
+    });
+    expect(sent).toHaveLength(3);
+    expect(new Set(sent.map((s) => s.url))).toEqual(
+      new Set(['https://p.test/rest/v1/rpc/ingest_board']),
+    );
+    expect(new Set(sent.map((s) => s.body))).toEqual(new Set([JSON.stringify(args)]));
+  });
+  it('does not retry a request the database rejected', async () => {
+    const { db, sent } = dbWith([() => new Response('bad', { status: 400 })]);
+    await expect(db.rpc('ingest_board', args)).rejects.toThrow('ingest_board failed: 400');
+    expect(sent).toHaveLength(1);
+  });
+  it('gives up after four attempts', async () => {
+    const { db, sent } = dbWith([dropped, dropped, dropped, dropped]);
+    await expect(withTimers(() => db.rpc('ingest_board', args))).rejects.toThrow('ECONNRESET');
+    expect(sent).toHaveLength(4);
   });
 });

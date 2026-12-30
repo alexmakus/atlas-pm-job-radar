@@ -4,7 +4,7 @@
 |---|---|
 | Package | `packages/crawler` |
 | Runs | nightly GitHub Actions workflow `crawl.yml` (05:00 UTC) + manual dispatch |
-| Last updated | 2026-12-15 |
+| Last updated | 2026-12-30 |
 
 ## 1. Principles
 
@@ -44,10 +44,10 @@ Endpoint details and pitfalls are in [ATS reference notes](ats-reference.md). Pr
 | Greenhouse | P0 | `GET boards-api.greenhouse.io/v1/boards/{t}/jobs?content=true&nc=…` | `first_published` (exact) | `meta.total == jobs.length` | ≤ 1 req/s overall; backoff on 429 |
 | Lever | P0 | `GET api.lever.co/v0/postings/{t}?mode=json&skip&limit=100` | `createdAt` (exact) | pages until short page | 2 req/s |
 | Ashby | P0 | `GET api.ashbyhq.com/posting-api/job-board/{t}?includeCompensation=true` | `publishedAt` (exact) | JSON parses fully | 2 req/s |
-| Workday CXS | P0 | `POST {tenant}.{wdN}.myworkdayjobs.com/wday/cxs/{tenant}/{site}/jobs` with `searchText` per query term, `limit 20`, paginate | `postedOn` (relative → day) | sum of pages == `total` | 1 req/s per tenant |
+| Workday CXS | P0 | `POST {tenant}.{wdN}.myworkdayjobs.com/wday/cxs/{tenant}/{site}/jobs` with `searchText` per query term, `limit 20`, paginate | `postedOn` (relative → day) | distinct jobs == `total` | 1 req/s per tenant |
 | Oracle Recruiting Cloud | P0 | `GET {host}/hcmRestApi/resources/latest/recruitingCEJobRequisitions?...findReqs;siteNumber={site},keyword={kw},limit=200,offset` | `PostedDate` (day) | `TotalJobsCount` | 1 req/s per host |
 | SmartRecruiters | P0 | `GET api.smartrecruiters.com/v1/companies/{t}/postings` | `releasedDate` (exact) | `totalFound` | 1 req/s; check robots policy first |
-| iCIMS | P0 | `GET careers-{t}.icims.com/jobs/search?ss=1&in_iframe=1&searchKeyword=…` (HTML) | none | pagination exhausted | 0.5 req/s |
+| iCIMS | P0 | `GET careers-{t}.icims.com/jobs/search?ss=1&in_iframe=1&searchKeyword=…` (HTML) | none | a page adds nothing new; an empty first page must say nothing matched | 0.5 req/s |
 | SAP SuccessFactors RMK | P0 | server-rendered category/search pages + `/job/…` pages (HTML) | sometimes "Date:" | pagination exhausted | 0.5 req/s; robots.txt |
 | Eightfold | P1 | `GET {host}/api/apply/v2/jobs?domain=…&query=product` | `t_update` | count | 1 req/s |
 | Phenom | P1 | prefer the Workday/Oracle back end; else `{host}/api/jobs?keywords=` | `createDate` | — | 0.5 req/s |
@@ -80,6 +80,17 @@ registry sync → plan shards → for each board: fetch → parse → normalize 
 - Retries: up to 3 with exponential backoff and jitter on network errors, 429, and 5xx. `Retry-After` is honoured.
 - Outcome per board: `success_complete`, `success_truncated`, `failed`, `skipped`, `disabled`.
 - Only `success_complete` results may drive role **closure**. Truncated results may add or update roles but never close them.
+
+### 4.3 What counts as a complete read
+A read is `success_complete` only when all of these hold; otherwise it is `success_truncated` (`completeness.ts`, `crawl.ts`):
+- **Evidence from the board.** The number of *distinct* jobs (by external id) reaches the total the ATS reported, or the adapter saw the end of the list. Rows are not enough: Workday, Oracle and SmartRecruiters page by offset, and a list that shifts between pages repeats one job in place of another.
+- **An empty page proves nothing by itself.** iCIMS: a first page with no rows we can read is complete only if it says that nothing matched ("no jobs were found…"). An error page, a bot wall or a new layout is `unknown`.
+- **Every listed in-scope role could be placed.** When a vague location ("3 Locations") can't be looked up, because the lookup failed, answered with no posting or with no locations, or the nightly cap of 25 was reached, the role's main location is used. If that isn't in the US or Canada either, the role is unreadable tonight and the board is not complete.
+- **No suspicious drop.** If the board is known to have 3 or more open roles and the read finds none of them in scope, or fewer than half that number, the read is reported as truncated and named in the run summary as a suspicious drop. It still adds and updates roles. This check only ever takes away the right to close.
+  - *As built:* the check needs the board's open-role count (`Board.openRoles`). The crawler takes it from an `open_roles` column in the rows `sync_registry` returns; that function doesn't return it yet, so the check is off in production until it does. Until then an API that answers 200 with an empty list (Lever `[]`, Rippling `[]`, Workday `total: 0`) still reads as complete.
+  - A board that really did lose most of its roles stays truncated, and its roles open, until someone looks at it. Nothing releases it automatically yet.
+
+Workday external ids come from the posting's bullet fields when one looks like a requisition id (letters, an optional dash, digits, and no spaces), otherwise from the end of the posting's path. Tenant and site in a Workday token may only hold letters, digits, `_` and `-`.
 
 ## 5. Role classification
 
@@ -134,16 +145,20 @@ Implemented in SQL (`ingest_board`), one transaction per board; tested in `supab
 | Reopen | a closed role seen again with the same id → `status=open`, `closed_at=null` (not a repost) |
 | Board disabled/removed | roles stay as they are; flagged `board_inactive` and hidden from member search at once |
 
-## 9. Health checks (finalizer)
+## 9. Health checks
 
-A GitHub issue (label `crawl-health`) is opened or updated when any of these happen:
-- The run fails or doesn't finish within 4 h.
-- Board success rate < 97%.
-- Active roles drop by > 20% day-over-day.
-- Any single platform's success rate < 80%.
-- A board has failed 5 nights in a row (listed in the issue, with a suggested action).
+**As built** (`health.ts`, `cli/crawl.ts`). The crawl ends unhealthy (exit code 1, run stored as `failed`) when any of these is true:
+- Fewer than 80% of the boards were read. Every board counts, including skipped ones (throttled, or not reached in time); complete and truncated reads both count as read. A normal night, with a couple of dozen Workday boards throttled, stays far above this.
+- A board's result could not be stored in the database.
+- More than 20% of the roles that were open before the run were closed by it. The number open before comes from the boards' open-role counts when the database sends them, otherwise from the total after the run, less the roles opened, plus the roles closed.
 
-The run summary (counts only) goes to the job summary. **No member data is ever logged.**
+The job summary shows: boards read out of all boards and the rate, truncated, failed and skipped boards, suspicious drops (§4.3) with the boards' names, roles closed, boards not stored, and for each platform its boards, success rate, truncated, failed, skipped and roles. Counts and board names only. **No member data is ever logged.**
+
+When `$GITHUB_OUTPUT` is set the crawl also writes these step outputs, for the workflow to act on: `healthy` (`true`/`false`), `success_rate` (percent, one decimal), `failed`, `skipped`, `truncated`, `closed`, `suspicious_drops`, `write_errors` (all counts) and `reasons` (why it is unhealthy; empty when healthy).
+
+Database calls are retried on network errors, timeouts, 429 and 5xx, so `ingest_board` can arrive twice for one board. The database is responsible for applying it once per `(run_id, board_id)`.
+
+**Not built yet** (planned): the per-platform threshold (any platform under 80%), the 97% warning level, and listing boards that failed 5 nights in a row. Opening or updating a GitHub issue (label `crawl-health`) from the outputs above is the workflow's job (`crawl.yml`).
 
 ## 10. Configuration
 
@@ -155,6 +170,6 @@ The run summary (counts only) goes to the job summary. **No member data is ever 
 ## 11. Testing
 
 - Fixture-based adapter tests: recorded responses per platform, including truncated, empty, 404, 429 and malformed responses.
-- Lifecycle property tests: a failed or truncated fetch never closes a role.
+- Lifecycle property tests: a failed or truncated fetch never closes a role. Unit tests cover empty and collapsed reads, repeated rows, detail lookups that return nothing, and run health.
 - Classifier: labelled set of ≥ 500 titles with expected family and level; CI fails below 95% precision or 90% recall.
 - Location: table tests for tricky cases (Newark DE vs NJ, Wilmington DE vs NC, "Remote - US/Canada", Philadelphia vs New Philadelphia OH).

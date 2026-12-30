@@ -7,12 +7,17 @@
  *   pnpm crawl --dry-run --review-out jobs.jsonl  also saves what the rules see for every
  *                         title with "product" in it (TEST_PLAN §3)
  *   Options: --limit N, --platforms a,b, --max-minutes 170
+ *
+ * Exits non-zero when the run is unhealthy (health.ts), and writes `healthy`, `success_rate`,
+ * `failed`, `skipped`, `truncated`, `closed`, `suspicious_drops`, `write_errors` and `reasons`
+ * to `$GITHUB_OUTPUT` when that is set.
  */
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
-import { crawlAll, interleave, type BoardOutcome } from '../crawl.js';
+import { crawlAll, interleave } from '../crawl.js';
 import { createDb } from '../db.js';
+import { assess, githubOutputs, healthMarkdown, newTally, record } from '../health.js';
 import { consoleLogger, createFetchCtx } from '../http.js';
 import { loadRegistry } from '../registry.js';
 import { reviewRecord } from '../review.js';
@@ -54,6 +59,8 @@ interface BoardRow {
   company_id: number;
   platform: Platform;
   token: string;
+  /** Roles open on the board before this run. Sent once `sync_registry` returns it. */
+  open_roles?: number | null;
 }
 const rows: BoardRow[] = db
   ? await db.rpc<BoardRow[]>('sync_registry', { p_companies: registry })
@@ -75,6 +82,7 @@ const boards = interleave(
       companyId: r.company_id,
       platform: r.platform,
       token: r.token,
+      ...(typeof r.open_roles === 'number' && { openRoles: r.open_roles }),
     })),
 );
 const reviewOut = values['review-out'];
@@ -89,30 +97,26 @@ if (reviewOut) {
 const runId = db ? await db.startRun() : 0;
 consoleLogger.info('crawl starting', { runId, boards: boards.length });
 
-const outcomes: Record<BoardOutcome, number> = {
-  success_complete: 0,
-  success_truncated: 0,
-  failed: 0,
-  skipped: 0,
-};
-const byPlatform: Record<string, { ok: number; failed: number; roles: number }> = {};
+const tally = newTally();
 const counts = { opened: 0, updated: 0, closed: 0 };
 let roles = 0;
 let done = 0;
-let writeErrors = 0;
 
 await crawlAll(
   boards,
   ctx,
   async (r) => {
     const name = `${r.board.platform}:${r.board.token}`;
-    outcomes[r.outcome]++;
-    const p = (byPlatform[r.board.platform] ??= { ok: 0, failed: 0, roles: 0 });
-    if (r.outcome === 'failed') p.failed++;
-    else if (r.outcome !== 'skipped') p.ok++;
-    p.roles += r.roles.length;
+    record(tally, r);
     roles += r.roles.length;
     if (r.outcome === 'failed') consoleLogger.warn('board failed', { board: name, error: r.error });
+    if (r.suspiciousDrop) {
+      consoleLogger.warn('suspicious drop: nothing closed', {
+        board: name,
+        openRoles: r.board.openRoles,
+        found: r.roles.length,
+      });
+    }
     if (db) {
       try {
         const c = await db.rpc<typeof counts>('ingest_board', {
@@ -130,7 +134,7 @@ await crawlAll(
         counts.updated += c.updated;
         counts.closed += c.closed;
       } catch (err) {
-        writeErrors++;
+        tally.writeErrors++;
         consoleLogger.error('could not store board', { board: name, error: String(err) });
       }
     }
@@ -142,54 +146,74 @@ await crawlAll(
       inspect: (board: Board, jobs: readonly RawJob[]) => {
         const company = registry[board.companyId];
         for (const job of jobs) {
-          const record = reviewRecord(board, company?.slug ?? '', job);
-          if (record) appendFileSync(reviewOut, `${JSON.stringify(record)}\n`);
+          const line = reviewRecord(board, company?.slug ?? '', job);
+          if (line) appendFileSync(reviewOut, `${JSON.stringify(line)}\n`);
         }
       },
     }),
   },
 );
 
-const attempted = done - outcomes.skipped;
-const successRate = attempted ? 1 - outcomes.failed / attempted : 0;
-// Health threshold from CRAWLER §9 is 97%; below 80% something systemic is wrong.
-const healthy = successRate >= 0.8 && writeErrors === 0;
-const totals = db
-  ? await db.rpc<Record<string, number>>('finalize_run', {
-      p_run_id: runId,
-      p_status: healthy ? 'succeeded' : 'failed',
-      p_counts: counts,
-    })
-  : {};
+tally.closed = counts.closed;
+// Roles open before the run: the boards' own counts when the database sends them.
+if (db && boards.length && boards.every((b) => b.openRoles !== undefined)) {
+  tally.openBefore = boards.reduce((n, b) => n + (b.openRoles ?? 0), 0);
+}
+let health = assess(tally);
+const finalize = async (ok: boolean): Promise<Record<string, number>> =>
+  db
+    ? db.rpc<Record<string, number>>('finalize_run', {
+        p_run_id: runId,
+        p_status: ok ? 'succeeded' : 'failed',
+        p_counts: counts,
+      })
+    : {};
+let totals = await finalize(health.healthy);
+// Otherwise work it out from the total after the run, and correct the run's status if the
+// share of roles closed turns out to be too high.
+if (db && tally.openBefore === null && typeof totals.open_roles === 'number') {
+  tally.openBefore = totals.open_roles - counts.opened + counts.closed;
+  const late = assess(tally);
+  if (late.healthy !== health.healthy) totals = await finalize(late.healthy);
+  health = late;
+}
 const summary = {
   runId,
   minutes: Math.round((Date.now() - started) / 60_000),
-  ...outcomes,
-  successRate: `${(successRate * 100).toFixed(1)}%`,
+  boards: health.boards,
+  succeeded: health.succeeded,
+  truncated: health.truncated,
+  failed: health.failed,
+  skipped: health.skipped,
+  successRate: `${(health.successRate * 100).toFixed(1)}%`,
+  suspiciousDrops: tally.suspiciousDrops.length,
   rolesRead: roles,
   ...counts,
-  writeErrors,
+  writeErrors: tally.writeErrors,
   ...totals,
 };
-consoleLogger.info('crawl finished', { ...summary, byPlatform });
+consoleLogger.info('crawl finished', {
+  ...summary,
+  healthy: health.healthy,
+  reasons: health.reasons,
+  byPlatform: tally.byPlatform,
+});
 if (process.env.GITHUB_STEP_SUMMARY) {
   writeFileSync(
     process.env.GITHUB_STEP_SUMMARY,
     [
       '## Nightly crawl',
       '',
+      ...healthMarkdown(tally, health),
       '| | |',
       '|---|---|',
       ...Object.entries(summary).map(([k, v]) => `| ${k} | ${v} |`),
-      '',
-      '| Platform | Boards read | Failed | Roles |',
-      '|---|---|---|---|',
-      ...Object.entries(byPlatform).map(
-        ([k, v]) => `| ${k} | ${v.ok} | ${v.failed} | ${v.roles} |`,
-      ),
       '',
     ].join('\n'),
     { flag: 'a' },
   );
 }
-if (!healthy) process.exit(1);
+if (process.env.GITHUB_OUTPUT) {
+  writeFileSync(process.env.GITHUB_OUTPUT, githubOutputs(tally, health), { flag: 'a' });
+}
+if (!health.healthy) process.exit(1);

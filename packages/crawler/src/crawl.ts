@@ -1,6 +1,6 @@
 import { rolesRegion, classifyTitle, type Platform } from '@radar/shared';
 import { adapters } from './adapters/index.js';
-import { mayCloseRoles } from './completeness.js';
+import { isSuspiciousDrop, mayCloseRoles } from './completeness.js';
 import { HttpError } from './http.js';
 import { normalizeJob, type NormalizedRole } from './normalize.js';
 import type { Board, FetchCtx, RawJob } from './types.js';
@@ -16,6 +16,11 @@ export interface BoardResult {
   durationMs: number;
   httpStatus: number | null;
   error: string | null;
+  /**
+   * The read looked complete but found none, or fewer than half, of the roles the board had
+   * open, so it is reported as truncated and closes nothing.
+   */
+  suspiciousDrop: boolean;
 }
 
 /** Detail pages read per board and night, for vague locations like "3 Locations". */
@@ -37,6 +42,7 @@ export async function crawlBoard(
     total: null,
     httpStatus: null,
     error: null,
+    suspiciousDrop: false,
     ...r,
     durationMs: Date.now() - started,
   });
@@ -62,7 +68,10 @@ export async function crawlBoard(
       }
       try {
         const detail = await adapter.getJob(board, job.detailRef, ctx);
+        // A lookup that answers with nothing is no better than one that failed: the role is
+        // still listed, so without a place for it tonight's read must not count it as gone.
         if (detail?.locations.length) job.locations = detail.locations;
+        else settle(job);
         if (detail?.descriptionHtml) job.descriptionHtml = detail.descriptionHtml;
         if (detail?.workplaceHint) job.workplaceHint = detail.workplaceHint;
       } catch {
@@ -76,8 +85,11 @@ export async function crawlBoard(
       if (role) roles.set(role.external_id, role);
     }
     const complete = mayCloseRoles(adapter.completeness(result)) && !unresolved;
+    // Never the other way round: this can only take away the right to count absences.
+    const suspiciousDrop = complete && isSuspiciousDrop(board.openRoles, roles.size);
     return done({
-      outcome: complete ? 'success_complete' : 'success_truncated',
+      outcome: complete && !suspiciousDrop ? 'success_complete' : 'success_truncated',
+      suspiciousDrop,
       roles: [...roles.values()],
       items: result.jobs.length,
       total: result.reportedTotal ?? null,
@@ -122,6 +134,7 @@ export async function crawlAll(
             durationMs: 0,
             httpStatus: null,
             error: 'run budget used up',
+            suspiciousDrop: false,
           }
         : await crawlBoard(b, ctx, opts.inspect);
       if (isThrottled(result)) throttled.push(result);
