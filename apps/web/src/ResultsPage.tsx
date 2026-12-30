@@ -260,9 +260,12 @@ export function ResultsPage() {
       {wide && (openId !== undefined || roles.length > 0) && (
         <div className="sticky top-6 my-6 min-w-0 flex-[1.3]">
           {openId === undefined ? (
-            <p className="rounded-2xl border border-line px-6 py-16 text-center text-muted">
-              Choose a role to see its details here.
-            </p>
+            <aside
+              aria-label="Role details"
+              className="rounded-2xl border border-line px-6 py-16 text-center text-muted"
+            >
+              <p>Choose a role to see its details here.</p>
+            </aside>
           ) : (
             panel
           )}

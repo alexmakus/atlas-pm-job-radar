@@ -7,11 +7,11 @@
 | Unit | Vitest | classifier, level mapper, location parser, pay parser, lifecycle rules, digest selection | every PR |
 | Adapter contract | Vitest + recorded HTTP fixtures (`fixtures/<platform>/*.json|html`) | each ATS adapter: normal, empty, truncated, 404, 429, malformed | every PR |
 | Database | Supabase CLI local + plain SQL tests (`supabase/sql-tests`, run by `scripts/db-test.sh`) | migrations apply cleanly; RLS policies; `search_roles` filters and pagination | every PR touching `supabase/` |
-| End-to-end | Playwright against local stack with seed data | sign-in (magic link via local inbucket), search/filter, detail, saved search, API token create/revoke | every PR touching `apps/web`; nightly |
+| End-to-end | Playwright in Chrome against a local Supabase with made-up data (`apps/web/e2e`) | invite, sign-in by email, sign-out, removed member, search, filters, role. Saved searches and API tokens when they ship | every PR (`ci.yml`, not a required check yet) |
 | MCP contract (after v1) | Vitest + MCP SDK client against the local Edge Function | each tool: valid call, bad input, pagination, missing/revoked/expired token, rate limit | every PR touching `supabase/functions/mcp` |
 | Live smoke | scheduled workflow | one known board per platform fetched and parsed | nightly, before the crawl |
-| Accessibility | axe-core in Playwright | core flows | every web PR |
-| Performance | Lighthouse CI (mobile), `EXPLAIN ANALYZE` checks on `search_roles` | list page, search | weekly + before beta |
+| Accessibility | axe-core in Playwright, light and dark; no sideways scrolling at 320 px | every screen | every PR, with the end-to-end tests |
+| Performance | Lighthouse (mobile, first visit, middle of 5 runs), `EXPLAIN ANALYZE` checks on `search_roles` | list page, search | by hand before a release: scores from shared CI machines vary too much |
 
 ## 2. Critical invariants (must have tests)
 

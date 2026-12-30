@@ -38,8 +38,9 @@ Each step is one pull request that can ship on its own. The site deploys on ever
 - [x] **6. Crawl status `[migration]`** (WEB-19). `admin_crawl_status()` and the admin page.
   *Done when:* a member gets a refusal from the database, not just a hidden link.
   At `/admin`, linked from an admin's account page. To anyone else the address looks like an unknown one. It calls the crawl late after the same 36 hours as the list.
-- [ ] **7. Beta check.** Playwright against a local Supabase: sign in, search, filter, open a role, with an accessibility check on each screen. Lighthouse on the list page.
+- [x] **7. Beta check.** Playwright against a local Supabase: sign in, search, filter, open a role, with an accessibility check on each screen. Lighthouse on the list page.
   *Done when:* M3 exit criteria in the [ROADMAP](../product/ROADMAP.md) are met, or the misses are listed in STATUS.
+  The tests are in `apps/web/e2e` and run the built site in Chrome, at a computer's and a phone's size. axe can't judge everything: a try with a real phone and a screen reader is still to do.
 
 Order: 1 and 2 can go in either order. 3 needs 1; 4 needs 3; 5 needs 2 and 3; 6 needs 1.
 

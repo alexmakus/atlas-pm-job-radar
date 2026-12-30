@@ -59,7 +59,15 @@ Sign-up is off locally too, so invite a test member first:
 
 `supabase stop` keeps the test members but empties the mailbox. After changing `supabase/config.toml`, stop and start again.
 
-## 5. Reading job boards
+## 5. Browser tests
+With the local Supabase running, no dev server on port 5173, and Google Chrome installed:
+```sh
+pnpm --filter @radar/web e2e
+pnpm --filter @radar/web lighthouse
+```
+The first signs in, searches, filters and opens roles, and checks every screen's accessibility. The second measures the list page on a slow phone; close other heavy programs first. Both add made-up companies, roles and members, and delete them at the end. They refuse to run if the local database already holds roles or crawl runs. If you run them many times within 5 minutes, sign-in starts to be refused; wait a little.
+
+## 6. Reading job boards
 ```sh
 CRAWLER_CONTACT_URL=https://github.com/alexmakus/atlas-pm-job-radar pnpm crawl --dry-run --limit 5
 ```
