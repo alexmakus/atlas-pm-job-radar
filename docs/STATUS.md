@@ -32,7 +32,7 @@ Expect about 2,500 open roles, about 1,150 with pay and about 34 at VP level. Ro
 
 ## Known gaps
 - **Capital One** (about 245 PM roles): only 25 get their full office list each night; the rest show the main office, so some Wilmington and Philadelphia roles are missing from the Philadelphia view. Fix: look up a different 25 each night and have `ingest_board` keep locations found on earlier nights (needs a migration).
-- **Workday** refuses most requests from GitHub's servers. About 120 employers wait in `data/seeds/boards.csv`. Idea to test: run that scan from the owner's computer, within the crawling policy.
+- **Workday** refuses many requests from GitHub's servers. The first two full crawls skipped 18 and 19 of its 36 boards. Since 2026-12-29 the crawl tries throttled boards once more at the end; after the next crawl, check "Not reached" for Workday on the crawl status page. About 120 employers wait in `data/seeds/boards.csv`. Idea to test: run that scan from the owner's computer, within the crawling policy.
 - **No readers yet** for Phenom and SAP SuccessFactors (about 29 employers, many in the Philadelphia area).
 - **Old Supabase keys stop working in early 2027.** The site already uses the new publishable key. Check that the GitHub secret `SUPABASE_SERVICE_ROLE_KEY` holds a new secret key (`sb_secret_...`), not an old one (`eyJ...`), or the nightly crawl will fail. The crawler accepts both.
 - **Not tried on the live site:** asking for a sign-in link as an existing member. Only the invite link has been used there.

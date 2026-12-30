@@ -61,6 +61,8 @@ export interface FetchCtx {
   fetch(input: string, init?: RequestInit): Promise<Response>;
   cacheBust(url: string): string;
   robotsAllowed(url: string): Promise<boolean>;
+  /** Resolves once no host is paused for throttling (at most one pause, 5 minutes). */
+  waitForPauses(): Promise<void>;
   log: Logger;
 }
 

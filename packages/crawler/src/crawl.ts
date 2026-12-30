@@ -83,7 +83,8 @@ export async function crawlBoard(
       total: result.reportedTotal ?? null,
     });
   } catch (err) {
-    // Throttled is "not reached", not "broken": the board goes to the front tomorrow.
+    // Throttled is "not reached", not "broken": crawlAll tries it again at the end,
+    // and if that fails too it goes to the front tomorrow.
     if (err instanceof HttpError && err.status === 429) {
       return done({ outcome: 'skipped', httpStatus: 429, error: 'throttled' });
     }
@@ -95,35 +96,53 @@ export async function crawlBoard(
   }
 }
 
-/** Crawl boards with bounded concurrency until the deadline; the rest are `skipped`. */
+/**
+ * Crawl boards with bounded concurrency until the deadline; the rest are `skipped`.
+ * Throttled boards get one more try at the end, one at a time, once any pause is over.
+ * Each board is reported exactly once, with its final result.
+ */
 export async function crawlAll(
   boards: Board[],
   ctx: FetchCtx,
   onResult: (r: BoardResult) => Promise<void>,
   opts: { concurrency?: number; deadline?: number; inspect?: InspectJobs } = {},
 ): Promise<void> {
+  const late = () => opts.deadline !== undefined && Date.now() > opts.deadline;
+  const throttled: BoardResult[] = [];
   let next = 0;
   const worker = async () => {
     for (let b = boards[next++]; b; b = boards[next++]) {
-      const late = opts.deadline !== undefined && Date.now() > opts.deadline;
-      await onResult(
-        late
-          ? {
-              board: b,
-              outcome: 'skipped',
-              roles: [],
-              items: null,
-              total: null,
-              durationMs: 0,
-              httpStatus: null,
-              error: 'run budget used up',
-            }
-          : await crawlBoard(b, ctx, opts.inspect),
-      );
+      const result: BoardResult = late()
+        ? {
+            board: b,
+            outcome: 'skipped',
+            roles: [],
+            items: null,
+            total: null,
+            durationMs: 0,
+            httpStatus: null,
+            error: 'run budget used up',
+          }
+        : await crawlBoard(b, ctx, opts.inspect);
+      if (isThrottled(result)) throttled.push(result);
+      else await onResult(result);
     }
   };
   await Promise.all(Array.from({ length: opts.concurrency ?? 12 }, worker));
+
+  if (!throttled.length) return;
+  if (!late()) await ctx.waitForPauses();
+  ctx.log.info('trying throttled boards again', { boards: throttled.length });
+  let recovered = 0;
+  for (const first of throttled) {
+    const result = late() ? first : await crawlBoard(first.board, ctx, opts.inspect);
+    if (result.outcome.startsWith('success')) recovered++;
+    await onResult(result);
+  }
+  ctx.log.info('throttled boards tried again', { boards: throttled.length, recovered });
 }
+
+const isThrottled = (r: BoardResult) => r.outcome === 'skipped' && r.httpStatus === 429;
 
 /** Run different platforms side by side instead of queueing 300 boards of one host. */
 export function interleave(boards: Board[]): Board[] {

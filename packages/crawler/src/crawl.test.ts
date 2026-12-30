@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { crawlAll, crawlBoard, interleave, type BoardResult } from './crawl.js';
 import { createDb, describeFetchError, projectUrl } from './db.js';
 import { normalizeJob } from './normalize.js';
@@ -134,6 +134,54 @@ it('skips boards after the deadline', async () => {
     },
   );
   expect(seen.map((r) => r.outcome)).toEqual(['skipped']);
+});
+
+describe('throttled boards', () => {
+  const ok = {
+    body: [{ id: '1', text: 'Product Manager', hostedUrl: 'https://x', categories: {} }],
+  };
+  const run = async (ctx: ReturnType<typeof fakeCtx>, deadline?: number) => {
+    const seen: BoardResult[] = [];
+    await crawlAll(
+      ['a', 'b', 'c'].map((t) => board('lever', t)),
+      ctx,
+      async (r) => void seen.push(r),
+      deadline === undefined ? {} : { deadline },
+    );
+    return seen.map((r) => `${r.board.token} ${r.outcome}`);
+  };
+  it('are tried again after the others and reported once', async () => {
+    let waited = false;
+    const ctx = fakeCtx((u) => (u.pathname.endsWith('/a') && !waited ? { status: 429 } : ok));
+    ctx.waitForPauses = async () => void (waited = true);
+    expect(await run(ctx)).toEqual([
+      'b success_complete',
+      'c success_complete',
+      'a success_complete',
+    ]);
+  });
+  it('stay skipped after a second refusal, with no third try', async () => {
+    const ctx = fakeCtx((u) => (u.pathname.endsWith('/a') ? { status: 429 } : ok));
+    let waits = 0;
+    ctx.waitForPauses = async () => void waits++;
+    expect(await run(ctx)).toEqual(['b success_complete', 'c success_complete', 'a skipped']);
+    expect(waits).toBe(1);
+    // Two passes of one request plus three retries.
+    expect(ctx.calls.filter((u) => new URL(u).pathname.endsWith('/a'))).toHaveLength(8);
+  });
+  it('are not tried again once the time is used up', async () => {
+    const ctx = fakeCtx(() => ({ status: 429 }));
+    ctx.waitForPauses = async () => {
+      vi.setSystemTime(Date.now() + 10_000);
+    };
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      expect(await run(ctx, Date.now() + 5_000)).toEqual(['a skipped', 'b skipped', 'c skipped']);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(ctx.calls).toHaveLength(12);
+  });
 });
 
 it('interleaves platforms', () => {
