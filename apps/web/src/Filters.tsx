@@ -14,6 +14,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useId, useState, type ReactNode } from 'react';
+import type { OptionCounts } from './api.js';
 import { payFloorText } from './format.js';
 import { floorText, PayAxis, PaySlider } from './pay.js';
 import { NO_FILTERS, type SearchParams } from './searchParams.js';
@@ -27,6 +28,13 @@ export type Change = (changes: SearchParams | ((old: SearchParams) => SearchPara
 interface FilterProps {
   params: SearchParams;
   change: Change;
+}
+
+interface CountedProps extends FilterProps {
+  /** Missing until they are known, or when they couldn't be read. The filters work without. */
+  counts: OptionCounts | undefined;
+  /** They still belong to the search before this one. */
+  countsOld: boolean;
 }
 
 const without = <T,>(list: T[] | undefined, value: T) => list?.filter((item) => item !== value);
@@ -61,14 +69,15 @@ export function SortSelect({ params, change, className }: FilterProps & { classN
 }
 
 /** Workplace and lowest pay are above the list, next to what they change. */
-export function FilterFields({ params, change }: FilterProps) {
+export function FilterFields({ params, change, counts, countsOld }: CountedProps) {
   const ghostNote = useId();
   return (
-    <div className="flex flex-col gap-8">
+    <div className="group/counts flex flex-col gap-8" data-old={countsOld ? '' : undefined}>
       <Group title="Where">
         <OptionFinder
           label="Find a state, province or area"
           options={PLACES}
+          counts={counts?.region}
           first={['philly', 'philly_remote', 'toronto', 'CA', 'NY']}
           chosen={params.where}
           toggle={(value) => change((old) => ({ where: toggled(old.where, value) }))}
@@ -81,6 +90,7 @@ export function FilterFields({ params, change }: FilterProps) {
           <Check
             key={value}
             checked={params.level?.includes(value) ?? false}
+            count={countOf(counts?.level, value)}
             onChange={() => change((old) => ({ level: toggled(old.level, value) }))}
           >
             {LEVEL_LABELS[value]}
@@ -114,18 +124,19 @@ export function FilterFields({ params, change }: FilterProps) {
         </p>
       </Group>
 
-      <MoreFilters params={params} change={change} />
+      <MoreFilters params={params} change={change} counts={counts?.family} />
     </div>
   );
 }
 
-function WorkplaceFilter({ params, change }: FilterProps) {
+function WorkplaceFilter({ params, change, counts, countsOld }: CountedProps) {
   return (
-    <Group title="Workplace">
+    <Group title="Workplace" old={countsOld}>
       {WORKPLACE_TYPES.map((value) => (
         <Check
           key={value}
           checked={params.workplace?.includes(value) ?? false}
+          count={countOf(counts?.workplace, value)}
           onChange={() => change((old) => ({ workplace: toggled(old.workplace, value) }))}
         >
           {WORKPLACE_LABELS[value]}
@@ -151,7 +162,7 @@ export function UnknownPay({ params, change }: FilterProps) {
 export const PAY_NOTE =
   "Compared with the top of the posted range, in the posting's own currency (US or Canadian dollars).";
 
-function MoreFilters({ params, change }: FilterProps) {
+function MoreFilters({ params, change, counts }: FilterProps & { counts: Counts | undefined }) {
   const [open, setOpen] = useState(Boolean(params.type || params.company));
   const companies = useCompanies(open);
   return (
@@ -166,6 +177,7 @@ function MoreFilters({ params, change }: FilterProps) {
             <Check
               key={value}
               checked={params.type?.includes(value) ?? false}
+              count={countOf(counts, value)}
               onChange={() => change((old) => ({ type: toggled(old.type, value) }))}
             >
               {FAMILY_LABELS[value]}
@@ -196,22 +208,33 @@ function MoreFilters({ params, change }: FilterProps) {
   );
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+function Group(props: { title: string; old?: boolean; children: ReactNode }) {
+  const { title, old, children } = props;
   return (
-    <fieldset className="min-w-0">
+    <fieldset className={`min-w-0 ${old ? 'group/counts' : ''}`} data-old={old ? '' : undefined}>
       <legend className="mb-1 text-sm font-semibold">{title}</legend>
       {children}
     </fieldset>
   );
 }
 
+type Counts = OptionCounts[keyof OptionCounts];
+
+/** An option that isn't in the counts has no roles. */
+const countOf = (counts: Counts | undefined, value: string) => counts && (counts[value] ?? 0);
+
 function Check(props: {
   checked: boolean;
   onChange: (checked: boolean) => void;
   /** The id of a text that explains it. */
   note?: string;
+  /** How many roles this option gives. */
+  count?: number | undefined;
   children: ReactNode;
 }) {
+  const name = useId();
+  const number = useId();
+  const counted = props.count !== undefined;
   return (
     // Taller on phones, where fingers do the clicking.
     <label className="-mx-2 flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 py-1 text-[15px] leading-snug has-checked:bg-soft wide:min-h-9">
@@ -219,10 +242,23 @@ function Check(props: {
         type="checkbox"
         checked={props.checked}
         onChange={(event) => props.onChange(event.target.checked)}
-        aria-describedby={props.note}
+        // The number describes the option. In its name, the name would keep changing.
+        aria-labelledby={name}
+        aria-describedby={[props.note, counted && number].filter(Boolean).join(' ') || undefined}
         className="size-4.5 flex-none accent-ink"
       />
-      {props.children}
+      <span id={name} className="min-w-0">
+        {props.children}
+      </span>
+      {counted && (
+        <span
+          id={number}
+          className="ml-auto text-sm text-muted tabular-nums group-data-old/counts:opacity-50"
+        >
+          {props.count?.toLocaleString('en-US')}
+          <span className="sr-only"> {props.count === 1 ? 'role' : 'roles'}</span>
+        </span>
+      )}
     </label>
   );
 }
@@ -246,6 +282,7 @@ function OptionFinder(props: {
   first: string[];
   chosen: string[] | undefined;
   toggle: (value: string) => void;
+  counts?: Counts | undefined;
   nothing: string;
 }) {
   const { options, chosen = [] } = props;
@@ -275,7 +312,12 @@ function OptionFinder(props: {
         className={`${field} my-1 text-base placeholder:text-muted wide:text-[15px]`}
       />
       {listed.map(({ value, label }) => (
-        <Check key={value} checked={chosen.includes(value)} onChange={() => props.toggle(value)}>
+        <Check
+          key={value}
+          checked={chosen.includes(value)}
+          count={countOf(props.counts, value)}
+          onChange={() => props.toggle(value)}
+        >
           {label}
         </Check>
       ))}
@@ -366,7 +408,7 @@ export function Chips({ params, change }: FilterProps) {
 
 /** The filters on a phone: a screen of their own over the results. */
 export function FilterScreen(
-  props: FilterProps & {
+  props: CountedProps & {
     /** The slider's place, and what moves it. */
     floor: number | undefined;
     setFloor: (floor: number | undefined) => void;
@@ -375,7 +417,7 @@ export function FilterScreen(
     showText: string;
   },
 ) {
-  const { params, change, onClose } = props;
+  const { params, change, counts, countsOld, onClose } = props;
   const title = useId();
   const payNote = useId();
   return (
@@ -419,8 +461,8 @@ export function FilterScreen(
             </p>
             <UnknownPay params={params} change={change} />
           </Group>
-          <WorkplaceFilter params={params} change={change} />
-          <FilterFields params={params} change={change} />
+          <WorkplaceFilter {...{ params, change, counts, countsOld }} />
+          <FilterFields {...{ params, change, counts, countsOld }} />
         </div>
       </div>
       <div className="flex flex-none justify-center border-t border-line px-4 py-3">

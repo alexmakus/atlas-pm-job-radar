@@ -1,4 +1,4 @@
-import type { Role } from './api.js';
+import type { PayComparison, Role } from './api.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -17,6 +17,29 @@ export function payText({ pay_min, pay_max, pay_currency }: Pay): string {
   if (pay_max !== null) return `Up to ${sign}${k(pay_max)}`;
   if (pay_min !== null) return `From ${sign}${k(pay_min)}`;
   return 'Pay not posted';
+}
+
+/** How the middle of the posted range compares with similar roles, or null without a comparison. */
+export function comparisonText(
+  pay: Pay & { pay_comparison: PayComparison | null },
+  level: string,
+): { verdict: string; basis: string; compared: string } | null {
+  const low = pay.pay_min ?? pay.pay_max;
+  const high = pay.pay_max ?? pay.pay_min;
+  if (!pay.pay_comparison || low === null || high === null) return null;
+  const { others, median } = pay.pay_comparison;
+  const cad = pay.pay_currency === 'CAD';
+  const k = (n: number) => `${cad ? 'CA$' : '$'}${Math.round(n / 1000).toLocaleString('en-US')}k`;
+  const gap = (low + high) / 2 - median;
+  return {
+    // Ranges are wide, so a few thousand either way means nothing.
+    verdict:
+      Math.abs(gap) < 2500
+        ? 'About the same as similar roles'
+        : `${k(Math.abs(gap))} ${gap > 0 ? 'above' : 'below'} similar roles`,
+    basis: `${others.toLocaleString('en-US')} other ${level} roles post pay${cad ? ' in Canadian dollars' : ''}. Their median is ${k(median)}`,
+    compared: `We compare it with ${low === high ? 'the posted amount' : 'the middle of this range'}.`,
+  };
 }
 
 export const payFloorText = (floor: number) => `$${thousands.format(floor / 1000)}k or more`;

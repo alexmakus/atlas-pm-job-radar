@@ -1,9 +1,4 @@
-import {
-  WORKPLACE_LABELS,
-  WORKPLACE_TYPES,
-  type RoleFilters,
-  type WorkplaceType,
-} from '@radar/shared';
+import { WORKPLACE_LABELS, WORKPLACE_TYPES, type RoleFilters } from '@radar/shared';
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
   getRouteApi,
@@ -14,7 +9,7 @@ import {
   useRouter,
 } from '@tanstack/react-router';
 import { memo, useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react';
-import type { Role } from './api.js';
+import type { OptionCounts, Role } from './api.js';
 import { DaysOpen } from './DaysOpen.js';
 import {
   Chips,
@@ -41,7 +36,7 @@ import {
   NO_FILTERS,
   readSearchParams,
   toFilters,
-  withoutWorkplace,
+  withoutSort,
   type SearchParams,
 } from './searchParams.js';
 import {
@@ -80,31 +75,14 @@ function useRoles(filters: RoleFilters) {
   });
 }
 
-type Counts = Record<WorkplaceType, number>;
-
-/**
- * How many roles match in each workplace, given the other filters. Without a workplace filter
- * the list's own total saves the fourth question. Waits for the list, which matters more.
- */
-function useWorkplaceCounts(filters: RoleFilters, total: number | null) {
+/** The number beside each filter option. Waits for the list, which matters more. */
+function useOptionCounts(filters: RoleFilters, enabled: boolean) {
   const { api } = route.useRouteContext();
-  const others = withoutWorkplace(filters);
+  const search = withoutSort(filters);
   return useQuery({
-    queryKey: ['workplaces', others],
-    queryFn: async ({ signal }): Promise<Counts> => {
-      const count = (type: WorkplaceType) =>
-        api.countRoles({ ...others, workplace: [type] }, signal);
-      const rest = filters.workplace || total === null ? count('unknown') : null;
-      const [remote, hybrid, onsite] = await Promise.all([
-        count('remote'),
-        count('hybrid'),
-        count('onsite'),
-      ]);
-      const unknown =
-        rest === null ? Math.max(0, (total ?? 0) - remote - hybrid - onsite) : await rest;
-      return { remote, hybrid, onsite, unknown };
-    },
-    enabled: total !== null,
+    queryKey: ['counts', search],
+    queryFn: ({ signal }) => api.countOptions(search, signal),
+    enabled,
     placeholderData: keepPreviousData,
   });
 }
@@ -147,8 +125,8 @@ export function ResultsPage() {
     focusAt.current = null;
   }, [roles.length]);
 
-  const listed = query.data && !query.isPlaceholderData ? total : null;
-  const counts = useWorkplaceCounts(filters, listed);
+  const counts = useOptionCounts(filters, query.isSuccess && !query.isPlaceholderData);
+  const countsOld = query.isPlaceholderData || counts.isPlaceholderData;
   const payNote = useId();
 
   // The filter screen has its own entry in the browser's history, so Back closes it. What
@@ -218,8 +196,8 @@ export function ResultsPage() {
       </div>
       <WorkplaceBand
         chosen={params.workplace}
-        counts={counts.data}
-        old={query.isPlaceholderData || counts.isPlaceholderData}
+        counts={counts.data?.workplace}
+        old={countsOld}
         change={change}
       />
       {filtered && (
@@ -230,7 +208,7 @@ export function ResultsPage() {
       {query.data && <LateCrawl />}
       <Unstated
         chosen={params.workplace}
-        count={counts.data?.unknown}
+        count={counts.data?.workplace.unknown}
         failed={counts.isError}
         old={counts.isPlaceholderData}
         change={changeAndLeave}
@@ -340,7 +318,12 @@ export function ResultsPage() {
       {wide && (
         <aside aria-label="Filters" className="w-56 flex-none border-r border-line full:w-62">
           <div className="sticky top-0 max-h-dvh overflow-y-auto p-6">
-            <FilterFields params={params} change={change} />
+            <FilterFields
+              params={params}
+              change={change}
+              counts={counts.data}
+              countsOld={countsOld}
+            />
           </div>
         </aside>
       )}
@@ -363,6 +346,8 @@ export function ResultsPage() {
         <FilterScreen
           params={params}
           change={change}
+          counts={counts.data}
+          countsOld={countsOld}
           floor={floor}
           setFloor={setFloor}
           onClose={closeScreen}
@@ -398,7 +383,7 @@ function LateCrawl() {
 interface BandProps {
   chosen: SearchParams['workplace'];
   /** Missing until they are known, or when they couldn't be read. The buttons work without. */
-  counts: Counts | undefined;
+  counts: OptionCounts['workplace'] | undefined;
   old: boolean;
   change: Change;
 }
@@ -428,7 +413,7 @@ function WorkplaceBand({ chosen, counts, old, change }: BandProps) {
             className={`relative flex min-h-15 min-w-19 basis-0 cursor-pointer flex-col justify-between rounded-control border px-2 py-2 text-left sm:min-w-23 sm:px-3 ${workplaceClass(type)} ${plain ? 'border-soft bg-soft text-muted' : 'border-(--edge) bg-(--fill) text-(--on-fill)'}`}
           >
             <span className="min-h-5.5 text-xl leading-[1.1] font-semibold tabular-nums">
-              {counts?.[type].toLocaleString('en-US')}
+              {counts && (counts[type] ?? 0).toLocaleString('en-US')}
             </span>{' '}
             <span className="text-[13px] font-medium whitespace-nowrap sm:text-sm">
               {WORKPLACE_LABELS[type]}

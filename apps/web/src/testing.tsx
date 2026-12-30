@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { render } from '@testing-library/react';
 import { vi } from 'vitest';
-import type { Api, OpenRole, Role, RolePage } from './api.js';
+import type { Api, OpenRole, OptionCounts, Role, RolePage } from './api.js';
 import type { AuthClient } from './auth.js';
 import { createAppRouter } from './router.js';
 
@@ -41,6 +41,7 @@ export function openRole(id: number, changes: Partial<OpenRole> = {}): OpenRole 
     remote_scope: null,
     employment_type: 'FullTime',
     pay_source: 'ats_field',
+    pay_comparison: null,
     last_seen_at: listed.first_seen_at,
     original_first_seen_at: listed.first_seen_at,
     description_excerpt: 'Own the card payments platform.',
@@ -71,9 +72,11 @@ export function fakeBrowser(wide = true) {
   };
 }
 
+export const NO_COUNTS: OptionCounts = { level: {}, family: {}, workplace: {}, region: {} };
+
 export const fakeApi = (changes: Partial<Api> = {}): Api => ({
   searchRoles: async () => page([]),
-  countRoles: async () => 0,
+  countOptions: async () => NO_COUNTS,
   listCompanies: async () => [],
   getRole: async (id) => openRole(id),
   lastCrawl: async () => Date.now(),

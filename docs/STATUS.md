@@ -19,7 +19,7 @@ Last updated 2026-12-30. This is the handoff between work sessions: read it firs
 - [x] **Crawl status page** (plan step 6, ADM-1): at `/admin`, linked from an admin's account page. Last run, boards that need attention, recent nights. The database refuses members and signed-out visitors. Tried with made-up data in a local database as an admin and as a member, at 360 and 1200 px.
 - [x] **Beta check** (plan step 7): 62 browser tests on the built site with a local Supabase, at a computer's and a phone's size. They cover the P0 stories AUTH-1, AUTH-2, AUTH-4, SRCH-1 to SRCH-4 and SRCH-8, and check every screen with axe in both themes. Lighthouse on the list page, as a phone on slow 4G with nothing cached: performance 97, accessibility 100 (target: 85).
 - [x] **Redesign** (plan step 7b, WEB-23): white or near-black ground, hairlines, Geist, a workplace band with counts, pay drawn on one scale with a slider, a days-open ring, and a switch between Colour and Mono. Both follow the device's light or dark setting. Looked at with made-up roles in all four combinations from 320 to 1920 px, on a production build with the real security headers, in Chrome only. Three panels now need 1160 px instead of 900.
-- [ ] **Option counts and pay comparison** (plan steps 11 and 13, WEB-12 and 15): the database part is done, `search_facets` and `pay_comparison` in `role_detail`. 40 to 90 ms on 30,000 synthetic roles, where its counts agreed with `search_roles`. The page comes next.
+- [x] **Option counts and pay comparison** (plan step 11 and part of 13, WEB-12 and 15): a number beside each level, role type and place, from one `search_facets` call that also feeds the workplace band. In a role, its pay against the median of the same level and currency. `search_facets` took 40 to 90 ms on 30,000 synthetic roles, where its counts agreed with `search_roles`. Not timed on live data. The images in WEB_APP.md are from before this.
 
 **Not covered by the beta check**, so still to do on the live site, by the owner:
 - Time the first searches (SRCH-2 asks for under 1 second). The local database is much smaller and has no network in between.
@@ -35,7 +35,7 @@ After the live checks above, the beta can open. Then follow the [web app plan](e
 Expect about 2,500 open roles, about 1,150 with pay and about 34 at VP level. Roles that the new rules exclude close only after two complete crawls have missed them.
 
 ## For the search page
-- About half the roles don't say whether they are remote, hybrid or onsite in a field we read (mostly Greenhouse and Oracle boards). The list says how many of these a workplace filter leaves out. The workplace counts take three or four small `search_roles` calls after each new search. If the live site feels slow, look there first.
+- About half the roles don't say whether they are remote, hybrid or onsite in a field we read (mostly Greenhouse and Oracle boards). The list says how many of these a workplace filter leaves out. The numbers beside the filters take one `search_facets` call after each new search.
 - Few roles have pay on some job systems. A pay filter keeps those unless the member turns that off.
 
 ## Known gaps

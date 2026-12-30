@@ -43,12 +43,24 @@ describe('searchRoles', () => {
   });
 });
 
-it('counts roles without reading a full page', async () => {
-  const data = { roles: [ROW], total: 412, next_cursor: 'abc' };
-  const rpc = vi.fn().mockResolvedValue({ data, error: null });
-  const api = createApi({ rpc } as unknown as Client);
-  expect(await api.countRoles({ workplace: ['unknown'] })).toBe(412);
-  expect(rpc.mock.lastCall?.[1]).toMatchObject({ page_size: 1, after_cursor: null });
+describe('countOptions', () => {
+  const count = (data: unknown, error: unknown = null) => {
+    const rpc = vi.fn().mockResolvedValue({ data, error });
+    return { rpc, counts: createApi({ rpc } as unknown as Client).countOptions({ q: 'ai' }) };
+  };
+  const COUNTS = { level: { pm: 2 }, family: { po: 1 }, workplace: {}, region: { PA: 3 } };
+
+  it('reads the number for each option', async () => {
+    const { rpc, counts } = count(COUNTS);
+    expect(await counts).toEqual(COUNTS);
+    expect(rpc).toHaveBeenCalledWith('search_facets', { filters: { q: 'ai' } });
+  });
+
+  it('fails when refused or when a number makes no sense', async () => {
+    await expect(count(null, { message: 'no' }).counts).rejects.toThrow('search_facets failed');
+    await expect(count({ ...COUNTS, level: { pm: 'two' } }).counts).rejects.toThrow('pm');
+    await expect(count({ level: {} }).counts).rejects.toThrow();
+  });
 });
 
 it('reads all companies, past the limit for one request', async () => {
@@ -103,6 +115,7 @@ describe('getRole', () => {
     remote_scope: null,
     employment_type: null,
     pay_source: null,
+    pay_comparison: { others: 41, median: 182000 },
     last_seen_at: '2026-12-29T00:00:00+00:00',
     original_first_seen_at: '2026-12-01T00:00:00+00:00',
     description_excerpt: '<b>Own</b> it.',
@@ -119,11 +132,16 @@ describe('getRole', () => {
       status: 'open',
       company_slug: 'x',
       locations: [{ county_fips: '10003' }],
+      pay_comparison: { others: 41, median: 182000 },
       description_excerpt: '<b>Own</b> it.',
     });
     expect(rpc).toHaveBeenCalledWith('role_detail', { role_id: 1 });
     expect(await get(CLOSED).role).toEqual({ ...CLOSED, company: 'X', company_slug: 'x' });
     expect(await get(null).role).toBeNull();
+    // The page can be newer than the database for a minute after a release.
+    expect(await get({ ...OPEN, pay_comparison: undefined }).role).toMatchObject({
+      pay_comparison: null,
+    });
   });
 
   it('fails when refused or when the answer makes no sense', async () => {

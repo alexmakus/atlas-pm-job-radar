@@ -49,12 +49,12 @@ Order: 1 and 2 can go in either order. 3 needs 1; 4 needs 3; 5 needs 2 and 3; 6 
 
 ### Rules settled here
 - **Last visit:** a new visit starts after 4 hours without activity. "New" means `first_seen_at` later than the end of the previous visit. On a first visit there is no "New" label or switch.
-- **Workplace counts (WEB-2, 8):** `search_roles` calls with one workplace each and a page size of 1 give the numbers, so no database change is needed. They start once the list has loaded. Without a workplace filter it takes three calls, because the list's own total gives the fourth; otherwise four. Choosing a workplace doesn't ask again. So a new search costs four or five small calls instead of one or two. `search_facets` (step 11) can replace them.
+- **Counts (WEB-2, 8, 12):** one `search_facets` call gives the numbers for the workplace band, levels, role types and places. It starts once the list has loaded, and every change of filter asks again. Changing only the sort doesn't. Companies have no counts. If the call fails, the filters work without numbers.
+- **Pay comparison (WEB-15):** the middle of the role's range against the median of the others. Under $2,500 either way counts as "about the same". A role without pay isn't compared.
 - **Places in the beta:** Greater Philadelphia, Philadelphia employers (remote), states, provinces and Canadian hubs, which is what the database can filter today. "New York" therefore means the state. Metro areas such as "Bay Area" arrive in step 10, so the beta differs from the mockups here.
 - **Pay:** a pay filter includes roles without pay unless the member turns that off. Amounts are in the posting's own currency, and the filter says so. The floors run from $100k to $325k in steps of $25k, so that every stop of the slider is one of them. The search follows 300 ms after the slider rests: one drag or a few key presses are one search and one step in the browser's history.
 - **Filters in the address:** `where`, `workplace`, `level`, `type`, `company`, `pay`, `nopay=hide`, `posted` (days) and `ghosts=hide`. Lists are separated by commas. "Clear all" keeps the keywords, the sort and the "New" switch.
 - **Phone filter screen:** changes apply at once, so its button can show the number of roles. It is one step in the browser's history: Back closes it and undoes what was changed in it; the cross, the button and Escape keep the changes.
-- **No option counts in the beta**, except for workplaces. The others arrive in step 11.
 
 ## 3. Saved searches and digest (M4)
 
@@ -65,11 +65,11 @@ Order: 1 and 2 can go in either order. 3 needs 1; 4 needs 3; 5 needs 2 and 3; 6 
 
 - [ ] **10. Metro areas `[migration]`.** Today the parser names a city only inside Greater Philadelphia; elsewhere we keep the state and the employer's raw text. Add `packages/shared/src/metros.ts` (about 25 metros, their place names and a centre point), have the crawler set a new `role_locations.metro`, and accept `metro` and `county` in `search_roles`.
   *Done when:* at least 90% of non-remote locations that name a place are assigned correctly in a hand-checked sample of 200 from a review file, which stays out of git. The column fills at the next nightly crawl, so check production the day after merging.
-- [ ] **11. Option counts `[migration]`** (WEB-12). `search_facets(filters)`: counts by level, role type, workplace and place, each ignoring its own filter. It must agree with `search_roles`, so the SQL tests compare the two. The function is done; the page comes next. Step 10 adds metro and county to it.
+- [x] **11. Option counts `[migration]`** (WEB-12). `search_facets(filters)`: counts by level, role type, workplace and place, each ignoring its own filter. It must agree with `search_roles`, so the SQL tests compare the two. Step 10 adds metro and county to it.
   *Done when:* under 500 ms on 30,000 synthetic roles.
 - [ ] **12. Map** (WEB-13). State and province outlines from public-domain data, converted once by a script into a small committed file. No map library. Loaded only when opened. Nine county buttons and the "not on the map" count.
   *Done when:* everything works by keyboard, and the map adds nothing to the first page load.
-- [ ] **13. What changed and pay comparison `[migration]`** (WEB-14, 15, 16). `recent_changes(since)`, limited to 30 days, and the comparison added to `role_detail` (the function is done; the page comes next). Dimming of viewed roles.
+- [ ] **13. What changed and pay comparison `[migration]`** (WEB-14, 15, 16). `recent_changes(since)`, limited to 30 days, and the comparison added to `role_detail` (done). Dimming of viewed roles.
 - [ ] **14. Company page** (WEB-18). Open roles can ship at any time. The 12-week trend can't be complete before late March 2027, because the first full crawl was on 2026-12-28. Until then, show the weeks we have.
 
 **Held:** the industry filter (WEB-22), until most companies have an industry. Filling that in is a registry task of its own.

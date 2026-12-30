@@ -54,7 +54,7 @@ Checked against the registry, the schema and [STATUS](../STATUS.md). These facts
 | About half post pay (roughly 1,150 of 2,500 expected) | "Pay not posted" is shown plainly. A pay filter includes those roles unless switched off |
 | 101 of 754 companies have an industry; none has a size or headquarters | **An industry filter would hide most roles.** Held back until the registry is filled in (§8) |
 | Outside Greater Philadelphia we store the state and the employer's raw text, not a city. There are no coordinates or street addresses | A map can show metro areas, not offices, and only once we match places to metros. The beta filters by state |
-| `search_roles` returns one page and a total, no counts per option | Filter counts and map bubbles need new SQL functions |
+| `search_roles` returns one page and a total, no counts per option | Filter counts come from `search_facets`; map bubbles need metros added to it |
 | Members can't read closed roles | "What changed" and "this role has closed" need a function that returns just title, company and dates |
 
 ## 4. Screens
@@ -102,10 +102,10 @@ P0 = needed for the beta · P1 = next · P2 = later.
 | WEB-9 | Loading, no matches, nothing new, failed, closed role and late crawl each have their own message and next step | P0 | new |
 | WEB-10 | "New since your last visit" switch and "New" label. The last visit is kept in this browser only | P0 | new |
 | WEB-11 | More results load on request, 50 at a time, without losing your place | P0 | SRCH-1 |
-| WEB-12 | A count beside each filter option, given the other filters. Workplace has it already | P1 | new |
+| WEB-12 | A count beside each workplace, level, role type and place, given the other filters. Zero is shown, not hidden | P1 | new |
 | WEB-13 | Map beside the list: one bubble per metro area, nine Philadelphia counties, and a count of roles that aren't on it. A click filters the list | P1 | new |
 | WEB-14 | "What changed": roles added and closed since your last visit | P1 | new |
-| WEB-15 | Pay compared with open roles at the same level and currency, only when at least 3 post pay | P1 | new |
+| WEB-15 | Pay compared with other open roles at the same level and currency, only when at least 3 of them post pay: a sentence, and a dashed line on the pay scale at their median | P1 | new |
 | WEB-16 | Roles you've opened are dimmed, in this browser only, and can be forgotten ([ADR-0008](../adr/0008-viewing-history-in-browser.md)) | P1 | new |
 | WEB-17 | Save, rename, delete and run saved searches; set the digest to weekly, daily or off | P0 in M4 | ALRT-1 to 3 |
 | WEB-18 | Company page | P1 | SRCH-5 |
@@ -145,7 +145,7 @@ Nothing is told by colour alone: workplaces also have an icon and a name, and ch
 | `role_detail(role_id)` | WEB-6, 9 | New function (already planned). Also answers for a closed role: title, company, dates |
 | Metro areas | WEB-2, 13 | Place-to-metro list in `packages/shared`, a `metro` column on `role_locations`, a `metro` filter in `search_roles` |
 | County filter | WEB-13 | `search_roles` accepts a county; the column exists |
-| `search_facets(filters)` | WEB-8, 12, 13 | New function: counts per level, workplace, metro and county, each ignoring its own filter |
+| `search_facets(filters)` | WEB-8, 12, 13 | Done for level, role type, workplace and place, each ignoring its own filter. The map adds metro and county |
 | `recent_changes(since)` | WEB-14 | New function returning closed roles' title, company and dates |
 | Pay comparison | WEB-15 | Part of `role_detail` |
 | `admin_crawl_status()` | WEB-19 | New function, refused to anyone but an admin |

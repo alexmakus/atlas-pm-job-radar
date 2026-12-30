@@ -1,7 +1,7 @@
 import { PAY_FLOORS, type RoleFilters } from '@radar/shared';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Api } from './api.js';
+import type { Api, OptionCounts } from './api.js';
 import { readSearchParams, toFilters } from './searchParams.js';
 import { open, page, role } from './testing.js';
 
@@ -125,25 +125,21 @@ describe('chips', () => {
   });
 });
 
+const COUNTS: OptionCounts = {
+  level: { senior: 1240, director: 1 },
+  family: { tpm: 9 },
+  workplace: { remote: 30, hybrid: 20, onsite: 5, unknown: 12 },
+  region: { philly: 41 },
+};
+const counting = () => vi.fn<Api['countOptions']>(async () => COUNTS);
+
 describe('workplaces', () => {
-  const PER_WORKPLACE: Record<string, number> = { remote: 30, hybrid: 20, onsite: 5, unknown: 12 };
-  const counts = () =>
-    vi.fn<Api['countRoles']>(async ({ workplace }) => PER_WORKPLACE[workplace?.[0] ?? ''] ?? 0);
-  const all = async () => page([role(1)], { total: 67 });
-
-  it('have a button each with its number of roles, without a question too many', async () => {
-    const countRoles = counts();
-    const history = open('/?level=senior&sort=pay', all, { api: { countRoles } });
+  it('have a button each with its number of roles', async () => {
+    const countOptions = counting();
+    const history = open('/?level=senior&sort=pay', searches(), { api: { countOptions } });
     await screen.findByRole('button', { name: '30 Remote' });
-    // What the list's own total leaves over.
     expect(segment('Not stated').textContent).toBe('12 Not stated');
-    expect(countRoles.mock.calls.map(([filters]) => filters)).toEqual([
-      { level: ['senior'], workplace: ['remote'] },
-      { level: ['senior'], workplace: ['hybrid'] },
-      { level: ['senior'], workplace: ['onsite'] },
-    ]);
 
-    // The numbers don't depend on which workplaces are chosen, so they aren't asked for again.
     fireEvent.click(segment('Hybrid'));
     await waitFor(() =>
       expect(history.location.href).toBe('/?sort=pay&workplace=hybrid&level=senior'),
@@ -151,14 +147,16 @@ describe('workplaces', () => {
     await screen.findByText("12 more roles match but don't state a workplace.");
     expect(segment('Hybrid').getAttribute('aria-pressed')).toBe('true');
     expect(segment('Remote').getAttribute('aria-pressed')).toBe('false');
-    expect(countRoles).toHaveBeenCalledTimes(3);
-    fireEvent.click(segment('Hybrid'));
-    await waitFor(() => expect(history.location.href).toBe('/?sort=pay&level=senior'));
+    // One question for each search. The order doesn't change the numbers.
+    expect(countOptions.mock.calls.map(([filters]) => filters)).toEqual([
+      { level: ['senior'] },
+      { level: ['senior'], workplace: ['hybrid'] },
+    ]);
   });
 
   it('says how many roles a choice leaves out, and includes them on request', async () => {
     const history = open('/?workplace=hybrid&level=senior', searches(), {
-      api: { countRoles: counts() },
+      api: { countOptions: counting() },
     });
     await screen.findByText("12 more roles match but don't state a workplace.");
     fireEvent.click(screen.getByRole('button', { name: 'Include them' }));
@@ -176,11 +174,39 @@ describe('workplaces', () => {
   });
 
   it('still filters, and says that roles are left out, when they cannot be counted', async () => {
-    const countRoles = vi.fn<Api['countRoles']>().mockRejectedValue(new Error('offline'));
-    const history = open('/?workplace=hybrid', searches(), { api: { countRoles } });
+    const countOptions = vi.fn<Api['countOptions']>().mockRejectedValue(new Error('offline'));
+    const history = open('/?workplace=hybrid', searches(), { api: { countOptions } });
     await screen.findByText("Roles that don't state a workplace are left out.");
+    expect(document.getElementById(described(await box('Senior')))).toBeNull();
     fireEvent.click(segment('Remote'));
     await waitFor(() => expect(history.location.href).toBe('/?workplace=remote,hybrid'));
+  });
+});
+
+/** The id of what describes a checkbox. */
+const described = (input: HTMLElement) => input.getAttribute('aria-describedby') ?? '';
+
+describe('option counts', () => {
+  const count = async (name: string) =>
+    document.getElementById(described(await box(name)))?.textContent;
+
+  it('stand beside levels, places and role types, and describe them', async () => {
+    open('/?type=tpm', searches(), { api: { countOptions: counting() } });
+    await screen.findByRole('button', { name: '30 Remote' });
+    expect(await count('Senior')).toBe('1,240 roles');
+    expect(await count('Director')).toBe('1 role');
+    expect(await count('VP')).toBe('0 roles');
+    expect(await count('Greater Philadelphia')).toBe('41 roles');
+    expect(await count('New York State')).toBe('0 roles');
+    expect(await count('Technical product manager')).toBe('9 roles');
+  });
+
+  it("are on the phone's filter screen, workplaces too", async () => {
+    open('/', searches(), { phone: true, api: { countOptions: counting() } });
+    await screen.findByRole('button', { name: '30 Remote' });
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    expect(await count('Remote')).toBe('30 roles');
+    expect(await count('Senior')).toBe('1,240 roles');
   });
 });
 

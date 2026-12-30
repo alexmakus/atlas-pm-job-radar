@@ -4,8 +4,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 /** Every database call the app makes. Tests pass a fake. */
 export interface Api {
   searchRoles(filters: RoleFilters, cursor: string | null, signal?: AbortSignal): Promise<RolePage>;
-  /** How many roles match. */
-  countRoles(filters: RoleFilters, signal?: AbortSignal): Promise<number>;
+  /** How many roles each filter option gives, with the other filters as they are. */
+  countOptions(filters: RoleFilters, signal?: AbortSignal): Promise<OptionCounts>;
   /** One role, or null when there is none to show at this number. */
   getRole(id: number, signal?: AbortSignal): Promise<RoleDetail | null>;
   /** Every company a member can filter by, by name. */
@@ -58,6 +58,12 @@ export interface CrawlStatus {
   attention_total: number;
 }
 
+/** Roles by option. Options without roles aren't in it. */
+export type OptionCounts = Record<
+  'level' | 'family' | 'workplace' | 'region',
+  Partial<Record<string, number>>
+>;
+
 export interface Company {
   slug: string;
   name: string;
@@ -89,6 +95,13 @@ export interface Role {
   locations: RoleLocation[];
 }
 
+/** Other open roles of the same level that post pay in the same currency. */
+export interface PayComparison {
+  others: number;
+  /** The median of the middle of their ranges. */
+  median: number;
+}
+
 export interface OpenRole extends Omit<Role, 'locations'> {
   status: 'open';
   company_slug: string;
@@ -102,6 +115,8 @@ export interface OpenRole extends Omit<Role, 'locations'> {
   last_seen_at: string;
   /** For a repost, the date of the original. */
   original_first_seen_at: string;
+  /** Null when there is too little to compare with. */
+  pay_comparison: PayComparison | null;
   /** Plain text from the posting. Never treat it as HTML. */
   description_excerpt: string;
   locations: (RoleLocation & { county_fips: string | null })[];
@@ -135,25 +150,24 @@ const MAX_ROWS = 1000;
 const INSUFFICIENT_PRIVILEGE = '42501';
 
 export function createApi(supabase: Pick<SupabaseClient, 'rpc' | 'from'>): Api {
-  async function search(
-    filters: RoleFilters,
-    cursor: string | null,
-    size: number,
-    signal: AbortSignal | undefined,
-  ): Promise<RolePage> {
-    let call = supabase.rpc('search_roles', { filters, after_cursor: cursor, page_size: size });
-    if (signal) call = call.abortSignal(signal);
-    const { data, error } = await call;
-    if (error) throw new Error(`search_roles failed: ${error.message}`);
-    return parseRolePage(data);
-  }
-
   return {
-    searchRoles: (filters, cursor, signal) => search(filters, cursor, PAGE_SIZE, signal),
-    async countRoles(filters, signal) {
-      const { total } = await search(filters, null, 1, signal);
-      if (total === null) throw new Error('Expected a total');
-      return total;
+    async searchRoles(filters, cursor, signal) {
+      let call = supabase.rpc('search_roles', {
+        filters,
+        after_cursor: cursor,
+        page_size: PAGE_SIZE,
+      });
+      if (signal) call = call.abortSignal(signal);
+      const { data, error } = await call;
+      if (error) throw new Error(`search_roles failed: ${error.message}`);
+      return parseRolePage(data);
+    },
+    async countOptions(filters, signal) {
+      let call = supabase.rpc('search_facets', { filters });
+      if (signal) call = call.abortSignal(signal);
+      const { data, error } = await call;
+      if (error) throw new Error(`search_facets failed: ${error.message}`);
+      return parseOptionCounts(data);
     },
     async getRole(id, signal) {
       let call = supabase.rpc('role_detail', { role_id: id });
@@ -254,6 +268,25 @@ export function parseRolePage(data: unknown): RolePage {
   };
 }
 
+export function parseOptionCounts(data: unknown): OptionCounts {
+  const facets = row(data);
+  const counts = (key: string) => {
+    const facet = row(facets[key]);
+    return Object.fromEntries(Object.keys(facet).map((option) => [option, number(facet, option)]));
+  };
+  return {
+    level: counts('level'),
+    family: counts('family'),
+    workplace: counts('workplace'),
+    region: counts('region'),
+  };
+}
+
+function parseComparison(from: Row, key: string): PayComparison {
+  const comparison = row(from[key]);
+  return { others: number(comparison, 'others'), median: number(comparison, 'median') };
+}
+
 function parseLocation(value: unknown): RoleLocation {
   const l = row(value);
   return { raw: text(l, 'raw'), is_remote: l.is_remote === true };
@@ -308,6 +341,7 @@ export function parseRoleDetail(data: unknown): RoleDetail {
     pay_source: orNull(text, r, 'pay_source'),
     last_seen_at: text(r, 'last_seen_at'),
     original_first_seen_at: text(r, 'original_first_seen_at'),
+    pay_comparison: orNull(parseComparison, r, 'pay_comparison'),
     description_excerpt: text(r, 'description_excerpt'),
     locations: list(r.locations).map((value) => ({
       ...parseLocation(value),
