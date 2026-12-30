@@ -93,7 +93,7 @@ describe('crawlBoard', () => {
   });
 });
 
-describe('suspicious drops (ADR-0006: an empty answer is not a closed board)', () => {
+describe('suspicious drops (reported; the database holds the absences, ADR-0006)', () => {
   const postings = (n: number) =>
     Array.from({ length: n }, (_, i) => ({
       id: String(i),
@@ -113,13 +113,13 @@ describe('suspicious drops (ADR-0006: an empty answer is not a closed board)', (
     ['lever', []],
     ['rippling', []],
     ['workday', { total: 0, jobPostings: [] }],
-  ] as const)('an empty %s board that had open roles closes nothing', async (platform, body) => {
+  ] as const)('an empty %s board that had open roles is flagged', async (platform, body) => {
     const r = await read(platform, body, 5);
-    expect(r).toMatchObject({ outcome: 'success_truncated', suspiciousDrop: true, roles: [] });
+    expect(r).toMatchObject({ outcome: 'success_complete', suspiciousDrop: true, roles: [] });
   });
   it('fewer than half the known roles is a drop; half is not', async () => {
     expect(await read('lever', postings(2), 6)).toMatchObject({
-      outcome: 'success_truncated',
+      outcome: 'success_complete',
       suspiciousDrop: true,
     });
     expect((await read('lever', postings(2), 6)).roles).toHaveLength(2);
@@ -131,7 +131,7 @@ describe('suspicious drops (ADR-0006: an empty answer is not a closed board)', (
   it('counts in-scope roles, not rows', async () => {
     const others = postings(9).map((p) => ({ ...p, text: 'Data Engineer' }));
     expect(await read('lever', others, 4)).toMatchObject({
-      outcome: 'success_truncated',
+      outcome: 'success_complete',
       suspiciousDrop: true,
       items: 9,
     });

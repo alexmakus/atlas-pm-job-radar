@@ -128,7 +128,7 @@ export function healthMarkdown(tally: RunTally, health: Health): string[] {
     '',
     ...(drops.length
       ? [
-          'Suspicious drops (the board returned none, or fewer than half, of the roles it had open; nothing was closed):',
+          'Suspicious drops (the board returned none, or fewer than half, of the roles it had open; the database holds these absences for the first three nights):',
           '',
           ...drops.slice(0, 50).map((d) => `- \`${d}\``),
           ...(drops.length > 50 ? [`- and ${drops.length - 50} more`] : []),

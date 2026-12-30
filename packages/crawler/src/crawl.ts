@@ -17,8 +17,9 @@ export interface BoardResult {
   httpStatus: number | null;
   error: string | null;
   /**
-   * The read looked complete but found none, or fewer than half, of the roles the board had
-   * open, so it is reported as truncated and closes nothing.
+   * A complete read that found none, or fewer than half, of the roles the board had open.
+   * Reported so someone can look; the database decides how long to hold such absences
+   * (`ingest_board`, ADR-0006), because only it remembers the nights before.
    */
   suspiciousDrop: boolean;
 }
@@ -85,10 +86,9 @@ export async function crawlBoard(
       if (role) roles.set(role.external_id, role);
     }
     const complete = mayCloseRoles(adapter.completeness(result)) && !unresolved;
-    // Never the other way round: this can only take away the right to count absences.
     const suspiciousDrop = complete && isSuspiciousDrop(board.openRoles, roles.size);
     return done({
-      outcome: complete && !suspiciousDrop ? 'success_complete' : 'success_truncated',
+      outcome: complete ? 'success_complete' : 'success_truncated',
       suspiciousDrop,
       roles: [...roles.values()],
       items: result.jobs.length,

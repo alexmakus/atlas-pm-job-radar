@@ -27,8 +27,8 @@ export const DROP_MIN_OPEN_ROLES = 3;
 
 /**
  * A board that had roles open and now shows none, or fewer than half, more likely served an
- * empty or cut-down page than closed them all at once. Such a read may add and update roles
- * but not count absences (ADR-0006). Unknown `openRoles` means the check is off.
+ * empty or cut-down page than closed them all at once. The crawl names such boards in its summary; `ingest_board` holds
+ * their absences for the first nights (ADR-0006). Unknown `openRoles` means the check is off.
  */
 export const isSuspiciousDrop = (openRoles: number | undefined, found: number): boolean =>
   openRoles !== undefined && openRoles >= DROP_MIN_OPEN_ROLES && found * 2 < openRoles;

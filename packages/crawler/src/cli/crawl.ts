@@ -111,7 +111,7 @@ await crawlAll(
     roles += r.roles.length;
     if (r.outcome === 'failed') consoleLogger.warn('board failed', { board: name, error: r.error });
     if (r.suspiciousDrop) {
-      consoleLogger.warn('suspicious drop: nothing closed', {
+      consoleLogger.warn('suspicious drop', {
         board: name,
         openRoles: r.board.openRoles,
         found: r.roles.length,
