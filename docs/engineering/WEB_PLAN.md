@@ -65,11 +65,11 @@ Order: 1 and 2 can go in either order. 3 needs 1; 4 needs 3; 5 needs 2 and 3; 6 
 
 - [ ] **10. Metro areas `[migration]`.** Today the parser names a city only inside Greater Philadelphia; elsewhere we keep the state and the employer's raw text. Add `packages/shared/src/metros.ts` (about 25 metros, their place names and a centre point), have the crawler set a new `role_locations.metro`, and accept `metro` and `county` in `search_roles`.
   *Done when:* at least 90% of non-remote locations that name a place are assigned correctly in a hand-checked sample of 200 from a review file, which stays out of git. The column fills at the next nightly crawl, so check production the day after merging.
-- [ ] **11. Option counts `[migration]`** (WEB-12). `search_facets(filters)`: counts by level, workplace, metro and county, each ignoring its own filter. It must agree with `search_roles`, so the SQL tests compare the two.
+- [ ] **11. Option counts `[migration]`** (WEB-12). `search_facets(filters)`: counts by level, role type, workplace and place, each ignoring its own filter. It must agree with `search_roles`, so the SQL tests compare the two. The function is done; the page comes next. Step 10 adds metro and county to it.
   *Done when:* under 500 ms on 30,000 synthetic roles.
 - [ ] **12. Map** (WEB-13). State and province outlines from public-domain data, converted once by a script into a small committed file. No map library. Loaded only when opened. Nine county buttons and the "not on the map" count.
   *Done when:* everything works by keyboard, and the map adds nothing to the first page load.
-- [ ] **13. What changed and pay comparison `[migration]`** (WEB-14, 15, 16). `recent_changes(since)`, limited to 30 days, and the comparison added to `role_detail`. Dimming of viewed roles.
+- [ ] **13. What changed and pay comparison `[migration]`** (WEB-14, 15, 16). `recent_changes(since)`, limited to 30 days, and the comparison added to `role_detail` (the function is done; the page comes next). Dimming of viewed roles.
 - [ ] **14. Company page** (WEB-18). Open roles can ship at any time. The 12-week trend can't be complete before late March 2027, because the first full crawl was on 2026-12-28. Until then, show the weeks we have.
 
 **Held:** the industry filter (WEB-22), until most companies have an industry. Filling that in is a registry task of its own.

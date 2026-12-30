@@ -1,4 +1,4 @@
--- search_roles as a signed-in member (PRD §6.2). Rolled back at the end.
+-- search_roles and search_facets as a signed-in member (PRD §6.2, WEB-12). Rolled back at the end.
 \set ON_ERROR_STOP on
 begin;
 \o /dev/null
@@ -74,6 +74,44 @@ begin
   end;
   raise exception 'FAIL: %: was accepted', label;
 end $$;
+create function pg_temp.facets_refused(label text, f jsonb, state text) returns void language plpgsql as $$
+begin
+  begin
+    perform public.search_facets(f);
+  exception when others then
+    if sqlstate = state then return; end if;
+    raise exception 'FAIL: facets, %: expected error %, got % (%)', label, state, sqlstate, sqlerrm;
+  end;
+  raise exception 'FAIL: facets, %: was accepted', label;
+end $$;
+-- Every option's count must be the total search_roles gives for that option and the other filters.
+create function pg_temp.agrees(f jsonb) returns void language plpgsql as $$
+declare
+  counts jsonb; facet text; opts text[]; opt text; got int; want int;
+begin
+  f := '{"company": ["zz-local", "zz-far", "zz-paused", "zz-off"]}'::jsonb || f;
+  counts := public.search_facets(f);
+  for facet, opts in values
+    ('level', array['apm', 'pm', 'senior', 'lead_principal_staff', 'group_manager', 'director',
+      'senior_director', 'vp', 'head_cpo']),
+    ('family', array['pm', 'po', 'tpm', 'leadership']),
+    ('workplace', array['remote', 'hybrid', 'onsite', 'unknown']),
+    ('region', array['PA', 'TX', 'ON', 'NY', 'toronto', 'ottawa', 'calgary', 'philly',
+      'philly_remote'])
+  loop
+    if exists (select 1 from jsonb_object_keys(counts -> facet) k where k <> all (opts)) then
+      raise exception 'FAIL: % has an unexpected option: %', facet, counts -> facet;
+    end if;
+    foreach opt in array opts loop
+      got := coalesce((counts -> facet ->> opt)::int, 0);
+      want := (public.search_roles(f || jsonb_build_object(facet, jsonb_build_array(opt)), null, 1)
+        ->> 'total')::int;
+      if got <> want then
+        raise exception 'FAIL: % % with %: counted %, search finds %', facet, opt, f, got, want;
+      end if;
+    end loop;
+  end loop;
+end $$;
 do $$ begin
   execute format('grant usage on schema %I to anon, authenticated',
     (select nspname from pg_namespace where oid = pg_my_temp_schema()));
@@ -82,9 +120,11 @@ end $$;
 -- Signed out: refused, both as anon and with a member role but no user.
 set local role anon;
 select pg_temp.refused('anon', '{}', '42501');
+select pg_temp.facets_refused('anon', '{}', '42501');
 reset role;
 set local role authenticated;
 select pg_temp.refused('no user', '{}', '42501');
+select pg_temp.facets_refused('no user', '{}', '42501');
 reset role;
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
@@ -130,6 +170,38 @@ select pg_temp.refused('misspelt filter', '{"levels": ["pm"]}', '22023');
 select pg_temp.refused('list filter as text', '{"level": "pm"}', '22023');
 select pg_temp.refused('filters not an object', '[]', '22023');
 select pg_temp.refused('unknown sort', '{"sort": "random"}', '22023');
+
+select pg_temp.facets_refused('misspelt filter', '{"levels": ["pm"]}', '22023');
+select pg_temp.facets_refused('list filter as text', '{"level": "pm"}', '22023');
+select pg_temp.facets_refused('filters not an object', '[]', '22023');
+
+-- Counts beside the filter options (WEB-12). First by hand, then against search_roles.
+do $$
+declare got jsonb;
+begin
+  got := public.search_facets('{"company": ["zz-local", "zz-far"], "level": ["pm"], "sort": "pay"}');
+  if got <> '{"level": {"senior": 1, "director": 1, "pm": 2, "group_manager": 1},
+      "family": {"pm": 1, "po": 1}, "workplace": {"onsite": 1, "unknown": 1},
+      "region": {"TX": 1, "PA": 1, "ON": 1, "ottawa": 1}}'::jsonb then
+    raise exception 'FAIL: counts with a level chosen: %', got;
+  end if;
+  got := public.search_facets('{"q": "of the"}');
+  if got <> '{"level": {}, "family": {}, "workplace": {}, "region": {}}'::jsonb then
+    raise exception 'FAIL: counts for a search without matches: %', got;
+  end if;
+end $$;
+select pg_temp.agrees(f::jsonb) from (values
+  ('{}'), ('{"level": [], "q": "  "}'), ('{"level": ["pm", "senior"]}'), ('{"family": ["po"]}'),
+  ('{"workplace": ["remote"]}'), ('{"workplace": ["unknown", "hybrid"], "level": ["pm"]}'),
+  ('{"region": ["PA"]}'), ('{"region": ["philly"]}'), ('{"region": ["philly_remote"]}'),
+  ('{"region": ["philly", "ottawa"], "level": ["senior"]}'), ('{"region": ["philly_remote", "TX"]}'),
+  ('{"country": ["US"]}'), ('{"country": ["CA"]}'), ('{"country": ["CA"], "region": ["PA", "ON"]}'),
+  ('{"country": ["CA"], "region": ["philly_remote"]}'),
+  ('{"industry": ["Fintech"]}'), ('{"company": ["zz-far"]}'),
+  ('{"q": "payments"}'), ('{"q": "of the"}'), ('{"q": "product", "region": ["ON"], "sort": "pay"}'),
+  ('{"pay_min": 175000}'), ('{"pay_min": 200000, "include_unknown_pay": true}'),
+  ('{"posted_within_days": 7}'), ('{"first_seen_since": "2999-01-01"}'), ('{"hide_ghost": true}')
+) t(f);
 
 -- Paging returns every role once, in order, for each sort; total comes with page one.
 do $$
@@ -191,6 +263,7 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000ad","role":"authenticated"}', true);
 set local role authenticated;
 select pg_temp.expect('admin sees what members see', '{}', 'malvern,locrem,austin,toronto,multi');
+select pg_temp.agrees('{}');
 reset role;
 
 \echo 'search.test.sql: all assertions passed'

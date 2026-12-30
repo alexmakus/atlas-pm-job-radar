@@ -162,8 +162,12 @@ RLS policies have automated tests (see [TEST_PLAN](TEST_PLAN.md)): a member can 
   - **Sort:** `newest` (by `listed_at`; the default), `relevance` (the default with `q`), `pay` (top of the band, no currency conversion).
   - `philly_remote` uses `companies.is_philly_curated` until headquarters are filled in; no company has one yet.
   - Roles on a disabled board, or at a paused company, disappear from search at once.
+- `search_facets(filters jsonb)` returns how many open roles each option of `level`, `family`, `workplace` and `region` gives, as `{level: {senior: 12, …}, …}`. Same filters, errors and rights as `search_roles`, and it has to agree with it.
+  - Each count uses every other filter and ignores its own. Options without roles are left out.
+  - `region` uses the filter's own values, so a role in Philadelphia counts in both `PA` and `philly`, and a role with several places in each. Those counts don't add up to the total.
 - `role_detail(role_id bigint)` returns one role. Security definer, because members can't read closed roles, so it checks for a `members` row itself.
   - **Open:** every field `search_roles` returns, with the same values, plus the excerpt, `apply_url`, `pay_source`, `last_seen_at`, `original_first_seen_at` and each location's `county_fips`.
+  - **`pay_comparison`** on an open role: `{others, median}`, the median of the middle of the posted range at the other open roles of the same level that post pay in the same currency. A role that posts one amount counts with that amount. Null when this role posts no pay or fewer than 3 others do. Employers with many roles weigh more.
   - **Closed:** only `status`, `id`, `title`, `company`, `listed_at` and `closed_at`.
   - **Null** when there is no such role, its board is disabled or its company is paused, for admins too.
 - `catalog_status()` returns `{last_crawl_at}`: when the last crawl with status `succeeded` finished, or null. Security definer with the same check; nothing else about crawls is visible to members.
