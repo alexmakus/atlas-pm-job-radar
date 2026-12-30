@@ -48,6 +48,7 @@ One company can have several boards (e.g. Fanatics has 3).
 | enabled | boolean | kill switch |
 | last_success_at | timestamptz | |
 | consecutive_failures | int | |
+| drop_streak | int | complete reads in a row that lacked more than half of the board's open roles ([ADR-0006](../adr/0006-role-lifecycle.md), amendment) |
 
 ### `roles`
 | Column | Type | Notes |
@@ -79,7 +80,8 @@ One company can have several boards (e.g. Fanatics has 3).
 | original_first_seen_at | timestamptz | min across repost chain |
 | listed_at | timestamptz | generated: the earlier of `first_seen_at` and `employer_posted_at`; drives "newest first" and "posted within" |
 | is_ghost_suspect | boolean | computed nightly |
-| board_inactive | boolean | set when the role's board is disabled or removed (CRAWLER §8) |
+| board_inactive | boolean | set by `sync_registry` when the role's board is disabled or left the registry, or its company is paused or excluded (CRAWLER §8). Members can't read such a role |
+| missed_runs | int | complete reads in a row without the role; 2 close it |
 | search_tsv | tsvector | maintained by trigger (a generated column can't read the company name): title (A), company (A), excerpt (C) |
 
 Indexes:
@@ -111,6 +113,8 @@ Pruned after 30 days. Used for lifecycle and debugging.
 ### `crawl_runs`, `board_runs`
 Run metadata: started/finished, board counts, per-board `outcome` (`success_complete`, `success_truncated`, `failed`, `skipped`; only `success_complete` may close roles), roles opened/closed/updated, per-board HTTP status, error class, duration, items returned, `meta_total` when the ATS reports one.
 
+`board_runs` has one row per board per run: `unique(run_id, board_id)`.
+
 ## 2. Member data (private, protected by RLS)
 
 ### `members`
@@ -138,7 +142,9 @@ There is deliberately **no** table for saved roles, application statuses, notes 
 
 | Table | Member (authenticated) | Admin | Service role (CI jobs) |
 |---|---|---|---|
-| companies, boards, roles, role_locations | SELECT where `status in ('active','open')` | SELECT all | ALL |
+| companies | SELECT where `status = 'active'` | SELECT all | ALL |
+| boards | SELECT where `enabled` and the company is active | SELECT all | ALL |
+| roles, role_locations | SELECT where the role is `open` and not `board_inactive` | SELECT all | ALL |
 | role_observations, crawl_runs, board_runs | none | SELECT | ALL |
 | members | SELECT/UPDATE own row (not `role`) | SELECT all, UPDATE `role` | ALL |
 | saved_searches | ALL where `user_id = auth.uid()` | none (privacy by default) | ALL |
@@ -146,11 +152,20 @@ There is deliberately **no** table for saved roles, application statuses, notes 
 
 Anonymous (signed-out) users: no access to any table. The public API is closed.
 
-RLS policies have automated tests (see [TEST_PLAN](TEST_PLAN.md)): a member can never read another member's rows, and an anonymous user can read nothing.
+"Member" means a row in `members`, not just a valid token. The catalog policies ask `is_member()` (and `is_admin()` for the admin column), so a signed-in user without a row reads nothing: a removed member whose token hasn't expired yet, for instance. A connected AI app's token is its member's own, so it passes. Each helper sits in a `(select …)` in the policy, which makes it run once per query, not once per row.
+
+Hidden roles are hidden on the tables too, not only in the functions of §4: an open role on a disabled board, or at a paused or excluded company, has `board_inactive` set and a member can't read it or its locations. The flag is set by `sync_registry`, so a change made by hand in the database shows on the tables after the next crawl; the functions of §4 look at the board and the company themselves and hide the role at once.
+
+New objects start closed. The role that runs the migrations (`postgres`) no longer hands new tables, sequences and functions in `public` to `anon`, and a new function can be run by nobody but its owner, `authenticated` and the service role until a migration says otherwise (Supabase's defaults for those two stay; row-level security guards the tables). Three consequences:
+- A function that members may call still needs its `grant … to authenticated`, and one they may not call still needs its `revoke … from authenticated`, as before.
+- The "everybody may run it" default is gone for every schema, temporary ones included. Helper functions that a SQL test calls as another role need a `grant execute`; the existing tests show how.
+- Objects created by another role, such as the dashboard's table editor, still get Supabase's open defaults. Create them in a migration.
+
+Automated tests (see [TEST_PLAN](TEST_PLAN.md)): a member can never read another member's rows, an anonymous user can read nothing, and a signed-in user without a `members` row can read nothing. `sql-tests/privileges.test.sql` reads the catalog and fails when any table in `public` lacks row-level security, when `anon` holds any right on a table, view or sequence there, or when `anon` can run a function that isn't on the short list in that file (today only `check_api_request()`).
 
 ## 4. RPC functions
 
-- `search_roles(filters jsonb, after_cursor text, page_size int default 50)` returns `{roles, total, next_cursor}`. Security invoker; refuses callers without a user. `total` comes with the first page only. Page size is capped at 100.
+- `search_roles(filters jsonb, after_cursor text, page_size int default 50)` returns `{roles, total, next_cursor}`. Security invoker; refuses callers who aren't members (`is_member()`). `total` comes with the first page only. Page size is capped at 100.
   - **Lists** (values are alternatives): `level`, `family`, `workplace`, `country`, `region`, `industry`, `company` (slug). `region` takes state and province codes, Canadian hubs, `philly` (worksite in the nine counties) and `philly_remote` (remote roles at Philadelphia-area employers). Country and region must hold for the same location.
   - **Other filters:** `q`, `pay_min`, `include_unknown_pay`, `posted_within_days`, `first_seen_since`, `hide_ghost`. All filters combine with AND. An unknown filter is an error, so a typo can't widen a search.
   - **Keywords:** every word must match. Words of three or more letters also match as prefixes; shorter ones match whole ("AI" doesn't find "air"). Title and company matches rank above description matches.
@@ -173,18 +188,29 @@ RLS policies have automated tests (see [TEST_PLAN](TEST_PLAN.md)): a member can 
   - `platforms`: boards read, failed and skipped per job system in the last finished crawl.
   - `attention`: boards in use that failed the last time they were tried, or that none of the last three finished crawls could read (skipped boards don't count as failures). Each has its company, failures in a row, when it was last read, and the latest error. At most 100, worst first; `attention_total` is the full number.
   - `error` can quote the job site, so it is untrusted: show it as plain text.
-- `find_companies(name text)` returns at most 20 active companies whose name contains the text (or whose slug it is), names that start with it first: `slug`, `name`, `website`, `industry` and `open_roles`, which counts what `search_roles` finds for that slug. Security invoker; refuses callers without a user.
+- `find_companies(name text)` returns at most 20 active companies whose name contains the text (or whose slug it is), names that start with it first: `slug`, `name`, `website`, `industry` and `open_roles`, which counts what `search_roles` finds for that slug. Security invoker; refuses callers who aren't members.
 - `posting_source(role_id)` says where an open role's posting can be read: `title`, `company`, `platform`, `token`, `external_id` and `url`. Null for a closed, hidden or unknown role. Security definer; refuses callers who aren't members. Only the MCP server uses it ([ADR-0010](../adr/0010-read-full-postings-on-request.md)).
+- `is_member()` and `is_admin()` say whether the caller has a `members` row, and whether it says `admin`. Security definer, so that policies can ask without reading `members` through its own policy. Members may call them; signed-out visitors may not.
 - `check_api_request()` runs before every API request (`pgrst.db_pre_request` on the `authenticator` role). A connected AI app's token carries a `client_id`; with one, only `search_roles`, `search_facets`, `role_detail`, `find_companies` and `posting_source` may be called, and nothing else in the API ([ADR-0009](../adr/0009-mcp-oauth-on-cloudflare.md)). To open a new function to apps, add it to the list there.
 
-Crawler write path, callable **only** by the service role, which has no direct table grants: `start_run()` opens a run; `sync_registry(companies)` mirrors `data/companies.yaml` and returns the boards to crawl; `ingest_board(run, board, outcome, jobs, …)` applies one board read (upsert, misses, closures, reposts); `finalize_run(run, status, counts)` sets ghost flags, totals and applies retention. `roles.missed_runs` counts consecutive complete reads without the role.
+Crawler write path, callable **only** by the service role, which has no direct table grants:
+- `start_run()` opens a run.
+- `sync_registry(companies)` mirrors `data/companies.yaml` and returns the boards to crawl, least recently read first: `id`, `company_id`, `platform`, `token` and `open_roles`, the number of open roles on the board at that moment (0 when none), which the crawler compares a read with.
+  - Boards that left the registry are disabled, never deleted. Their roles, and those of a paused company or a disabled board, stay open and get `board_inactive`, because the board may come back.
+  - A takedown is different: the open roles of an `excluded` company are closed at once (`closed_at` = now), so that retention deletes them. If the company is made active again, the next crawl reopens what is still posted.
+- `ingest_board(run, board, outcome, jobs, …)` applies one board read (upsert, misses, closures, reposts) and returns `{opened, updated, closed, held}`.
+  - **Once per run.** A second call for the same run and board changes nothing and returns zeros. The crawler sends a call again when the answer got lost, and the same read must not count as two misses ([ADR-0006](../adr/0006-role-lifecycle.md)). The run's totals can therefore be a little low after such a retry.
+  - `jobs` must be a JSON list, for every outcome. Null or anything else is an error, because a missing list would read as "every role is gone".
+  - **Mass drops are held.** When a complete read lacks more than half of the board's open roles, and the board has at least 3, `boards.drop_streak` goes up by one. For the first three such reads in a row no absence is counted and nothing closes (`held` is true); the roles that were found are stored as usual. From the fourth on absences count, so those roles close on the fifth at the earliest. Any other complete read sets the streak back to 0. Failed, skipped and partly read boards leave it alone.
+  - `roles.missed_runs` counts consecutive complete reads without the role; 2 close it.
+- `finalize_run(run, status, counts)` sets ghost flags and totals, and applies retention. It can be called again for the same run, for instance with a corrected status: the time the run first finished stays, the role counts stay unless the call brings new ones, and the rest is worked out afresh, so nothing is applied twice.
 
 ## 5. Retention
 
 | Data | Retention |
 |---|---|
 | Open roles | while open |
-| Closed roles | 180 days, then deleted (trend aggregates kept in `company_weekly_stats`) |
+| Closed roles | 180 days, then deleted (trend aggregates kept in `company_weekly_stats`). The roles of an excluded company are closed on the next crawl after the takedown, and hidden from members from then on |
 | role_observations | 30 days |
 | board_runs | 90 days |
 | Member data (saved searches, digest history) | until the member is removed; deleted within 7 days of removal |

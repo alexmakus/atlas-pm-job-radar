@@ -73,6 +73,26 @@ begin
   end loop;
 end $$;
 
+-- The app's token is its member's, so the members-only check lets it search.
+do $$
+begin
+  perform set_config('request.jwt.claims',
+    '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated","client_id":"app"}', true);
+  if (public.search_roles('{"company":["zz-alder-bank"]}') ->> 'total')::int <> 2
+     or public.search_facets('{"company":["zz-alder-bank"]}') #>> '{level,pm}' <> '2'
+     or jsonb_array_length(public.find_companies('zz alder')) <> 2 then
+    raise exception 'FAIL: a member''s app can''t search';
+  end if;
+  -- The same app after its member was removed.
+  perform set_config('request.jwt.claims',
+    '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated","client_id":"app"}', true);
+  begin
+    perform public.search_roles('{}');
+    raise exception 'FAIL: an app without a member could search';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
 -- An empty client_id is still an app's.
 do $$
 begin
