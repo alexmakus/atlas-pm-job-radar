@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import type { CrawlRun, CrawlStatus, ProblemBoard } from './api.js';
 import { durationText, momentText, sinceText, withDate } from './format.js';
 import { isLate } from './late.js';
-import { Message, NotFound, Page, primaryButton } from './ui.js';
+import { Message, NotFound, Notice, Page, primaryButton } from './ui.js';
 
 const route = getRouteApi('/admin');
 
@@ -51,7 +51,7 @@ export function AdminPage() {
           Loading…
         </p>
       ) : (
-        <div className="-mx-6 -my-12">
+        <div className="-my-12">
           <Message
             title="We couldn't load the crawl status"
             action={
@@ -77,9 +77,9 @@ function Status({ status }: { status: CrawlStatus }) {
   return (
     <>
       {last_crawl_at !== null && isLate(last_crawl_at) && (
-        <p role="status" className="rounded-[10px] bg-warn-soft px-4 py-3 text-warn">
+        <Notice role="status">
           The nightly check is late. Roles were last updated {sinceText(last_crawl_at)}.
-        </p>
+        </Notice>
       )}
       <Section title="Last run">
         {newest.finished_at === null && (
@@ -114,13 +114,13 @@ const inSentence = (iso: string) =>
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex w-full flex-col gap-3">
-      <h2 className="text-lg font-bold">{title}</h2>
+      <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
       {children}
     </section>
   );
 }
 
-const box = 'rounded-2xl border border-line bg-card';
+const box = 'border-y border-line';
 
 function LastRun({ run, platforms }: { run: CrawlRun; platforms: CrawlStatus['platforms'] }) {
   const facts: Array<[string, ReactNode]> = [
@@ -139,16 +139,18 @@ function LastRun({ run, platforms }: { run: CrawlRun; platforms: CrawlStatus['pl
         .
       </p>
       {run.status === 'failed' && (
-        <p className="rounded-[10px] bg-warn-soft px-4 py-3 text-warn">
+        <Notice>
           This run had a problem: too many boards failed, or some results couldn't be saved. No role
           is closed because of a failed board.
-        </p>
+        </Notice>
       )}
-      <dl className={`${box} flex flex-wrap gap-x-8 gap-y-4 px-5 py-4`}>
+      <dl className={`${box} flex flex-wrap gap-x-10 gap-y-4 py-4`}>
         {facts.map(([name, value]) => (
           <div key={name}>
             <dt className="text-sm text-muted">{name}</dt>
-            <dd className="text-xl font-bold">{value}</dd>
+            <dd className="text-[28px] leading-9 font-semibold tracking-[-0.035em] tabular-nums">
+              {value}
+            </dd>
           </div>
         ))}
       </dl>
@@ -190,7 +192,7 @@ function Problems({ boards, total }: { boards: ProblemBoard[]; total: number }) 
         {boards.map((board) => (
           <li
             key={board.board_id}
-            className="flex flex-col gap-0.5 border-b border-line px-5 py-3.5 last:border-b-0"
+            className="flex flex-col gap-0.5 border-b border-line py-3 last:border-b-0"
           >
             <p className="font-semibold">{board.company}</p>
             <p className="text-[15px]">{problemText(board)}</p>
@@ -266,16 +268,11 @@ function Table(props: {
   columns: string[];
   rows: Array<{ key: string | number; cells: ReactNode[] }>;
 }) {
-  const cell =
-    'px-2 py-2.5 text-right first:pl-4 first:text-left last:pr-4 sm:first:pl-5 sm:last:pr-5';
+  const cell = 'px-2 py-2.5 text-right first:pl-0 first:text-left last:pr-0';
   return (
     <div className={box}>
       <table className="w-full text-[15px] tabular-nums">
-        <caption
-          className={
-            props.hideCaption ? 'sr-only' : 'px-4 pt-3.5 pb-1 text-left font-semibold sm:px-5'
-          }
-        >
+        <caption className={props.hideCaption ? 'sr-only' : 'pt-3 pb-1 text-left font-semibold'}>
           {props.caption}
         </caption>
         <thead>

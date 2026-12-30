@@ -115,8 +115,10 @@ export function toFilters(params: SearchParams, since: number | null): RoleFilte
   };
 }
 
-/** The same search for roles that don't state a workplace, or null when none are left out. */
-export function unstatedFilters(filters: RoleFilters): RoleFilters | null {
-  if (!filters.workplace || filters.workplace.includes('unknown')) return null;
-  return { ...filters, workplace: ['unknown'] };
+/** A search without its workplaces and order, to count its roles in each workplace. */
+export function withoutWorkplace(filters: RoleFilters): RoleFilters {
+  const others = { ...filters };
+  delete others.workplace;
+  delete others.sort;
+  return others;
 }

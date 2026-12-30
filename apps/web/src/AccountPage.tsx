@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import type { Api } from './api.js';
 import type { AuthClient } from './auth.js';
+import { SchemeSwitch } from './SchemeSwitch.js';
 import { ErrorMessage, Page, PrivacyNote, secondaryButton, textButton } from './ui.js';
 import { forgetVisit } from './visit.js';
 
@@ -43,17 +44,24 @@ export function AccountPage({ auth, api, email }: Props) {
       <ErrorMessage>
         {failed && "We couldn't sign you out. Check your connection and try again."}
       </ErrorMessage>
+      <section className="flex w-full flex-col items-start gap-3 border-t border-line pt-6">
+        <h2 className="text-lg font-semibold tracking-tight">Colours</h2>
+        <SchemeSwitch />
+        <p className="max-w-prose text-muted">
+          Light or dark follows your device. Your choice is kept in this browser only.
+        </p>
+      </section>
       {admin.data && (
-        <section className="flex max-w-prose flex-col items-start">
-          <h2 className="text-lg font-bold">Admin</h2>
+        <section className="flex w-full flex-col items-start border-t border-line pt-6">
+          <h2 className="text-lg font-semibold tracking-tight">Admin</h2>
           <Link to="/admin" className={textButton}>
             Crawl status
           </Link>
         </section>
       )}
-      <section className="flex max-w-prose flex-col items-start gap-3">
-        <h2 className="text-lg font-bold">This device</h2>
-        <p>
+      <section className="flex w-full flex-col items-start gap-3 border-t border-line pt-6">
+        <h2 className="text-lg font-semibold tracking-tight">This device</h2>
+        <p className="max-w-prose">
           To mark new roles, this browser remembers when you were last here. We don't keep a record
           of it.
         </p>
@@ -71,8 +79,8 @@ export function AccountPage({ auth, api, email }: Props) {
           {forgotten && 'Forgotten. Your next search counts as a first visit.'}
         </p>
       </section>
-      <section className="flex max-w-prose flex-col gap-2">
-        <h2 className="text-lg font-bold">Privacy</h2>
+      <section className="flex w-full flex-col gap-2 border-t border-line pt-6">
+        <h2 className="text-lg font-semibold tracking-tight">Privacy</h2>
         <PrivacyNote />
       </section>
     </Page>

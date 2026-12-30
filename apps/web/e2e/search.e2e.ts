@@ -48,8 +48,8 @@ test('filters combine, and stay in the address (SRCH-2)', async ({ page, isMobil
   await total(page, '73 roles');
   await openFilters(page, isMobile);
   await page.getByLabel('Greater Philadelphia').check();
-  await page.getByLabel('Hybrid').check();
   await closeFilters(page, isMobile);
+  await page.getByRole('button', { name: /^\d+ Hybrid$/ }).click();
   await total(page, '1 role');
   await expect(page.getByText("1 more role matches but doesn't state a workplace.")).toBeVisible();
   await expect(page).toHaveURL('/?where=philly&workplace=hybrid');
@@ -62,6 +62,32 @@ test('filters combine, and stay in the address (SRCH-2)', async ({ page, isMobil
   await total(page, '1 role');
   await page.getByRole('button', { name: 'Clear all' }).click();
   await total(page, '73 roles');
+});
+
+test('the pay slider works by keyboard (SRCH-2)', async ({ page, isMobile }) => {
+  await page.goto('/?company=zz-e2e-alder');
+  await total(page, '3 roles');
+  await openFilters(page, isMobile);
+  const slider = page.getByRole('slider', { name: 'Lowest pay' });
+  await slider.focus();
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
+  await expect(slider).toHaveAttribute('aria-valuetext', '$175k or more');
+  await expect(page).toHaveURL('/?company=zz-e2e-alder&pay=175000');
+  await page.goBack();
+  await expect(page).toHaveURL('/?company=zz-e2e-alder');
+});
+
+test('the colour scheme is remembered in this browser (WEB-23)', async ({ page }) => {
+  const scheme = () => page.evaluate(() => document.documentElement.dataset.scheme);
+  await page.goto('/account');
+  const choice = page.getByRole('main').getByRole('radio', { name: 'Mono' });
+  await expect(choice).not.toBeChecked();
+  expect(await scheme()).toBe('colour');
+  await choice.check();
+  expect(await scheme()).toBe('mono');
+  await page.reload();
+  await expect(choice).toBeChecked();
+  expect(await scheme()).toBe('mono');
 });
 
 for (const [name, address, count] of [

@@ -10,7 +10,7 @@
 | API tokens | Secret | Postgres, SHA-256 hash only; plaintext shown once |
 | Digest history | Personal | Postgres (RLS), 90-day retention |
 
-The time of a member's last visit and the roles they've opened are kept in their own browser. We don't store either. The time is sent only as a filter when they ask for new roles ([ADR-0008](../adr/0008-viewing-history-in-browser.md)).
+The time of a member's last visit and the roles they've opened are kept in their own browser. We don't store either. The time is sent only as a filter when they ask for new roles ([ADR-0008](../adr/0008-viewing-history-in-browser.md)). The colour scheme they chose (Colour or Mono) is kept in their browser too, and never sent.
 
 We don't collect resumes, applications, application statuses or notes, phone numbers, salaries, or analytics that identify people. The portal is search only ([ADR-0007](../adr/0007-search-only-scope-and-mcp.md)). If web analytics are added later, they'll be cookieless and aggregate only (e.g. Cloudflare Web Analytics).
 

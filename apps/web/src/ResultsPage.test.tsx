@@ -25,10 +25,11 @@ describe('results', () => {
     await count('1 role');
     const link = screen.getByRole('link', { name: /Product Manager 7/ });
     expect(link.getAttribute('href')).toBe('/roles/7');
-    for (const text of ['Northlake Bank', 'Wilmington, DE (hybrid)', '$165k to 205k', 'Today']) {
+    for (const text of ['Northlake Bank', 'Wilmington, DE (hybrid)', '$165k–205k', 'Today']) {
       expect(screen.getByText(text)).toBeTruthy();
     }
     expect(screen.getByText('Open 112 days')).toBeTruthy();
+    expect(screen.getByText('Possible ghost')).toBeTruthy();
   });
 
   it('adds the next page below and moves focus to its first role', async () => {

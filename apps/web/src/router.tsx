@@ -6,6 +6,8 @@ import {
   Outlet,
   type ParsedLocation,
   type RouterHistory,
+  useLocation,
+  useNavigate,
   useSearch,
 } from '@tanstack/react-router';
 import { AccountPage } from './AccountPage.js';
@@ -13,9 +15,10 @@ import { AdminPage } from './AdminPage.js';
 import type { Api } from './api.js';
 import type { AuthClient } from './auth.js';
 import { ResultsPage } from './ResultsPage.js';
+import { SchemeSwitch } from './SchemeSwitch.js';
 import { SearchBox } from './SearchBox.js';
 import { readSearchParams } from './searchParams.js';
-import { Logo, NotFound, Page, primaryButton } from './ui.js';
+import { Icon, Logo, NotFound, Page, primaryButton, secondaryButton, useIsWide } from './ui.js';
 
 export interface RouterContext {
   auth: AuthClient;
@@ -125,34 +128,68 @@ declare module '@tanstack/react-router' {
 }
 
 const navLink =
-  'inline-flex min-h-11 items-center rounded-[10px] px-3 text-[15px] font-semibold text-muted hover:text-ink aria-[current=page]:bg-ground aria-[current=page]:text-ink';
+  'inline-flex min-h-11 items-center rounded-control px-3 text-[15px] font-medium text-muted hover:text-ink aria-[current=page]:text-ink';
 
 function Layout() {
   const onResults = useSearch({ from: '/_results', shouldThrow: false }) !== undefined;
+  const wide = useIsWide();
+  // On a phone the search box takes the words' place.
+  const words = onResults ? 'max-sm:sr-only' : undefined;
   return (
     <>
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line bg-card px-4 py-3 sm:px-6">
-        <Link to="/" className="inline-flex min-h-11 items-center gap-2.5 text-lg font-bold">
+      <header className="flex items-center gap-2 border-b border-line px-4 py-3 sm:gap-4 sm:px-6">
+        <Link
+          to="/"
+          className="inline-flex min-h-11 flex-none items-center gap-3 rounded-control text-lg font-semibold tracking-tight wide:w-50 full:w-56"
+        >
           <Logo />
-          Job Radar
+          <span className={words}>Job Radar</span>
         </Link>
         {onResults && <SearchBox />}
-        <nav aria-label="Main" className="ml-auto flex gap-2">
-          <Link
-            to="/"
-            activeOptions={{ exact: true, includeSearch: false }}
-            aria-current={onResults ? 'page' : undefined}
-            className={navLink}
-          >
-            Search
-          </Link>
-          <Link to="/account" className={navLink}>
-            Account
+        {onResults && !wide && <FiltersButton />}
+        <nav aria-label="Main" className="ml-auto flex flex-none items-center wide:gap-2">
+          <SchemeSwitch className="mr-2 hidden wide:block" />
+          {(wide || !onResults) && (
+            <Link
+              to="/"
+              activeOptions={{ exact: true, includeSearch: false }}
+              aria-current={onResults ? 'page' : undefined}
+              className={navLink}
+            >
+              Search
+            </Link>
+          )}
+          <Link to="/account" className={`${navLink} ${onResults ? 'max-sm:px-2.5' : ''}`}>
+            {onResults && <Icon name="account" className="size-5.5 sm:hidden" />}
+            <span className={words}>Account</span>
           </Link>
         </nav>
       </header>
       <Outlet />
     </>
+  );
+}
+
+/** Opens the filter screen, which ResultsPage shows for as long as the state is there. */
+function FiltersButton() {
+  const navigate = useNavigate();
+  const { href } = useLocation();
+  return (
+    <button
+      type="button"
+      className={`${secondaryButton} flex-none gap-2 max-sm:w-11 max-sm:px-0`}
+      onClick={() =>
+        void navigate({
+          to: '.',
+          search: (old) => old,
+          state: { filtersFrom: href },
+          resetScroll: false,
+        })
+      }
+    >
+      <Icon name="filters" className="size-4.5" />
+      <span className="max-sm:sr-only">Filters</span>
+    </button>
   );
 }
 

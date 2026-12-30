@@ -75,7 +75,7 @@ it('closes on a computer, back on the row it came from', async () => {
 
 it('stays open while the filters beside it change', async () => {
   const history = await show(openRole(7));
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Hybrid' }));
+  fireEvent.click(screen.getByRole('button', { name: /Hybrid$/ }));
   await waitFor(() => expect(history.location.href).toBe('/roles/7?workplace=hybrid'));
   expect(screen.getByText('From the posting')).toBeTruthy();
 });
@@ -107,7 +107,9 @@ describe('details', () => {
         employer_posted_at: daysBack(3),
       }),
     );
-    expect(fact('Pay')).toBe('$165k to 205kTaken from the text of the posting.');
+    const pay = within(screen.getByRole('region', { name: 'Pay' }));
+    expect(pay.getByText('$165k–205k')).toBeTruthy();
+    expect(pay.getByText('Taken from the text of the posting.')).toBeTruthy();
     expect(fact('Location')).toBe('Wilmington, DE (New Castle County)');
     expect(fact('Workplace')).toBe('Remote (US and Canada)');
     expect(fact('Level')).toBe('Senior');
@@ -117,8 +119,9 @@ describe('details', () => {
     expect(fact('Posted')).toMatch(/^3 days ago \(/);
     expect(fact('First seen')).toBe('Today');
     expect(fact('Last seen')).toBe('Today');
-    expect(screen.getByText('First day open')).toBeTruthy();
-    expect(screen.getByText('Flagged at 90 days')).toBeTruthy();
+    const age = within(screen.getByRole('region', { name: 'Days open' }));
+    expect(age.getByText('First day open')).toBeTruthy();
+    expect(age.getByText('Flagged at 90 days')).toBeTruthy();
   });
 
   it('says so when the employer gives no date, workplace or usable link', async () => {
@@ -167,7 +170,7 @@ describe('copy link', () => {
     clipboard(write);
     await show(openRole(7));
     fireEvent.click(screen.getByRole('button', { name: 'Copy link' }));
-    await screen.findByRole('button', { name: 'Link copied' });
+    await screen.findByRole('button', { name: 'Copied' });
     expect(write).toHaveBeenCalledWith(window.location.href);
   });
 

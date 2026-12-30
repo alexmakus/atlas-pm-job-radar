@@ -59,7 +59,7 @@ export const WORKPLACE_LABELS: Record<WorkplaceType, string> = {
   unknown: 'Not stated',
 };
 
-export const PAY_FLOORS = [100, 125, 150, 175, 200, 225, 250, 300].map((k) => k * 1000);
+export const PAY_FLOORS = [100, 125, 150, 175, 200, 225, 250, 275, 300, 325].map((k) => k * 1000);
 
 /** Days, and how the filter says it. */
 export const POSTED_WITHIN: Record<number, string> = {

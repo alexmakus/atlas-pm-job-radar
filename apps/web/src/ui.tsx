@@ -10,43 +10,89 @@ import {
 } from 'react';
 
 const BUTTON =
-  'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] px-4 text-[15px] font-semibold disabled:cursor-default disabled:opacity-70';
+  'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-control px-4 text-[15px] font-semibold disabled:cursor-default disabled:opacity-70';
 
 /** Class names, so links can look like buttons too. */
-export const primaryButton = `${BUTTON} bg-accent text-on-accent`;
-export const secondaryButton = `${BUTTON} border border-field bg-card text-ink`;
+export const primaryButton = `${BUTTON} bg-ink text-on-ink`;
+export const secondaryButton = `${BUTTON} border border-field bg-ground text-ink`;
 export const textButton =
-  'inline-flex min-h-11 cursor-pointer items-center font-semibold text-accent underline underline-offset-3';
+  'inline-flex min-h-11 cursor-pointer items-center font-semibold text-ink underline underline-offset-3';
 
 export function Logo() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 28 28" className="size-7 flex-none">
-      <circle cx="14" cy="14" r="13" className="fill-accent" />
+    <svg aria-hidden="true" viewBox="0 0 32 32" className="size-8 flex-none">
+      <rect width="32" height="32" rx="9" className="fill-brand" />
       <path
-        d="M14 14L21.5 6.5M14 7.5a6.5 6.5 0 1 0 6.5 6.5"
-        className="fill-none stroke-on-accent"
-        strokeWidth="2.4"
+        d="M7 21a9 9 0 0 1 18 0M12 21a4 4 0 0 1 8 0"
+        className="fill-none stroke-on-brand"
+        strokeWidth="2.6"
         strokeLinecap="round"
       />
+      <circle cx="23.5" cy="10" r="2.6" className="fill-on-brand" />
     </svg>
   );
 }
 
-export function CloseIcon({ className }: { className: string }) {
+/** Line icons, 24 by 24, in the colour of the text around them. */
+const ICONS = {
+  account: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4.5 20.5a7.5 7.5 0 0 1 15 0',
+  back: 'm15 5-7 7 7 7',
+  check: 'm5 12.5 4.5 4.5L19 7.5',
+  close: 'M6 6 18 18M18 6 6 18',
+  external: 'M7 17 17 7M9 7h8v8',
+  filters: 'M4 7h16M7 12h10M10 17h4',
+  more: 'm9 5 7 7-7 7',
+  search: 'M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0M16.5 16.5 21 21',
+  warning: 'M12 4 2.5 20h19zM12 10v4.5M12 17.2v.1',
+};
+
+export function Icon({ name, className }: { name: keyof typeof ICONS; className: string }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" className={`flex-none ${className}`}>
       <path
-        d="M5 5 19 19M19 5 5 19"
+        d={ICONS[name]}
         className="fill-none stroke-current"
-        strokeWidth="2.2"
+        strokeWidth="2"
         strokeLinecap="round"
+        strokeLinejoin="round"
       />
     </svg>
   );
 }
 
-/** From this width there is room for the filters beside the list (WEB_APP §6). */
-const WIDE = '(min-width: 900px)';
+/** `className` is for the place it takes. The browser's own arrow would touch the edge. */
+export function Select({ className = '', children, ...rest }: ComponentProps<'select'>) {
+  return (
+    <span className={`relative ${className}`}>
+      <select
+        className="min-h-11 w-full cursor-pointer appearance-none rounded-control border border-field bg-ground pr-9 pl-3 wide:min-h-10"
+        {...rest}
+      >
+        {children}
+      </select>
+      <Icon
+        name="more"
+        className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 rotate-90"
+      />
+    </span>
+  );
+}
+
+/** Something to know before relying on what is below it. */
+export function Notice({ children, ...rest }: ComponentProps<'div'>) {
+  return (
+    <div
+      className="flex items-start gap-2 rounded-control border border-warn bg-warn-soft px-3 py-2.5 text-[15px] text-warn"
+      {...rest}
+    >
+      <Icon name="warning" className="mt-0.5 size-4.5" />
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}
+
+/** From this width there is room for the filters and a role beside the list (WEB_APP §6). */
+const WIDE = '(min-width: 72.5rem)';
 
 function onWidthChange(changed: () => void) {
   const query = window.matchMedia(WIDE);
@@ -58,21 +104,17 @@ export const useIsWide = () =>
   useSyncExternalStore(onWidthChange, () => window.matchMedia(WIDE).matches);
 
 /** Always in the page, even when empty, so screen readers announce what appears in it. */
-export function ErrorMessage({ children, ...rest }: ComponentProps<'div'>) {
+export function ErrorMessage({ children, id }: { children: ReactNode; id?: string }) {
   return (
-    <div
-      role="alert"
-      className="rounded-[10px] bg-warn-soft px-4 py-3 text-warn empty:hidden"
-      {...rest}
-    >
-      {children}
+    <div role="alert" id={id} className="empty:hidden">
+      {children && <Notice>{children}</Notice>}
     </div>
   );
 }
 
 export function PrivacyNote() {
   return (
-    <p className="text-sm text-muted">
+    <p className="max-w-prose text-sm text-muted">
       We keep your email address and, if you save any, your searches. We don't collect resumes or
       applications, and we don't track you. To have your account and data deleted, ask the person
       who invited you; it's done within 7 days.
@@ -91,8 +133,8 @@ export function Page({ title, children }: { title: string; children: ReactNode }
   usePageTitle(title);
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col items-start gap-6 px-4 py-8 sm:px-6 sm:py-10">
-      <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+    <main className="mx-auto flex max-w-3xl flex-col items-start gap-8 px-4 py-8 sm:px-6 sm:py-12">
+      <h1 className="text-[32px] leading-10 font-semibold tracking-[-0.035em]">{title}</h1>
       {children}
     </main>
   );
@@ -139,7 +181,7 @@ export function Screen(props: {
       ref={dialog}
       aria-label={props.label}
       aria-labelledby={props.labelledBy}
-      className="fixed inset-0 m-0 flex h-dvh max-h-none w-full max-w-none flex-col bg-card p-0 text-ink"
+      className="fixed inset-0 m-0 flex h-dvh max-h-none w-full max-w-none flex-col bg-ground p-0 text-ink"
     >
       {props.children}
     </dialog>
@@ -149,8 +191,8 @@ export function Screen(props: {
 /** In place of content: what happened, and what to do next. */
 export function Message(props: { title: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-start gap-3 px-6 py-12">
-      <h2 tabIndex={-1} className="text-xl font-bold">
+    <div className="flex flex-col items-start gap-3 py-12">
+      <h2 tabIndex={-1} className="text-xl font-semibold tracking-tight">
         {props.title}
       </h2>
       <p className="text-muted">{props.children}</p>

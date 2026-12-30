@@ -12,7 +12,7 @@
     "lighthouse": "playwright test --project=lighthouse"
   },
   "dependencies": {
-    "@fontsource-variable/hanken-grotesk": "^6.0.1",
+    "@fontsource-variable/geist": "^6.0.1",
     "@radar/shared": "workspace:*",
     "@supabase/supabase-js": "^2.121.0",
     "@tanstack/react-query": "^5.109.0",

@@ -11,6 +11,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from 'react';
 import type { ClosedRole, OpenRole, RoleDetail } from './api.js';
+import { DaysOpen, flagAfter } from './DaysOpen.js';
 import {
   employmentText,
   excerptText,
@@ -20,7 +21,9 @@ import {
   whenText,
   withDate,
 } from './format.js';
-import { CloseIcon, Message, primaryButton, Screen, secondaryButton, textButton } from './ui.js';
+import { PayAxis, PayGrid, PayMark } from './pay.js';
+import { Icon, Message, primaryButton, Screen, secondaryButton, textButton } from './ui.js';
+import { workplaceClass } from './workplace.js';
 
 const route = getRouteApi('/_results');
 
@@ -61,42 +64,31 @@ export function RolePanel({ id, query, wide, takeFocus, onClose }: PanelProps) {
     if (settled) focusTitle();
   }, [settled]);
 
-  const posting = url && (
-    <a
-      href={url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={`${primaryButton} gap-2 ${wide ? '' : 'w-full'}`}
-    >
-      View posting on employer's site
-      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 flex-none">
-        <path
-          d="M7 17 17 7M9 7h8v8"
-          className="fill-none stroke-current"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-        />
-      </svg>
-      <span className="sr-only"> (opens in a new tab)</span>
-    </a>
+  const actions = role?.status === 'open' && (
+    <div className="mx-auto flex w-full max-w-2xl flex-wrap gap-2">
+      {url && (
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${primaryButton} flex-1 gap-2 whitespace-nowrap`}
+        >
+          <span>
+            View posting <span className="sr-only">on employer's site (opens in a new tab)</span>
+          </span>
+          <Icon name="external" className="size-4" />
+        </a>
+      )}
+      <CopyLink />
+    </div>
   );
 
   const content = (
-    <div ref={body}>
+    <div ref={body} className="mx-auto max-w-2xl px-4 py-6 sm:px-6">
       {!settled ? (
         <LoadingRole />
       ) : role?.status === 'open' ? (
-        <OpenRoleBody
-          role={role}
-          actions={
-            wide && (
-              <div className="flex flex-wrap gap-2.5">
-                {posting}
-                <CopyLink className={secondaryButton} />
-              </div>
-            )
-          }
-        />
+        <OpenRoleBody role={role} actions={wide && actions} />
       ) : role ? (
         <ClosedRoleBody role={role} />
       ) : role === null ? (
@@ -127,17 +119,14 @@ export function RolePanel({ id, query, wide, takeFocus, onClose }: PanelProps) {
 
   if (wide) {
     return (
-      <section
-        aria-label="Role details"
-        className="relative max-h-[calc(100dvh-3rem)] overflow-y-auto rounded-2xl border border-line bg-card"
-      >
+      <section aria-label="Role details" className="relative max-h-dvh overflow-y-auto">
         <button
           type="button"
           aria-label="Close role"
           onClick={onClose}
-          className="absolute top-2.5 right-2.5 inline-flex size-11 cursor-pointer items-center justify-center rounded-[10px] text-muted hover:text-ink"
+          className="absolute top-3 right-3 inline-flex size-11 cursor-pointer items-center justify-center rounded-control text-muted hover:text-ink"
         >
-          <CloseIcon className="size-4.5" />
+          <Icon name="close" className="size-5" />
         </button>
         {content}
       </section>
@@ -145,31 +134,23 @@ export function RolePanel({ id, query, wide, takeFocus, onClose }: PanelProps) {
   }
   return (
     <Screen label="Role details" onClose={onClose}>
-      <div className="flex flex-none items-center justify-between gap-2 border-b border-line px-4 py-2">
+      <div className="flex flex-none items-center border-b border-line px-4 py-2">
         <button
           type="button"
           onClick={onClose}
-          className="-ml-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[10px] pr-3 pl-1 font-semibold"
+          className="-ml-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-control pr-3 pl-1 text-[15px] font-semibold"
         >
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 flex-none">
-            <path
-              d="m15 5-7 7 7 7"
-              className="fill-none stroke-current"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-            />
-          </svg>
+          <Icon name="back" className="size-5" />
           Results
         </button>
-        {role?.status === 'open' && <CopyLink className={textButton} />}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{content}</div>
-      {posting && <div className="flex-none border-t border-line p-4">{posting}</div>}
+      {actions && <div className="flex-none border-t border-line px-4 py-3">{actions}</div>}
     </Screen>
   );
 }
 
-function CopyLink({ className }: { className: string }) {
+function CopyLink() {
   const [result, setResult] = useState<'copied' | 'failed' | null>(null);
 
   useEffect(() => {
@@ -189,16 +170,12 @@ function CopyLink({ className }: { className: string }) {
 
   return (
     <>
-      <button type="button" className={className} onClick={() => void copy()}>
-        {result === 'copied'
-          ? 'Link copied'
-          : result === 'failed'
-            ? "Couldn't copy. Use the address bar"
-            : 'Copy link'}
+      <button type="button" className={secondaryButton} onClick={() => void copy()}>
+        {result === 'copied' ? 'Copied' : result === 'failed' ? "Couldn't copy" : 'Copy link'}
       </button>
-      <span role="status" className="sr-only">
+      <span role="status" className={result === 'failed' ? 'w-full text-sm' : 'sr-only'}>
         {result === 'copied' && 'Link copied'}
-        {result === 'failed' && "The link couldn't be copied"}
+        {result === 'failed' && 'Copy it from the address bar instead.'}
       </span>
     </>
   );
@@ -214,16 +191,39 @@ function OpenRoleBody({ role, actions }: { role: OpenRole; actions: ReactNode })
       }),
     ),
   ];
+  const facts: Array<[name: string, value: ReactNode]> = [
+    [
+      places.length > 1 ? 'Locations' : 'Location',
+      places.length > 1 ? (
+        <ul>
+          {places.map((place) => (
+            <li key={place}>{place}</li>
+          ))}
+        </ul>
+      ) : (
+        (places[0] ?? 'Not stated by the employer')
+      ),
+    ],
+    ['Workplace', workplaceText(role)],
+  ];
+  if (isLevel(role.level)) facts.push(['Level', LEVEL_LABELS[role.level]]);
+  facts.push(['Posted', postedText(role)]);
+  if (isFamily(role.family)) facts.push(['Role type', FAMILY_LABELS[role.family]]);
+  if (role.employment_type) facts.push(['Employment', employmentText(role.employment_type)]);
+  if (role.industry) facts.push(['Industry', role.industry]);
+  facts.push(['First seen', whenText(role.first_seen_at)]);
+  facts.push(['Last seen', whenText(role.last_seen_at)]);
+
   return (
-    <div className="flex flex-col gap-6 px-4 py-6 sm:px-6">
-      <div className="flex flex-col gap-1">
+    <div className={`flex flex-col gap-6 ${workplaceClass(role.workplace_type)}`}>
+      <div className="flex flex-col-reverse gap-2">
         <h2
           tabIndex={-1}
-          className="text-2xl leading-tight font-bold tracking-tight text-pretty break-words min-[900px]:pr-10"
+          className="text-[28px] leading-[1.12] font-semibold tracking-[-0.025em] text-balance break-words"
         >
           {role.title}
         </h2>
-        <p className="text-lg">{role.company}</p>
+        <p className="text-[15px] text-muted wide:pr-10">{role.company}</p>
       </div>
       {actions}
       {!role.url && (
@@ -231,40 +231,13 @@ function OpenRoleBody({ role, actions }: { role: OpenRole; actions: ReactNode })
           We don't have a working link to this posting. Look for it on the employer's careers page.
         </p>
       )}
+      <PayFigure role={role} />
+      <Facts facts={facts} wideFirst={places.length > 1} />
       <Freshness role={role} />
-      <dl className="border-t border-line">
-        <Fact
-          name="Pay"
-          note={role.pay_source === 'description' && 'Taken from the text of the posting.'}
-        >
-          {payText(role)}
-        </Fact>
-        <Fact name={places.length > 1 ? 'Locations' : 'Location'}>
-          {places.length > 1 ? (
-            <ul>
-              {places.map((place) => (
-                <li key={place}>{place}</li>
-              ))}
-            </ul>
-          ) : (
-            (places[0] ?? 'Not stated by the employer')
-          )}
-        </Fact>
-        <Fact name="Workplace">{workplaceText(role)}</Fact>
-        {isLevel(role.level) && <Fact name="Level">{LEVEL_LABELS[role.level]}</Fact>}
-        {isFamily(role.family) && <Fact name="Role type">{FAMILY_LABELS[role.family]}</Fact>}
-        {role.employment_type && (
-          <Fact name="Employment">{employmentText(role.employment_type)}</Fact>
-        )}
-        {role.industry && <Fact name="Industry">{role.industry}</Fact>}
-        <Fact name="Posted">{postedText(role)}</Fact>
-        <Fact name="First seen">{whenText(role.first_seen_at)}</Fact>
-        <Fact name="Last seen">{whenText(role.last_seen_at)}</Fact>
-      </dl>
       {excerpt && (
         <div className="flex flex-col gap-2">
-          <h3 className="font-bold">From the posting</h3>
-          <p className="max-w-prose leading-relaxed break-words">{excerpt}</p>
+          <h3 className="text-[15px] font-semibold">From the posting</h3>
+          <p className="max-w-prose leading-[1.55] break-words">{excerpt}</p>
           <p className="text-sm text-muted">
             This is an excerpt. The full description is on the employer's site.
           </p>
@@ -272,6 +245,37 @@ function OpenRoleBody({ role, actions }: { role: OpenRole; actions: ReactNode })
       )}
       <CompanyRoles role={role} />
     </div>
+  );
+}
+
+function PayFigure({ role }: { role: OpenRole }) {
+  const posted = role.pay_min !== null || role.pay_max !== null;
+  const notes = [
+    role.pay_currency === 'CAD' && 'In Canadian dollars.',
+    role.pay_source === 'description' && 'Taken from the text of the posting.',
+  ].filter(Boolean);
+  return (
+    <section aria-label="Pay" className="flex flex-col gap-3">
+      <p
+        className={`leading-none font-semibold tracking-[-0.035em] tabular-nums ${posted ? 'text-[34px] full:text-[40px]' : 'text-[28px]'}`}
+      >
+        {payText(role)}
+      </p>
+      {posted ? (
+        <div aria-hidden="true">
+          <div className="relative h-8">
+            <PayGrid />
+            <div className="absolute inset-x-0 top-2.5 h-3">
+              <PayMark pay={role} />
+            </div>
+          </div>
+          <PayAxis />
+        </div>
+      ) : (
+        <p className="text-[15px] text-muted">The employer didn't post a pay range.</p>
+      )}
+      {posted && notes.length > 0 && <p className="text-[15px] text-muted">{notes.join(' ')}</p>}
+    </section>
   );
 }
 
@@ -284,62 +288,56 @@ function workplaceText({ workplace_type, remote_scope }: OpenRole): string {
   return scope ? `${label} (${scope})` : label;
 }
 
-function Fact(props: { name: string; note?: ReactNode; children: ReactNode }) {
+/** Two columns between hairlines. A fact that has no neighbour takes the whole row. */
+function Facts(props: { facts: Array<[name: string, value: ReactNode]>; wideFirst: boolean }) {
+  const { facts, wideFirst } = props;
+  const wideLast = (facts.length - (wideFirst ? 1 : 0)) % 2 === 1;
   return (
-    <div className="flex gap-4 border-b border-line py-2.5 text-[15px]">
-      <dt className="w-24 flex-none text-muted">{props.name}</dt>
-      <dd className="min-w-0 flex-1 font-medium break-words">
-        {props.children}
-        {props.note && <p className="font-normal text-muted">{props.note}</p>}
-      </dd>
-    </div>
+    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line">
+      {facts.map(([name, value], i) => {
+        const whole = (i === 0 && wideFirst) || (i === facts.length - 1 && wideLast);
+        return (
+          <div key={name} className={`min-w-0 bg-ground px-4 py-3 ${whole ? 'col-span-2' : ''}`}>
+            <dt className="text-sm text-muted">{name}</dt>
+            <dd className="mt-0.5 text-[15px] font-medium break-words">{value}</dd>
+          </div>
+        );
+      })}
+    </dl>
   );
 }
 
-/** Days shown by the whole width of the bar. */
-const BAR_DAYS = 120;
-
 /** How long the role has been open, against when we flag it (CRAWLER §7). */
 function Freshness({ role }: { role: OpenRole }) {
-  const flagAt = role.is_repost ? 45 : 90;
-  const flagged = role.is_ghost_suspect;
-  const width = (days: number) => `${Math.min(100, (Math.max(days, 2) / BAR_DAYS) * 100)}%`;
   return (
-    <div className="rounded-xl bg-ground px-4 py-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <p className="font-bold">{openText(role.days_open)}</p>
-        <p className="text-sm text-muted">Flagged at {flagAt} days</p>
-      </div>
-      {/* The words around it say the same. */}
-      <div aria-hidden="true" className="relative my-2 h-2 rounded-full bg-line">
-        <div
-          className={`h-full rounded-full ${flagged ? 'bg-warn' : 'bg-accent'}`}
-          style={{ width: width(role.days_open) }}
-        />
-        <div className="absolute -inset-y-1 w-0.5 bg-ink" style={{ left: width(flagAt) }} />
-      </div>
-      {flagged ? (
-        <p className="text-[15px] text-warn">
-          Possible ghost job:{' '}
-          {role.is_repost
-            ? `reposted, and open ${role.days_open} days since the original.`
-            : `open ${role.days_open} days. It may no longer be hiring.`}
-        </p>
-      ) : (
-        role.is_repost && (
-          <p className="text-[15px] text-muted">
-            Reposted. Days count from the original, {withDate(role.original_first_seen_at)}.
+    <section aria-label="Days open" className="flex items-center gap-4">
+      <DaysOpen role={role} named className="size-14 text-[15px]" />
+      <div className="min-w-0 text-[15px] leading-[1.45]">
+        <p className="font-semibold">{openText(role.days_open)}</p>
+        <p className="text-muted">Flagged at {flagAfter(role)} days</p>
+        {role.is_ghost_suspect ? (
+          <p className="font-medium text-warn">
+            Possible ghost job:{' '}
+            {role.is_repost
+              ? `reposted, and open ${role.days_open} days since the original.`
+              : `open ${role.days_open} days. It may no longer be hiring.`}
           </p>
-        )
-      )}
-    </div>
+        ) : (
+          role.is_repost && (
+            <p className="text-muted">
+              Reposted. Days count from the original, {withDate(role.original_first_seen_at)}.
+            </p>
+          )
+        )}
+      </div>
+    </section>
   );
 }
 
 function ClosedRoleBody({ role }: { role: ClosedRole }) {
   return (
-    <div className="flex flex-col items-start gap-3 px-4 py-10 sm:px-6">
-      <h2 tabIndex={-1} className="text-xl font-bold min-[900px]:pr-10">
+    <div className="flex flex-col items-start gap-3 py-6">
+      <h2 tabIndex={-1} className="text-xl font-semibold tracking-tight wide:pr-10">
         This role has closed
       </h2>
       <p>
@@ -362,14 +360,14 @@ function CompanyRoles({ role }: { role: RoleDetail }) {
 function LoadingRole() {
   const label = useId();
   return (
-    <div role="status" aria-labelledby={label} className="px-4 py-6 sm:px-6">
+    <div role="status" aria-labelledby={label}>
       <span id={label} className="sr-only">
         Loading the role
       </span>
       <div className="flex animate-pulse flex-col gap-4 motion-reduce:animate-none">
         <div className="h-7 w-3/4 rounded bg-line" />
         <div className="h-4 w-2/5 rounded bg-line" />
-        <div className="h-20 rounded-xl bg-line" />
+        <div className="h-24 rounded-xl bg-line" />
         <div className="h-4 w-4/5 rounded bg-line" />
         <div className="h-4 w-3/5 rounded bg-line" />
       </div>

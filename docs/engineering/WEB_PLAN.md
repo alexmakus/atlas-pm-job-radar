@@ -18,7 +18,7 @@ Each step is one pull request that can ship on its own. The site deploys on ever
 | Sign-in | The Supabase client must read the sign-in link's `#` part before the router starts, or the link stops working. So the router is created only once someone is signed in; the sign-in page sits outside it |
 | Server data | One module, `apps/web/src/api.ts`, makes every database call and checks the shape of the answer |
 | Filter names | Defined once in `packages/shared` and used by the address, the chips, saved searches and later the digest |
-| Look | Colours are theme tokens in `apps/web/src/styles.css`, light and dark, following the device. A test checks their contrast. Font files served from our own site, so the content security policy doesn't change |
+| Look | Colours are theme tokens in `apps/web/src/styles.css`, in two schemes (Colour and Mono), each light and dark. The device decides light or dark; `scheme.ts` puts the member's scheme on `<html data-scheme>` before the first render. Components only use token names and never ask which scheme is on. A test checks the contrast in all four. Font files served from our own site, so the content security policy doesn't change |
 | Database changes | Forward-only, additive, with SQL tests, and merged **before** the page that uses them. Each one changes production on merge, so tell the owner first |
 
 ## 2. Beta (M3)
@@ -42,16 +42,19 @@ Each step is one pull request that can ship on its own. The site deploys on ever
   *Done when:* M3 exit criteria in the [ROADMAP](../product/ROADMAP.md) are met, or the misses are listed in STATUS.
   The tests are in `apps/web/e2e` and run the built site in Chrome, at a computer's and a phone's size. axe can't judge everything: a try with a real phone and a screen reader is still to do.
 
+- [x] **7b. Redesign** (WEB-2, 7, 23). The look in [WEB_APP §6](../product/WEB_APP.md#6-quality-requirements), with the workplace band, the pay scale and slider, the days-open ring and the Colour and Mono schemes. No database change.
+  *Done when:* every screen passes axe in all four combinations, and nothing is cut off from 320 to 1920 px.
+
 Order: 1 and 2 can go in either order. 3 needs 1; 4 needs 3; 5 needs 2 and 3; 6 needs 1.
 
 ### Rules settled here
 - **Last visit:** a new visit starts after 4 hours without activity. "New" means `first_seen_at` later than the end of the previous visit. On a first visit there is no "New" label or switch.
-- **Workplace not stated (WEB-8):** a second `search_roles` call with workplace "unknown" and a page size of 1 gives the number, so no database change is needed.
+- **Workplace counts (WEB-2, 8):** `search_roles` calls with one workplace each and a page size of 1 give the numbers, so no database change is needed. They start once the list has loaded. Without a workplace filter it takes three calls, because the list's own total gives the fourth; otherwise four. Choosing a workplace doesn't ask again. So a new search costs four or five small calls instead of one or two. `search_facets` (step 11) can replace them.
 - **Places in the beta:** Greater Philadelphia, Philadelphia employers (remote), states, provinces and Canadian hubs, which is what the database can filter today. "New York" therefore means the state. Metro areas such as "Bay Area" arrive in step 10, so the beta differs from the mockups here.
-- **Pay:** a pay filter includes roles without pay unless the member turns that off. Amounts are in the posting's own currency, and the filter says so.
+- **Pay:** a pay filter includes roles without pay unless the member turns that off. Amounts are in the posting's own currency, and the filter says so. The floors run from $100k to $325k in steps of $25k, so that every stop of the slider is one of them. The search follows 300 ms after the slider rests: one drag or a few key presses are one search and one step in the browser's history.
 - **Filters in the address:** `where`, `workplace`, `level`, `type`, `company`, `pay`, `nopay=hide`, `posted` (days) and `ghosts=hide`. Lists are separated by commas. "Clear all" keeps the keywords, the sort and the "New" switch.
 - **Phone filter screen:** changes apply at once, so its button can show the number of roles. It is one step in the browser's history: Back closes it and undoes what was changed in it; the cross, the button and Escape keep the changes.
-- **No option counts in the beta.** They arrive in step 11.
+- **No option counts in the beta**, except for workplaces. The others arrive in step 11.
 
 ## 3. Saved searches and digest (M4)
 
