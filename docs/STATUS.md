@@ -42,7 +42,7 @@ The beta target is 2027-01-04. A search-only beta is realistic; digests (M4) can
 After the live checks above, the beta can open. Then follow the [web app plan](engineering/WEB_PLAN.md) from step 8 (saved searches). The requirements and mockups are in [WEB_APP.md](product/WEB_APP.md).
 
 ## Check after the next nightly crawl
-Expect about 2,500 open roles, about 1,150 with pay and about 34 at VP level. Roles that the new rules exclude close only after two complete crawls have missed them.
+Expect about 2,500 open roles and about 34 at VP level. Many more should have pay than the 1,150 expected before: since 2026-12-30 the crawler reads Ashby's salary field. On 61 of the 336 Ashby boards, roles with pay went from 26 to 91 of 130. Note the new total here. Roles that the new rules exclude close only after two complete crawls have missed them.
 
 ## For the search page
 - About half the roles don't say whether they are remote, hybrid or onsite in a field we read (mostly Greenhouse and Oracle boards). The list says how many of these a workplace filter leaves out. The numbers beside the filters take one `search_facets` call after each new search.

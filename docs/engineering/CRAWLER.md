@@ -110,6 +110,8 @@ The classifier lives in `packages/shared/classify` and is used by both crawler a
 - **Philly view:** `in_philly_metro = county_fips ∈ {42101, 42017, 42029, 42045, 42091, 34005, 34007, 34015, 10003}`.
 - **Canada scope:** a role is in scope if any location is in a hub CMA, or `remote_scope ∈ {ca, us_ca}`. Other Canadian locations are out of scope unless the role also has an in-scope location.
 - **Workplace type:** the ATS structured field wins (Ashby `isRemote`, Lever `workplaceType`, etc.). Otherwise keywords (`remote`, `hybrid`, `on-site/onsite/in office`) in the title or location. Otherwise `unknown`.
+- **Pay:** yearly base salary in USD or CAD, from the ATS field when it has one, otherwise from the text. Hourly, daily, weekly and monthly amounts are never converted or shown as yearly.
+  - Ashby: the `Salary` parts of `compensation.compensationTiers`. Several tiers (pay zones, levels) become one range from the lowest minimum to the highest maximum, within one currency: the one of the job's country if there is one. Left out: equity, bonus, commission, one-off payments, and `Salary` parts labelled as more than base (OTE, on-target earnings, total package). Employers that hide pay on their job page send no tiers.
 - **Countries outside US/CA:** a role is dropped if none of its locations are in the US or in-scope Canada.
 
 ## 7. Deduplication and reposts

@@ -2,6 +2,15 @@ import { defaultCompleteness } from '../completeness.js';
 import { getJson, HttpError } from '../http.js';
 import type { Adapter, BoardFetchResult, RawJob } from '../types.js';
 
+interface AshbyPayComponent {
+  summary?: string | null;
+  compensationType?: string;
+  /** "1 YEAR", "1 HOUR", "1 MONTH", "1 TIME" (a one-off payment). */
+  interval?: string | null;
+  currencyCode?: string | null;
+  minValue?: number | null;
+  maxValue?: number | null;
+}
 interface AshbyJob {
   id: string;
   title: string;
@@ -15,6 +24,11 @@ interface AshbyJob {
   publishedAt?: string;
   descriptionHtml?: string;
   isListed?: boolean;
+  address?: { postalAddress?: { addressCountry?: string | null } | null } | null;
+  /** Without tiers when the employer hides pay on its job page. */
+  compensation?: {
+    compensationTiers?: Array<{ components?: AshbyPayComponent[] | null }> | null;
+  } | null;
 }
 interface AshbyBoard {
   jobs?: AshbyJob[];
@@ -49,6 +63,47 @@ export function parseJobPosting(html: string): JobPosting | null {
   return null;
 }
 
+/** Labels of "Salary" parts that hold more than base salary. */
+const MORE_THAN_BASE =
+  /\bOTE\b|on[- ]target|commission|variable|incentive|incentivi[sz]ed|total (?:package|comp|annual comp|cash)|target cash/i;
+
+/**
+ * Base salary only: equity, bonus and commission are parts of their own. Tiers are usually pay
+ * zones or levels, so several become one spread, within one currency and period.
+ */
+function basePay(j: AshbyJob): RawJob['pay'] {
+  const parts = (j.compensation?.compensationTiers ?? [])
+    .flatMap((t) => t.components ?? [])
+    .filter(
+      (c) =>
+        c.compensationType === 'Salary' &&
+        /year|month|week|day|hour/i.test(c.interval ?? '') &&
+        (c.minValue != null || c.maxValue != null) &&
+        !MORE_THAN_BASE.test(c.summary ?? ''),
+    );
+  // Yearly pay before other periods, then the currency of the job's country, then US or Canadian.
+  const local = /^ca(?:n|nada)?$/i.test(j.address?.postalAddress?.addressCountry?.trim() ?? '')
+    ? 'CAD'
+    : 'USD';
+  const rank = (c: AshbyPayComponent) =>
+    (c.interval === '1 YEAR' ? 0 : 4) +
+    (c.currencyCode === local ? 0 : /^(?:USD|CAD)$/.test(c.currencyCode ?? '') ? 1 : 2);
+  const [best] = [...parts].sort((a, b) => rank(a) - rank(b));
+  if (!best) return undefined;
+  const same = parts.filter(
+    (c) => c.currencyCode === best.currencyCode && c.interval === best.interval,
+  );
+  const mins = same.flatMap((c) => c.minValue ?? []);
+  const maxs = same.flatMap((c) => c.maxValue ?? []);
+  const pay: NonNullable<RawJob['pay']> = { source: 'ats_field' };
+  if (mins.length) pay.min = Math.min(...mins);
+  if (maxs.length) pay.max = Math.max(...maxs);
+  if (best.currencyCode) pay.currency = best.currencyCode;
+  // As in `getJob`: "year", "hour". Longer steps ("2 WEEK") keep their number.
+  if (best.interval) pay.period = best.interval.toLowerCase().replace(/^1 /, '');
+  return pay;
+}
+
 export function mapAshbyJob(j: AshbyJob): RawJob {
   const locations = [j.location, ...(j.secondaryLocations ?? []).map((l) => l.location)]
     .filter((x): x is string => !!x && x.trim() !== '')
@@ -60,6 +115,8 @@ export function mapAshbyJob(j: AshbyJob): RawJob {
   if (j.employmentType) job.employmentType = j.employmentType;
   if (j.publishedAt) job.postedAt = { value: j.publishedAt, precision: 'exact' };
   if (j.descriptionHtml) job.descriptionHtml = j.descriptionHtml;
+  const pay = basePay(j);
+  if (pay) job.pay = pay;
   return job;
 }
 
