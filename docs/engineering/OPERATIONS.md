@@ -8,7 +8,7 @@ Each item below is marked **Live** (it exists and runs today) or **Planned** (wr
 |---|---|---|---|
 | `crawl.yml` | Live | 06:23 daily, or by hand | nightly crawl, as one job. Opens or updates the issue "Nightly crawl failed" when it fails |
 | `keepalive.yml` | Live | 09:17 daily, or by hand | light read query on the database so Supabase Free doesn't pause the project |
-| `backup.yml` | Live once `BACKUP_PASSPHRASE` is set ([§6](#6-backups)); until then it fails and opens an issue | Sundays 08:41, or by hand | `pg_dump` of the `public` schema, the list of applied migrations and the `auth` data → encrypted artifact (90-day retention) |
+| `backup.yml` | Live since 2026-12-30 ([§6](#6-backups)) | Sundays 08:41, or by hand | `pg_dump` of the `public` schema, the list of applied migrations and the `auth` data → encrypted artifact (90-day retention) |
 | `db-migrate.yml` | Live | on merge to `main` that changes `supabase/migrations/`, or by hand | lists pending migrations, takes an encrypted backup, applies them. Opens or updates "Database migration failed" when it fails |
 | `discovery.yml` | Live | by hand only | qualification scan → pushes a `bot/registry-<run id>` branch with proposed additions |
 | `audit.yml` | Live | Mondays 07:52, and on PRs that change dependencies | `pnpm audit` for high-severity advisories. Not required to merge. A failed weekly run opens an issue |
@@ -27,7 +27,7 @@ Each item below is marked **Live** (it exists and runs today) or **Planned** (wr
 | Supabase pauses a project after a week of low activity | daily `keepalive.yml` query; the nightly crawl writes every day as well | Live | Supabase emails a pause warning; keepalive or crawl fails with a connection error. If paused, restore from the dashboard, then run `keepalive.yml` by hand |
 | GitHub disables scheduled workflows after 60 days without repo activity | none automatic. Any merge to `main` resets the 60 days, and the repo has had merges every week so far | Planned (weekly bot commit) | GitHub emails the owner before disabling. No crawl run for a day is the sign; check the Actions tab and re-enable there |
 | Resend daily cap (100/day) | only sign-in and invite emails are sent today, far below the cap. A budget guard of 70/day comes with the digest job | Planned | Resend dashboard |
-| No automatic backups on Supabase Free | weekly `backup.yml`, and a backup before every migration | Live once `BACKUP_PASSPHRASE` is set ([§6](#6-backups)) | the issue "Database backup failed" |
+| No automatic backups on Supabase Free | weekly `backup.yml`, and a backup before every migration | Live since 2026-12-30 ([§6](#6-backups)) | the issue "Database backup failed" |
 | A failed workflow goes unseen | `crawl.yml`, `db-migrate.yml`, `backup.yml` and the weekly `audit.yml` open an issue, or comment on the open one with the same title | Live (first real failure will be the first test) | the issue, and GitHub's own email about the failed run. `keepalive.yml` and `discovery.yml` only send GitHub's email |
 
 ## 3. Common procedures
@@ -82,7 +82,7 @@ The scan job has a read-only token and no database key. A second, short job push
 
 ### Database migrations
 - New files in `supabase/migrations/` apply to production automatically when merged to `main` (`db-migrate.yml`, `supabase db push`). Re-run from Actions → **Apply database migrations** → **Run workflow**.
-- The run first lists what is pending (`supabase db push --dry-run`, which changes nothing and stops the run if the database can't be reached), then takes an encrypted backup ([§6](#6-backups)), then applies. While `BACKUP_PASSPHRASE` is not set, the backup is skipped with a warning in the run and the migrations still apply. Once it is set, a backup that fails stops the run before anything is applied.
+- The run first lists what is pending (`supabase db push --dry-run`, which changes nothing and stops the run if the database can't be reached), then takes an encrypted backup ([§6](#6-backups)), then applies. A backup that fails stops the run before anything is applied. (If the `BACKUP_PASSPHRASE` secret were ever removed, the backup would be skipped with a warning and the migrations would still apply.)
 - Needs the secret `SUPABASE_DB_URL`: Supabase dashboard → **Connect** → **Session pooler** connection string, with the database password filled in.
 - Migrations are forward-only. To undo one, merge a new migration that reverses it.
 - **Order of going live.** The site deploys from Cloudflare and the migration applies from GitHub on the same merge. Nothing orders the two, and either can fail alone. So a migration must work with the site that is already live, and site code that needs a new database function ships in a later PR than the migration. The full rule is in [CONTRIBUTING](../../CONTRIBUTING.md#database-migrations). CI prints a warning on a PR that changes both `supabase/migrations/` and `apps/`.
@@ -103,7 +103,7 @@ Set `enabled: false` (board) or `status: paused` (company) in `data/companies.ya
 Actions → **Nightly crawl** → **Run workflow**. It reads every board again; the run is idempotent. Inputs to re-run one platform or board are Planned.
 
 ### Rotate secrets
-- Supabase service key: regenerate in the dashboard → update the GitHub secret (in the `production` environment once it exists, [§7](#7-production-secrets)) → run **Nightly crawl** by hand to check.
+- Supabase service key: regenerate in the dashboard → update the GitHub secret in the `production` environment ([§7](#7-production-secrets)) → run **Nightly crawl** by hand to check.
 - Database password: reset in the dashboard → update `SUPABASE_DB_URL` → run **Keepalive** by hand.
 - Resend key: same pattern. No workflow uses it yet; Supabase Auth holds its own copy for sending email.
 - `BACKUP_PASSPHRASE`: older backups stay readable only with the old passphrase, so keep it until they have expired (90 days).
@@ -144,7 +144,7 @@ Not saved, because it isn't in the database: Supabase dashboard settings (Auth p
 ### Set up backups (owner, once)
 1. Make a long random passphrase on your own computer: `openssl rand -base64 32`.
 2. Save it in your password manager. Without it no backup can be read, and GitHub never shows a secret again.
-3. GitHub → repo **Settings** → **Secrets and variables** → **Actions** → **New repository secret**: name `BACKUP_PASSPHRASE`, value the passphrase. (If the `production` environment of [§7](#7-production-secrets) is already set up, add it there instead.)
+3. GitHub → repo **Settings** → **Environments** → `production` → **Add environment secret**: name `BACKUP_PASSPHRASE`, value the passphrase. (Done on 2026-12-30; repeat only to change it.)
 4. Actions → **Backup (database)** → **Run workflow**. Check that it is green and that the run has an artifact.
 5. Do the restore rehearsal below once, into a throwaway project.
 
@@ -206,16 +206,18 @@ You need: the passphrase, `openssl` (already on macOS), and `pg_restore` and `ps
 
 ## 7. Production secrets
 
-**Where things stand.** The secrets are repository secrets. Any workflow file on any branch can read those, so a pushed branch that adds or edits a workflow can run with the production database keys before anything is reviewed. The triggers that ran `crawl.yml` and `discovery.yml` on a pushed branch are gone, and every job that touches the database now names the environment `production`, but that protects nothing until the owner does the steps below. Until then, treat a push to any branch as able to reach the keys.
+**Where things stand (done on 2026-12-30).** The database keys and the backup passphrase are secrets of the `production` environment, which only runs of `main` can use. The repository-level copies are deleted, so a workflow added or edited on a pushed branch can't read them. Only `CRAWLER_CONTACT_URL`, an address and not a key, is still a repository secret. `RESEND_API_KEY` is no longer stored on GitHub at all: no workflow uses it, and Supabase keeps its own copy for sign-in email. The database password and service key that branches could read before that day should still be rotated ("Rotate secrets" in [§3](#3-common-procedures)) if that hasn't been done.
+
+The steps below are kept for setting this up again, for example in a new repository.
 
 Jobs that name the environment: `crawl.yml` (crawl), `db-migrate.yml` (migrate), `keepalive.yml` (ping-db), `backup.yml` (backup). `discovery.yml` doesn't: it only uses `CRAWLER_CONTACT_URL`, which is an address, not a key.
 
 ### Move the secrets into the `production` environment (owner, once)
 1. GitHub → repo **Settings** → **Environments**. Open `production` (GitHub creates it by itself, without rules, the first time one of the jobs above runs), or **New environment** with exactly that name.
 2. **Deployment branches and tags** → **Selected branches and tags** → **Add deployment branch or tag rule** → `main`. Now only runs of `main` can use the environment. Leave **Required reviewers** and **Wait timer** off: with them the nightly crawl would wait for a click every night.
-3. In the same screen, **Environment secrets** → add, with the same names: `SUPABASE_DB_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_URL`, `RESEND_API_KEY`, `BACKUP_PASSPHRASE`. GitHub can't show the old values, so take them from the Supabase and Resend dashboards and your password manager. This is a good moment to make a new service key and database password ("Rotate secrets" in [§3](#3-common-procedures)), because the old ones were readable from branches.
+3. In the same screen, **Environment secrets** → add, with the same names: `SUPABASE_DB_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_URL`, `BACKUP_PASSPHRASE`. GitHub can't show the old values, so take them from the Supabase and Resend dashboards and your password manager. This is a good moment to make a new service key and database password ("Rotate secrets" in [§3](#3-common-procedures)), because the old ones were readable from branches.
 4. Run **Keepalive (database)**, **Backup (database)** and **Nightly crawl** by hand from `main`. All three should be green. An environment secret wins over a repository secret with the same name, so these runs already use the new values.
-5. **Settings** → **Secrets and variables** → **Actions** → **Repository secrets**: delete those five. Keep `CRAWLER_CONTACT_URL` here; `discovery.yml` reads it without the environment.
+5. **Settings** → **Secrets and variables** → **Actions** → **Repository secrets**: delete the copies of those four, and `RESEND_API_KEY` if it is there. Keep `CRAWLER_CONTACT_URL` here; `discovery.yml` reads it without the environment.
 6. Run **Keepalive (database)** once more. Green means it reads the environment's secret.
 
 What this doesn't stop: someone with admin rights on the repo can change the environment's rules. Agents work with the owner's account today, so the last step is the next section.
