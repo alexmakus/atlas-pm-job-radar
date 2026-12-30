@@ -1,8 +1,17 @@
 name: Apply database migrations
 
 # Applies new files in supabase/migrations to the production Supabase database
-# after they merge to main. Needs the SUPABASE_DB_URL repository secret (the
-# Session pooler connection string; GitHub runners have no IPv6 for the direct one).
+# after they merge to main. Needs the SUPABASE_DB_URL secret (the Session pooler
+# connection string; GitHub runners have no IPv6 for the direct one).
+#
+# Before applying, it lists what is pending and takes an encrypted backup
+# (scripts/backup-db.sh, needs BACKUP_PASSPHRASE). While that secret is missing the
+# backup is skipped with a warning and the migrations still apply. Once it is set,
+# a backup that fails stops the run before anything is applied.
+#
+# The site deploys from Cloudflare on the same merge, and nothing orders the two.
+# A migration must therefore work with the site that is already live
+# (CONTRIBUTING.md, "Database migrations").
 
 on:
   push:
@@ -20,7 +29,8 @@ concurrency:
 jobs:
   migrate:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    environment: production
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,7 +47,59 @@ jobs:
             echo "::error::SUPABASE_DB_URL secret is not set. See docs/engineering/OPERATIONS.md."
             exit 1
           fi
+      - name: List pending migrations (dry run, changes nothing)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: supabase db push --db-url "$SUPABASE_DB_URL" --include-all --dry-run
+      - name: Back up before migrating
+        id: backup
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::warning title=No backup before this migration::BACKUP_PASSPHRASE secret is not set, so no backup was taken. The migrations apply anyway. Add the secret as described in docs/engineering/OPERATIONS.md."
+            echo "made=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          major="$(sed -nE 's/^major_version *= *([0-9]+).*/\1/p' supabase/config.toml)"
+          PG_BIN="$(scripts/install-pg-client.sh "$major")"
+          export PG_BIN
+          scripts/backup-db.sh "$RUNNER_TEMP/pre-migration-$(date -u +%Y%m%dT%H%MZ).tar.enc"
+          echo "made=true" >> "$GITHUB_OUTPUT"
+      - name: Upload the encrypted backup
+        if: steps.backup.outputs.made == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pre-migration-backup-${{ github.run_id }}
+          # Only the encrypted file. The unencrypted dump is deleted by the script.
+          path: ${{ runner.temp }}/pre-migration-*.tar.enc
+          retention-days: 90
+          if-no-files-found: error
+          compression-level: 0
       - name: Apply pending migrations
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: supabase db push --db-url "$SUPABASE_DB_URL" --include-all --yes
+
+  report:
+    name: Report a failure
+    needs: migrate
+    # A job that runs out of time counts as cancelled, so that is reported too.
+    if: ${{ always() && (needs.migrate.result == 'failure' || needs.migrate.result == 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          DETAILS: The live site may now expect database changes that were not applied. Check the run, fix it, then run the workflow again.
+        run: scripts/report-failure.sh "Database migration failed"

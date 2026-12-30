@@ -14,3 +14,4 @@ Stories: <!-- e.g. SRCH-2, MCP-1 -->
 - [ ] CI green
 - [ ] No secrets, member data or emails in code, fixtures or logs
 - [ ] Docs/ADR updated if behaviour or decisions changed
+- [ ] If this changes `supabase/migrations/`: it works with the site that is live now, auto-merge is off, and the owner has said OK

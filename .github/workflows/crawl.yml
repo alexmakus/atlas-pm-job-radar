@@ -1,14 +1,15 @@
 name: Nightly crawl
 
 # Reads every board in data/companies.yaml and stores the roles (CRAWLER.md §4).
-# Counts only in the logs. Needs SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and
-# CRAWLER_CONTACT_URL. Pushing a crawl/* branch cut from main starts a run by hand.
+# Counts only in the logs. Needs SUPABASE_DB_URL, SUPABASE_URL,
+# SUPABASE_SERVICE_ROLE_KEY and CRAWLER_CONTACT_URL.
+# By hand: Actions -> Nightly crawl -> Run workflow, or `gh workflow run crawl.yml`.
+# It no longer starts when a branch is pushed: that ran unmerged code with the
+# production keys.
 
 on:
   schedule:
     - cron: '23 6 * * *'
-  push:
-    branches: ['crawl/**']
   workflow_dispatch:
 
 permissions:
@@ -21,7 +22,16 @@ concurrency:
 jobs:
   crawl:
     runs-on: ubuntu-latest
-    timeout-minutes: 210
+    environment: production
+    # A normal night takes about 23 minutes, including the second pass over Workday.
+    timeout-minutes: 90
+    outputs:
+      healthy: ${{ steps.crawl.outputs.healthy }}
+      success_rate: ${{ steps.crawl.outputs.success_rate }}
+      failed: ${{ steps.crawl.outputs.failed }}
+      skipped: ${{ steps.crawl.outputs.skipped }}
+      truncated: ${{ steps.crawl.outputs.truncated }}
+      closed: ${{ steps.crawl.outputs.closed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,8 +61,41 @@ jobs:
           fi
           echo "PROJECT_URL=$url" >> "$GITHUB_ENV"
       - name: Crawl
+        id: crawl
         env:
           SUPABASE_URL: ${{ env.PROJECT_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           CRAWLER_CONTACT_URL: ${{ secrets.CRAWLER_CONTACT_URL }}
         run: pnpm crawl
+
+  report:
+    name: Report a failure
+    needs: crawl
+    # A job that runs out of time counts as cancelled, so that is reported too.
+    if: ${{ always() && (needs.crawl.result == 'failure' || needs.crawl.result == 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          # Counts written by `pnpm crawl`. Empty when the run stopped before it wrote them.
+          DETAILS: |
+            Result of the crawl job: ${{ needs.crawl.result }}
+            - healthy: ${{ needs.crawl.outputs.healthy || 'not reported' }}
+            - boards read (success rate): ${{ needs.crawl.outputs.success_rate || 'not reported' }}
+            - boards failed: ${{ needs.crawl.outputs.failed || 'not reported' }}
+            - boards skipped: ${{ needs.crawl.outputs.skipped || 'not reported' }}
+            - boards truncated: ${{ needs.crawl.outputs.truncated || 'not reported' }}
+            - roles closed: ${{ needs.crawl.outputs.closed || 'not reported' }}
+
+            Roles are safe either way: a failed or truncated read never closes a role (ADR-0006).
+        run: scripts/report-failure.sh "Nightly crawl failed" crawl-health

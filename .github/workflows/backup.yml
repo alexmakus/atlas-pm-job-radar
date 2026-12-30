@@ -1,0 +1,86 @@
+name: Backup (database)
+
+# Supabase Free keeps no backups, so this job is the only copy of the data outside
+# the project. Once a week it dumps the database, encrypts the dump and stores it
+# as an artifact for 90 days. Needs SUPABASE_DB_URL and BACKUP_PASSPHRASE.
+#
+# This repository is public, and anyone signed in to GitHub can download its
+# artifacts. The dump is therefore encrypted before upload, and the job stops
+# when BACKUP_PASSPHRASE is missing. Logs show sizes and counts only.
+# Restore: docs/engineering/OPERATIONS.md, "Restore from a backup".
+
+on:
+  schedule:
+    - cron: '41 8 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Dump, encrypt and upload
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check secrets
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::error::SUPABASE_DB_URL secret is not set. See docs/engineering/OPERATIONS.md."
+            exit 1
+          fi
+          if [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::BACKUP_PASSPHRASE secret is not set, so there is no backup. Add it as described in docs/engineering/OPERATIONS.md."
+            exit 1
+          fi
+      - name: Install the Postgres client that matches the database
+        run: |
+          major="$(sed -nE 's/^major_version *= *([0-9]+).*/\1/p' supabase/config.toml)"
+          echo "PG_BIN=$(scripts/install-pg-client.sh "$major")" >> "$GITHUB_ENV"
+      - name: Dump and encrypt
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: scripts/backup-db.sh "$RUNNER_TEMP/backup-$(date -u +%Y%m%dT%H%MZ).tar.enc"
+      - name: Upload the encrypted backup
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: database-backup-${{ github.run_id }}
+          # Only the encrypted file. The unencrypted dump is deleted by the script.
+          path: ${{ runner.temp }}/backup-*.tar.enc
+          retention-days: 90
+          if-no-files-found: error
+          compression-level: 0
+
+  report:
+    name: Report a failure
+    needs: backup
+    # A job that runs out of time counts as cancelled, so that is reported too.
+    if: ${{ always() && (needs.backup.result == 'failure' || needs.backup.result == 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          DETAILS: There is no new backup until this is fixed. The last good one is the newest artifact of an earlier run.
+        run: scripts/report-failure.sh "Database backup failed"
