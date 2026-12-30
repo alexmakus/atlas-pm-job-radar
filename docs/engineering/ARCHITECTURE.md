@@ -106,6 +106,7 @@ Runs at `/mcp` on the site's own address. `wrangler.jsonc` sends only that and i
 - **Auth:** an app without a token gets a 401 that leads it to `/.well-known/oauth-protected-resource/mcp`, and from there to Supabase Auth. Each request's token is checked with Supabase Auth, must belong to a connected app, and counts towards 60 requests a minute per member.
 - **Tools (read-only):** `search_roles`, `count_roles`, `get_role`, `find_companies`. Inputs are checked against schemas; an unknown filter is an error. At most 50 roles a page.
 - **Data access:** calls `search_roles`, `search_facets`, `role_detail` and `find_companies` with the member's token. The database refuses that token anything else ([DATA_MODEL §4](DATA_MODEL.md)).
+- **Excerpts only:** the server's instructions tell the app that it has just the opening of a posting, and to read the employer's page before judging fit or writing an application.
 - **Untrusted text:** the excerpt is returned as `employer_text`, and the server's instructions tell the app to treat employers' words as information. Links that aren't http(s) are dropped.
 - **Settings:** the Supabase address and publishable key are built in, from the same build variables as the site's.
 

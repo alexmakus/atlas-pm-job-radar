@@ -175,6 +175,11 @@ it('offers only tools that read', async () => {
   );
 });
 
+it('says that a posting has to be read in full before judging it', async () => {
+  const instructions = (await connect()).getInstructions();
+  expect(instructions).toContain('read the full posting at posting_url');
+});
+
 it('searches as the member', async () => {
   answers['/rest/v1/rpc/search_roles'] = () =>
     Response.json({ roles: [ROLE], total: 1, next_cursor: null });

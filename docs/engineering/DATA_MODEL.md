@@ -67,7 +67,7 @@ One company can have several boards (e.g. Fanatics has 3).
 | pay_min, pay_max | integer null | annualized, in `pay_currency` |
 | pay_currency | char(3) null | USD/CAD |
 | pay_source | text null | `ats_field`, `description` |
-| description_excerpt | text | sanitized plain text, ≤ 4 KB |
+| description_excerpt | text | sanitized plain text: the first 700 characters (the column allows 4 KB) |
 | description_hash | text | change detection |
 | employer_posted_at | timestamptz null | only from a structured ATS field |
 | posted_at_precision | text null | `exact`, `day`, `relative` (Workday "Posted 3 Days Ago"), `none` |

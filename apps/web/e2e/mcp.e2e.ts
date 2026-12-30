@@ -80,6 +80,19 @@ test('a member connects an AI app, which can only search (MCP-2, 3, 5, 6)', asyn
   expect(companies[0]).toMatchObject({ slug: 'zz-e2e-alder' });
   expect((await use('count_roles', { company: ['zz-e2e-alder'] })).level.director).toBe(1);
 
+  // A daily check asks only for what is new since the last one.
+  const soon = new Date(Date.now() + 60_000).toISOString();
+  expect((await use('search_roles', { first_seen_since: soon })).total).toBe(0);
+  expect((await use('search_roles', { first_seen_since: '2020-01-01' })).total).toBe(73);
+
+  // Days later the token has expired: the app gets a new one without asking the member.
+  const visits = app.visits.length;
+  if (app.kept.tokens) app.kept.tokens.access_token = 'expired';
+  const later = app.client();
+  await later.connect(app.transport());
+  expect((await later.listTools()).tools).toHaveLength(4);
+  expect(app.visits).toHaveLength(visits);
+
   // The app's token goes no further when it is used on the database directly.
   const token = app.kept.tokens?.access_token ?? '';
   const direct = (path: string, init: RequestInit = {}) =>

@@ -56,6 +56,7 @@ Expect about 2,500 open roles, about 1,150 with pay and about 34 at VP level. Ro
 - **Industry** is filled in for 101 of 754 companies, so an industry filter would hide most roles.
 - **Headquarters** aren't filled in for any company, so `philly_remote` relies on the hand-curated flag.
 - Dependabot PRs #14 and #28 are open; #28 fails CI.
+- **Posting text is short:** the crawler keeps the first 700 characters, which often stop before the requirements. Keyword search and AI apps see no more than that; an AI app has to open the employer's page for the rest. Checked on 2026-12-30: a plain page reader gets the full text from Greenhouse and Lever, but nothing useful from Ashby and Workday (about half the boards), which need a real browser.
 - **AI apps:** no tools for saved searches yet (MCP-4); they need plan step 8 first. For up to an hour after disconnecting, an app could still search the catalog on the database directly ([ADR-0009](adr/0009-mcp-oauth-on-cloudflare.md)).
 
 ## Working notes
