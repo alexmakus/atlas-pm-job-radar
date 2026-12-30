@@ -85,7 +85,15 @@ export const fakeApi = (changes: Partial<Api> = {}): Api => ({
   ...changes,
 });
 
+/** Supabase's answers about AI apps: switched off, unless a test says otherwise. */
+export const fakeOAuth = (changes: Partial<AuthClient['oauth']> = {}) =>
+  ({
+    listGrants: async () => ({ data: null, error: { code: 'feature_disabled' } }),
+    ...changes,
+  }) as AuthClient['oauth'];
+
 interface Options {
+  oauth?: AuthClient['oauth'];
   phone?: boolean;
   api?: Partial<Api>;
 }
@@ -94,12 +102,12 @@ interface Options {
 export function open(
   address: string,
   searchRoles: Api['searchRoles'] = async () => page([]),
-  { phone = false, api }: Options = {},
+  { phone = false, api, oauth = fakeOAuth() }: Options = {},
 ) {
   fakeBrowser(!phone);
   const history = createMemoryHistory({ initialEntries: [address] });
   const context = {
-    auth: {} as AuthClient,
+    auth: { oauth } as AuthClient,
     api: fakeApi({ searchRoles, ...api }),
     email: 'member@example.com',
   };

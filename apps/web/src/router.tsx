@@ -14,6 +14,7 @@ import { AccountPage } from './AccountPage.js';
 import { AdminPage } from './AdminPage.js';
 import type { Api } from './api.js';
 import type { AuthClient } from './auth.js';
+import { ConnectPage } from './ConnectPage.js';
 import { ResultsPage } from './ResultsPage.js';
 import { SchemeSwitch } from './SchemeSwitch.js';
 import { SearchBox } from './SearchBox.js';
@@ -51,6 +52,19 @@ const accountRoute = createRoute({
   },
 });
 
+/** Supabase sends members here (its authorization path) when an AI app asks to connect. */
+const connectRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/oauth/consent',
+  validateSearch: ({ authorization_id: id }): { authorization_id?: string } =>
+    typeof id === 'string' && id ? { authorization_id: id } : {},
+  component: function Connect() {
+    const { auth, email } = rootRoute.useRouteContext();
+    const { authorization_id: id } = connectRoute.useSearch();
+    return <ConnectPage auth={auth} email={email} id={id} />;
+  },
+});
+
 const adminRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/admin',
@@ -60,6 +74,7 @@ const adminRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   resultsRoute.addChildren([searchRoute, roleRoute]),
   accountRoute,
+  connectRoute,
   adminRoute,
 ]);
 

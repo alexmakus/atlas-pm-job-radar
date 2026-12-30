@@ -1,6 +1,6 @@
 # ADR-0007: Search-only scope; read-only MCP access with personal API tokens
 
-- Status: Accepted
+- Status: Accepted for the search-only scope. How AI apps connect (points 2 to 4, and the timing) is superseded by [ADR-0009](0009-mcp-oauth-on-cloudflare.md)
 - Date: 2026-12-15
 - Deciders: repo owner (product), Claude (engineering)
 

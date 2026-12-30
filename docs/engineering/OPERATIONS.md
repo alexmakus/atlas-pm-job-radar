@@ -38,11 +38,22 @@ Done on 2026-12-28. Kept for rebuilding the project or changing its address.
 
 ### Remove a member
 1. Supabase dashboard → delete the user.
-2. Cascading deletes remove `members`, saved searches, API tokens and digest history. Tokens stop working on the next request.
+2. Cascading deletes remove `members`, saved searches, connected AI apps and digest history. The apps are refused from their next request.
 3. Confirm with `select count(*) from members where user_id = '<id>'` returning 0.
 
-### Revoke a member's API tokens (suspected leak)
-`update api_tokens set revoked_at = now() where user_id = '<id>' and revoked_at is null;` Then ask the member to create a new token.
+### AI apps (MCP)
+How it works: [ADR-0009](../adr/0009-mcp-oauth-on-cloudflare.md). The server deploys with the site.
+
+**Turn on (once),** after the migration `20261230000003_ai_app_access.sql` has been applied. That order matters: without it, a connected app can change the member's data.
+1. Supabase → Authentication → URL Configuration: check that the Site URL is the live site's address.
+2. Supabase → Authentication → OAuth Server: turn it on, set the authorization path to `/oauth/consent`, and allow dynamic client registration.
+3. On the live site, the account page now shows "Connect your AI" with the address `<live site address>/mcp`. Add that to an AI app as a custom connector, sign in and approve.
+
+**Turn off:** switch the OAuth server off in the same place. The account page stops mentioning AI apps.
+
+**See what is connected:** Supabase → Authentication → OAuth Apps. Apps register themselves, so expect entries nobody approved; they can't do anything. Deleting one disconnects everyone who uses it.
+
+**If the whole site and the crawl suddenly get errors from the database,** the check that limits apps may be the cause. Turn the OAuth server off first, then run in the SQL editor: `alter role authenticator reset pgrst.db_pre_request; notify pgrst, 'reload config';`
 
 ### Run a discovery (qualification) scan
 1. Actions → **Discovery (qualification scan)** → **Run workflow**, or push a `scan/<anything>` branch cut from `main` (runs with the defaults). Defaults scan every Greenhouse, Lever, Ashby and Workday candidate (about 1,500 boards, roughly 25–45 minutes). Workday boards are searched for "product", and up to 10 PM postings per board with vague locations ("3 Locations") are looked up individually.

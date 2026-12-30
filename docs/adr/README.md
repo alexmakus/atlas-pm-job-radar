@@ -10,5 +10,6 @@ We record significant decisions as short ADRs (context → decision → conseque
 | [0004](0004-invite-only-auth.md) | Invite-only access with Supabase Auth | Accepted |
 | [0005](0005-static-spa.md) | Static SPA rather than a server-rendered framework | Accepted |
 | [0006](0006-role-lifecycle.md) | Role lifecycle and freshness semantics | Accepted |
-| [0007](0007-search-only-scope-and-mcp.md) | Search-only scope; read-only MCP access with personal API tokens | Accepted |
+| [0007](0007-search-only-scope-and-mcp.md) | Search-only scope; read-only MCP access with personal API tokens | Accepted; MCP part superseded by ADR-0009 |
 | [0008](0008-viewing-history-in-browser.md) | Last visit and viewed roles stay in the browser | Accepted |
+| [0009](0009-mcp-oauth-on-cloudflare.md) | AI apps connect with OAuth, to an MCP server on Cloudflare | Accepted |

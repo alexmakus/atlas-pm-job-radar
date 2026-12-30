@@ -1,4 +1,4 @@
-import type { RoleFilters } from '@radar/shared';
+import { webLink, type RoleFilters } from '@radar/shared';
 import type { PostgrestClient } from '@supabase/postgrest-js';
 
 /** Every database call the app makes. Tests pass a fake. */
@@ -252,11 +252,6 @@ function time(from: Row, key: string): number {
 
 const orNull = <T>(read: (from: Row, key: string) => T, from: Row, key: string): T | null =>
   from[key] === null || from[key] === undefined ? null : read(from, key);
-
-/** Posting addresses come from other sites, so only http(s) may become a link. */
-export function webLink(value: string): string | null {
-  return URL.canParse(value) && /^https?:$/.test(new URL(value).protocol) ? value : null;
-}
 
 /** Fails on an answer the app can't show, instead of showing half of one. */
 export function parseRolePage(data: unknown): RolePage {

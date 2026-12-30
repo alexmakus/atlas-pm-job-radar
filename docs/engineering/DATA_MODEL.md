@@ -12,7 +12,6 @@ erDiagram
   roles ||--o{ role_observations : seen_in
   roles }o--o| roles : repost_of
   members ||--o{ saved_searches : saves
-  members ||--o{ api_tokens : owns
   members ||--o{ digest_sends : receives
   digest_sends ||--o{ digest_items : contains
 ```
@@ -130,9 +129,6 @@ Created by a trigger on `auth.users` insert. Email lives only in `auth.users`.
 ### `saved_searches`
 `id, user_id, name, filters jsonb, created_at`, at most 10 per user (enforced by a trigger).
 
-### `api_tokens`
-**After v1; not in the v1 migrations.** For MCP access (PRD §6.4). `id, user_id, name, token_prefix text (first 8 chars, for display), token_hash text unique (SHA-256), created_at, expires_at, last_used_at null, revoked_at null`. At most 5 active per user (trigger). The plaintext token is returned once by `create_api_token` and never stored.
-
 There is deliberately **no** table for saved roles, application statuses, notes or hidden items: the portal holds no record of anyone's applications ([ADR-0007](../adr/0007-search-only-scope-and-mcp.md)).
 
 ### `digest_sends` / `digest_items`
@@ -146,7 +142,6 @@ There is deliberately **no** table for saved roles, application statuses, notes 
 | role_observations, crawl_runs, board_runs | none | SELECT | ALL |
 | members | SELECT/UPDATE own row (not `role`) | SELECT all, UPDATE `role` | ALL |
 | saved_searches | ALL where `user_id = auth.uid()` | none (privacy by default) | ALL |
-| api_tokens | SELECT own rows (never `token_hash`); create and revoke only through RPCs | none | ALL (the MCP function verifies tokens) |
 | digest_sends, digest_items | SELECT own | SELECT aggregate counts only via view | ALL |
 
 Anonymous (signed-out) users: no access to any table. The public API is closed.
@@ -178,8 +173,8 @@ RLS policies have automated tests (see [TEST_PLAN](TEST_PLAN.md)): a member can 
   - `platforms`: boards read, failed and skipped per job system in the last finished crawl.
   - `attention`: boards in use that failed the last time they were tried, or that none of the last three finished crawls could read (skipped boards don't count as failures). Each has its company, failures in a row, when it was last read, and the latest error. At most 100, worst first; `attention_total` is the full number.
   - `error` can quote the job site, so it is untrusted: show it as plain text.
-- `create_api_token(name text, days int default 90)` returns the plaintext token once; `revoke_api_token(id bigint)`. Security definer, caller's own tokens only.
-- *(After v1)* `mcp_search_roles(user_id uuid, filters jsonb, after_cursor text, page_size int)` and `mcp_saved_search_new_roles(user_id uuid, search_id bigint, since timestamptz)`: same logic as the member functions, callable **only** by the service role from the MCP Edge Function after it has verified the token. The second checks that the saved search belongs to `user_id`.
+- `find_companies(name text)` returns at most 20 active companies whose name contains the text (or whose slug it is), names that start with it first: `slug`, `name`, `website`, `industry` and `open_roles`, which counts what `search_roles` finds for that slug. Security invoker; refuses callers without a user.
+- `check_api_request()` runs before every API request (`pgrst.db_pre_request` on the `authenticator` role). A connected AI app's token carries a `client_id`; with one, only `search_roles`, `search_facets`, `role_detail` and `find_companies` may be called, and nothing else in the API ([ADR-0009](../adr/0009-mcp-oauth-on-cloudflare.md)). To open a new function to apps, add it to the list there.
 
 Crawler write path, callable **only** by the service role, which has no direct table grants: `start_run()` opens a run; `sync_registry(companies)` mirrors `data/companies.yaml` and returns the boards to crawl; `ingest_board(run, board, outcome, jobs, …)` applies one board read (upsert, misses, closures, reposts); `finalize_run(run, status, counts)` sets ghost flags, totals and applies retention. `roles.missed_runs` counts consecutive complete reads without the role.
 
@@ -192,5 +187,5 @@ Crawler write path, callable **only** by the service role, which has no direct t
 | role_observations | 30 days |
 | board_runs | 90 days |
 | Member data (saved searches, digest history) | until the member is removed; deleted within 7 days of removal |
-| API tokens | until revoked or expired, then deleted after 30 days; all revoked immediately when a member is removed |
+| Connected AI apps (Supabase Auth's own tables) | until disconnected or the member is removed |
 | digest_items | 90 days |

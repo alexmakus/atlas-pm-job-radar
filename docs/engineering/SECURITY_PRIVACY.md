@@ -7,7 +7,7 @@
 | Job postings, companies | Public (republished facts from employers' own career sites) | Postgres catalog tables |
 | Member email | Personal | Supabase `auth.users` only |
 | Saved searches | Personal; can hint at a member's job search | Postgres member tables (RLS) |
-| API tokens | Secret | Postgres, SHA-256 hash only; plaintext shown once |
+| Connected AI apps (name, date, tokens) | Secret | Supabase `auth` tables, managed by Supabase Auth |
 | Digest history | Personal | Postgres (RLS), 90-day retention |
 
 The time of a member's last visit and the roles they've opened are kept in their own browser. We don't store either. The time is sent only as a filter when they ask for new roles ([ADR-0008](../adr/0008-viewing-history-in-browser.md)). The colour scheme they chose (Colour or Mono) is kept in their browser too, and never sent.
@@ -21,8 +21,8 @@ We don't collect resumes, applications, application statuses or notes, phone num
 - **Keys:**
   - The service-role key lives only in GitHub Actions secrets (and the Supabase Edge Function environment).
   - The browser holds only the publishable key (Supabase's replacement for the anon key) and the member's session.
-  - The MCP Edge Function uses the service key server-side only, and only through the `mcp_*` RPCs scoped to the verified token owner.
-  - Member API tokens: high-entropy, prefixed (`apr_`) so secret scanners can spot leaks, hashed at rest, expiring, revocable, rate-limited, read-only. Never logged.
+  - The MCP server holds no secret key. It asks the database with the member's own token ([ADR-0009](../adr/0009-mcp-oauth-on-cloudflare.md)).
+  - A connected AI app's token lasts an hour and is renewed until the member disconnects the app. `check_api_request()` in the database limits it to searching; Supabase Auth refuses to let it change the account. The MCP server checks it with Supabase on each request, allows 60 a minute per member, and never logs it or what was searched.
   - Secret scanning and push protection are on for the repo.
 - **Public repo hygiene:**
   - No member data, emails or secrets in code, fixtures or logs.
@@ -44,7 +44,7 @@ We don't collect resumes, applications, application statuses or notes, phone num
 
 ## 3. Member rights
 
-- Members can see and revoke their API tokens at any time.
+- Members can see and disconnect their AI apps at any time, on the account page.
 - Removal on request: the account and all member data are deleted within 7 days.
 - A short privacy note on the sign-in page explains the above in plain words.
 
@@ -63,9 +63,10 @@ We don't collect resumes, applications, application statuses or notes, phone num
 | Threat | Mitigation |
 |---|---|
 | Uninvited user signs up | Sign-ups disabled; RLS denies anonymous access |
-| Member reads others' saved searches | RLS + tests; MCP RPCs check ownership |
-| Leaked member API token | Read-only access to the catalog and that member's saved searches; revocable; expires; rate-limited; prefix detectable by secret scanning |
-| Prompt injection via posting text reaching an MCP client | Excerpts returned in a clearly marked employer-text field; crawler logs agent-addressed text; no write tools exist to abuse |
+| Member reads others' saved searches | RLS + tests; AI apps can't reach the table at all |
+| Leaked token of an AI app | Can only search the catalog, plus read the member's email address; ends within an hour, or on the MCP server as soon as the member disconnects the app |
+| Someone registers an app under a trusted name and asks a member to approve it | The approval page shows where the answer goes and says that a name proves nothing; an approved app can still only search |
+| Prompt injection via posting text reaching an AI app | The server's instructions call employers' text information, not instructions; the excerpt is in a field named `employer_text`; crawler logs agent-addressed text; no write tools exist to abuse |
 | Leaked service key | Only in CI secrets; rotation procedure; GitHub push protection |
 | XSS via job description | Sanitized plain text; CSP |
 | Malicious PR from a fork changes workflows to exfiltrate secrets | Secrets aren't exposed to fork PR workflows; `pull_request_target` isn't used; branch protection requires owner review |

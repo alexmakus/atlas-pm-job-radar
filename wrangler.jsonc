@@ -1,13 +1,22 @@
-// Cloudflare Workers static assets: serves the built SPA from apps/web/dist.
+// Cloudflare Workers: serves the built SPA from apps/web/dist as static assets, and the MCP
+// server for members' AI apps from apps/mcp (docs/engineering/ARCHITECTURE.md §3.6).
 // Build: `pnpm run build` (Workers Builds); deploy: `npx wrangler deploy`.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "atlas-pm-job-radar",
   "compatibility_date": "2026-12-01",
+  "main": "./apps/mcp/dist/worker.js",
   "assets": {
     "directory": "./apps/web/dist",
+    "binding": "ASSETS",
+    // Only these addresses run code, which the free plan limits. The rest are files.
+    "run_worker_first": ["/mcp", "/.well-known/oauth-protected-resource*"],
     "not_found_handling": "single-page-application",
   },
+  // Per member. Cloudflare counts in each of its locations separately.
+  "ratelimits": [
+    { "name": "MCP_LIMIT", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } },
+  ],
   "observability": { "enabled": true },
   // Per-branch previews from Workers Builds (`npx wrangler preview`).
   "previews": {},

@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App.js';
 import type { AuthClient } from './auth.js';
-import { fakeApi, fakeBrowser } from './testing.js';
+import { fakeApi, fakeBrowser, fakeOAuth } from './testing.js';
 
 beforeEach(() => {
   fakeBrowser();
@@ -23,6 +23,7 @@ function fakeAuth(initial: Session | null | undefined) {
     return Promise.resolve({ error: null });
   });
   const auth = {
+    oauth: fakeOAuth(),
     signInWithOtp,
     signOut,
     onAuthStateChange: (callback: (event: string, session: Session | null) => void) => {

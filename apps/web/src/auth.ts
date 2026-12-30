@@ -1,7 +1,10 @@
 import type { Supabase } from './supabase.js';
 
 /** The parts of Supabase Auth the app uses, so tests can pass a fake. */
-export type AuthClient = Pick<Supabase['auth'], 'signInWithOtp' | 'signOut' | 'onAuthStateChange'>;
+export type AuthClient = Pick<
+  Supabase['auth'],
+  'signInWithOtp' | 'signOut' | 'onAuthStateChange' | 'oauth'
+>;
 
 const NOT_INVITED = new Set(['otp_disabled', 'user_not_found']);
 const TOO_MANY = new Set(['over_email_send_rate_limit', 'over_request_rate_limit']);

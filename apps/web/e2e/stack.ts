@@ -89,6 +89,7 @@ export async function cleanUp() {
       where c.slug like 'zz-e2e-%');
     delete from public.companies where slug like 'zz-e2e-%';
     delete from auth.users where email like 'e2e-%@example.com';
+    delete from auth.oauth_clients where client_name like 'Example AI %';
   `);
   const query = encodeURIComponent('to:"e2e-"');
   await fetch(`${stack.MAILPIT_URL}/api/v1/search?query=${query}`, { method: 'DELETE' });

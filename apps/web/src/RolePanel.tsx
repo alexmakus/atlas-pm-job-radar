@@ -9,7 +9,7 @@ import {
 } from '@radar/shared';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, type ReactNode } from 'react';
 import type { ClosedRole, OpenRole, RoleDetail } from './api.js';
 import { DaysOpen, flagAfter } from './DaysOpen.js';
 import {
@@ -23,7 +23,15 @@ import {
   withDate,
 } from './format.js';
 import { onScale, PayAxis, PayGrid, PayMark, payPosition } from './pay.js';
-import { Icon, Message, primaryButton, Screen, secondaryButton, textButton } from './ui.js';
+import {
+  CopyButton,
+  Icon,
+  Message,
+  primaryButton,
+  Screen,
+  secondaryButton,
+  textButton,
+} from './ui.js';
 import { workplaceClass } from './workplace.js';
 
 const route = getRouteApi('/_results');
@@ -80,7 +88,12 @@ export function RolePanel({ id, query, wide, takeFocus, onClose }: PanelProps) {
           <Icon name="external" className="size-4" />
         </a>
       )}
-      <CopyLink />
+      <CopyButton
+        text={() => window.location.href}
+        label="Copy link"
+        copied="Link copied"
+        failed="Copy it from the address bar instead."
+      />
     </div>
   );
 
@@ -148,37 +161,6 @@ export function RolePanel({ id, query, wide, takeFocus, onClose }: PanelProps) {
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{content}</div>
       {actions && <div className="flex-none border-t border-line px-4 py-3">{actions}</div>}
     </Screen>
-  );
-}
-
-function CopyLink() {
-  const [result, setResult] = useState<'copied' | 'failed' | null>(null);
-
-  useEffect(() => {
-    if (!result) return;
-    const timer = setTimeout(() => setResult(null), 4000);
-    return () => clearTimeout(timer);
-  }, [result]);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setResult('copied');
-    } catch {
-      setResult('failed');
-    }
-  }
-
-  return (
-    <>
-      <button type="button" className={secondaryButton} onClick={() => void copy()}>
-        {result === 'copied' ? 'Copied' : result === 'failed' ? "Couldn't copy" : 'Copy link'}
-      </button>
-      <span role="status" className={result === 'failed' ? 'w-full text-sm' : 'sr-only'}>
-        {result === 'copied' && 'Link copied'}
-        {result === 'failed' && 'Copy it from the address bar instead.'}
-      </span>
-    </>
   );
 }
 

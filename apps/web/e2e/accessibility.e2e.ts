@@ -68,6 +68,7 @@ test.describe('member', () => {
     ['closed role', () => roleAddress('cards'), 'This role has closed'],
     ['unknown role', () => '/roles/999999999', "We can't find this role"],
     ['account', () => '/account', 'Account'],
+    ['dead request from an AI app', () => '/oauth/consent', "This request doesn't work any more"],
     ['unknown page', () => '/nothing-here', 'Page not found'],
     ['crawl status, refused', () => '/admin', 'Page not found'],
   ];
@@ -84,6 +85,25 @@ test.describe('member', () => {
     await page.route('**/rpc/search_roles*', (route) => route.abort());
     await page.goto('/');
     await expect(page.getByRole('heading', { name: "We couldn't load roles" })).toBeVisible();
+    await check(page);
+  });
+
+  test('an AI app asks to connect, and is connected', async ({ page }) => {
+    const client = { id: 'c1', name: 'Example AI with a rather long name of its own' };
+    await page.route('**/auth/v1/oauth/authorizations/*', (route) =>
+      route.fulfill({
+        json: { authorization_id: 'r1', redirect_uri: 'https://ai.example.com/back', client },
+      }),
+    );
+    await page.goto('/oauth/consent?authorization_id=r1');
+    await expect(page.getByRole('button', { name: 'Allow', exact: true })).toBeVisible();
+    await check(page);
+
+    await page.route('**/auth/v1/user/oauth/grants*', (route) =>
+      route.fulfill({ json: [{ client, scopes: [], granted_at: '2026-12-01T12:00:00Z' }] }),
+    );
+    await page.goto('/account');
+    await expect(page.getByRole('list', { name: 'Connected apps' })).toBeVisible();
     await check(page);
   });
 
