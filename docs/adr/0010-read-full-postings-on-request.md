@@ -15,7 +15,7 @@ The job systems do publish the text of one posting: Greenhouse, Lever, Workday, 
 1. **A tool `get_posting(id)`** reads one posting from the employer's job site at the moment the app asks, and passes on its text.
 2. **Nothing is kept:** no copy in the database, no cache, and no log of which posting was read.
 3. **Only roles in our catalog.** The app sends a role's number, never an address. The database function `posting_source` says which reviewed board the role is on, and the address is built from that.
-4. **The crawling policy applies** (SECURITY_PRIVACY §4): the same User-Agent with a contact address, robots.txt for Ashby's pages, and at most 30 postings a minute per job system for all members together. A refusal isn't retried. A bot challenge is a refusal.
+4. **The crawling policy applies** (SECURITY_PRIVACY §4): the same User-Agent with a contact address, robots.txt for Ashby's pages (remembered for up to an hour, not asked for with every posting), and at most 30 postings a minute per job system for all members together, of which one member gets at most 10. A refusal isn't retried. A bot challenge is a refusal. So is an answer that sends us to another address, or one over 2 MB.
 5. **When it fails**, the app gets the posting's address and is told to open it in a browser or ask the member to paste the text.
 6. The code is `getJob` in the crawler's adapters, so one place knows each job system.
 

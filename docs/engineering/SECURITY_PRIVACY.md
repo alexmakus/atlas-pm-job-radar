@@ -16,13 +16,13 @@ We don't collect resumes, applications, application statuses or notes, phone num
 
 ## 2. Controls
 
-- **Access:** invite-only. Self sign-up is disabled in Supabase Auth. The admin role is a database flag checked server-side (RLS and SQL functions), never only in the UI.
+- **Access:** invite-only. Self sign-up is disabled in Supabase Auth. The admin role is a database flag checked server-side (RLS and SQL functions), never only in the UI. The sign-in page gives the same answer for a member, an invited address and an address without an invite, so it doesn't show who is a member.
 - **Row-level security** on every table, with automated tests ([TEST_PLAN](TEST_PLAN.md#2-critical-invariants-must-have-tests)). Anonymous access is closed.
 - **Keys:**
   - The service-role key lives only in GitHub Actions secrets (and the Supabase Edge Function environment).
   - The browser holds only the publishable key (Supabase's replacement for the anon key) and the member's session.
   - The MCP server holds no secret key. It asks the database with the member's own token ([ADR-0009](../adr/0009-mcp-oauth-on-cloudflare.md)).
-  - A connected AI app's token lasts an hour and is renewed until the member disconnects the app. `check_api_request()` in the database limits it to searching; Supabase Auth refuses to let it change the account. The MCP server checks it with Supabase on each request, allows 60 a minute per member, and never logs it or what was searched.
+  - A connected AI app's token lasts an hour and is renewed until the member disconnects the app. `check_api_request()` in the database limits it to searching; Supabase Auth refuses to let it change the account. The MCP server checks it with Supabase on each request, allows 60 a minute per member, and never logs it or what was searched. Before a token is checked at all, requests are counted by the caller's address: 120 a minute, so that sending made-up tokens can't make us ask Supabase without end.
   - Secret scanning and push protection are on for the repo.
 - **Public repo hygiene:**
   - No member data, emails or secrets in code, fixtures or logs.
@@ -34,7 +34,8 @@ We don't collect resumes, applications, application statuses or notes, phone num
   - Actions pinned to commit SHAs.
   - `pnpm audit` in CI (fail on high severity).
 - **Web:**
-  - Strict Content-Security-Policy via `_headers` (self + Supabase + Resend tracking off).
+  - Strict Content-Security-Policy via `_headers`, which the build writes (`apps/web/build/headers.ts`): the site itself and our own Supabase project, no other. `Strict-Transport-Security` for a year. The browser tests run under the same headers, and one fails if the policy stops anything the site needs.
+  - The MCP server's answers carry `X-Content-Type-Options: nosniff`.
   - Escape all ATS-provided HTML. Descriptions are stored as sanitized plain text.
   - External links use `rel="noopener noreferrer"`.
 - **Email:**
@@ -55,7 +56,7 @@ We don't collect resumes, applications, application statuses or notes, phone num
 - Identify the crawler: `User-Agent: AtlasPMJobRadar/1.0 (+<contact URL>)`.
 - Pace per host, back off on 429/5xx, and use cache-busters only where they don't add load.
 - Store excerpts, not full copies, of job descriptions. Always link to the employer's official posting.
-- When a member's AI app asks for a full posting, read that one from the job site, pass it on and keep nothing: no copy, no cache, no log of which one. The rules above apply to these requests too, with at most 30 a minute per job system ([ADR-0010](../adr/0010-read-full-postings-on-request.md)).
+- When a member's AI app asks for a full posting, read that one from the job site, pass it on and keep nothing: no copy, no cache, no log of which one. The rules above apply to these requests too, with at most 30 a minute per job system for all members together, and 10 a minute per member and job system so that one member's app can't use up the rest. An answer that sends us on to another address isn't followed, and one over 2 MB isn't read. robots.txt is remembered for up to an hour ([ADR-0010](../adr/0010-read-full-postings-on-request.md)).
 - Honour removal requests within 7 days ([OPERATIONS](OPERATIONS.md#handle-a-takedown-or-please-stop-request)).
 - Posting text is untrusted data. Text addressed to "AI agents" or automated systems is logged and ignored, never executed.
 
@@ -64,6 +65,7 @@ We don't collect resumes, applications, application statuses or notes, phone num
 | Threat | Mitigation |
 |---|---|
 | Uninvited user signs up | Sign-ups disabled; RLS denies anonymous access |
+| Someone tries addresses on the sign-in page to learn who is a member | The page answers the same either way. Supabase Auth's own answer to a direct request still differs; its limit on sign-in emails slows this down |
 | Member reads others' saved searches | RLS + tests; AI apps can't reach the table at all |
 | Leaked token of an AI app | Can only search the catalog, plus read the member's email address; ends within an hour, or on the MCP server as soon as the member disconnects the app |
 | Someone registers an app under a trusted name and asks a member to approve it | The approval page shows where the answer goes and says that a name proves nothing; an approved app can still only search |
@@ -71,4 +73,4 @@ We don't collect resumes, applications, application statuses or notes, phone num
 | Leaked service key | Only in CI secrets; rotation procedure; GitHub push protection |
 | XSS via job description | Sanitized plain text; CSP |
 | Malicious PR from a fork changes workflows to exfiltrate secrets | Secrets aren't exposed to fork PR workflows; `pull_request_target` isn't used; branch protection requires owner review |
-| Crawler or `get_posting` abused to hit third parties | Targets only from the reviewed registry; an AI app sends a role's number, never an address; rate limits |
+| Crawler or `get_posting` abused to hit third parties | Targets only from the reviewed registry; an AI app sends a role's number, never an address; `get_posting` follows no redirects and reads at most 2 MB; rate limits per address, member and job system |

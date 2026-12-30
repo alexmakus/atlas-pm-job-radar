@@ -1,19 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import { linkErrorMessage, returnAddress, signInErrorMessage } from './auth.js';
+import { answersAsSent, linkErrorMessage, returnAddress, signInErrorMessage } from './auth.js';
 import { createSupabase } from './supabase.js';
 
 describe('signInErrorMessage', () => {
-  it('tells people without an invite that the site is invite-only', () => {
-    expect(signInErrorMessage('otp_disabled')).toContain('invite-only');
+  it('says nothing about invites, whatever went wrong', () => {
+    const codes = ['over_email_send_rate_limit', 'validation_failed', 'other', undefined];
+    for (const code of [...codes, 'otp_disabled', 'user_not_found', 'signup_disabled']) {
+      expect(signInErrorMessage(code)).not.toMatch(/invite|member/i);
+    }
   });
 
-  it('points invited people who have not opened their invite to that email', () => {
-    expect(signInErrorMessage('signup_disabled')).toContain("hasn't been accepted yet");
+  it('tells a busy service and a mistyped address apart', () => {
+    expect(signInErrorMessage('over_email_send_rate_limit')).toContain('Too many');
+    expect(signInErrorMessage('email_address_invalid')).toContain('valid email address');
+  });
+});
+
+describe('answersAsSent', () => {
+  it('hides whether an address has an invite, or has used it', () => {
+    for (const code of ['otp_disabled', 'user_not_found', 'signup_disabled']) {
+      expect(answersAsSent(code)).toBe(true);
+    }
   });
 
-  it('does not blame a missing invite for other failures', () => {
+  it('still reports failures that say nothing about the address', () => {
     for (const code of ['over_email_send_rate_limit', 'validation_failed', 'other', undefined]) {
-      expect(signInErrorMessage(code)).not.toContain('invite');
+      expect(answersAsSent(code)).toBe(false);
     }
   });
 });

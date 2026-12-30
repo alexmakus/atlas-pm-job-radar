@@ -30,6 +30,11 @@ Built on 2026-12-30, ahead of the original plan, at the owner's request ([ADR-00
 - **Claude works on the live site** (2026-12-30): connected as a custom connector, signed in and approved. `search_roles` with paging, `count_roles`, `get_role` and `find_companies` all answered with live data.
 - **Full postings** (`get_posting`, [ADR-0010](adr/0010-read-full-postings-on-request.md)): one real posting each was read from Greenhouse, Lever, Ashby, Oracle, Rippling and BambooHR, and Ashby also through Cloudflare's runtime on a computer. Three Workday employers were asked: Omnissa answers with a bot challenge, which we respect; Expedia and Capital One answered the same requests made by hand. **Still to do:** try it on the live site, where requests come from Cloudflare's addresses.
 - **Not tested:** ChatGPT and other AI apps.
+- **Hardened after the review of 2026-12-30:** a limit per caller's address before any token is checked, a limit per member on full postings, no following a job site to another address, a 2 MB cap on what is read, and robots.txt kept for an hour. Not tried on the live site.
+
+### Sign-in and headers, after the review of 2026-12-30
+- The sign-in page answers the same way for a member, an unopened invite and a stranger. Someone calling Supabase directly with the public key can still tell them apart; closing that needs a server in between.
+- The site's headers are written at build time, name our Supabase project only, and add HSTS. Every browser test now runs under them. Check the live site's headers after the first deploy: a wrong project address there would stop every search.
 
 **Not covered by the beta check**, so still to do on the live site, by the owner:
 - Time the first searches (SRCH-2 asks for under 1 second). The local database is much smaller and has no network in between.
