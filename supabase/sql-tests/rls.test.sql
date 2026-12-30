@@ -8,30 +8,46 @@ begin;
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'member-a@example.test'),
   ('00000000-0000-0000-0000-00000000000b', 'member-b@example.test'),
+  ('00000000-0000-0000-0000-00000000000c', 'removed@example.test'),
   ('00000000-0000-0000-0000-0000000000ad', 'admin@example.test');
 
 do $$
 begin
-  if (select count(*) from public.members) <> 3 then
+  if (select count(*) from public.members) <> 4 then
     raise exception 'FAIL: members rows are created by the auth.users trigger';
   end if;
 end $$;
 
 update public.members set role = 'admin' where user_id = '00000000-0000-0000-0000-0000000000ad';
+-- Removed from the members, with a token that still works until it expires.
+delete from public.members where user_id = '00000000-0000-0000-0000-00000000000c';
 
 insert into public.companies (slug, name, status) values
   ('acme-software', 'Acme Software', 'active'),
-  ('paused-co', 'Paused Co', 'paused');
+  ('paused-co', 'Paused Co', 'paused'),
+  ('excluded-co', 'Excluded Co', 'excluded');
 
-insert into public.boards (company_id, platform, token)
-select id, 'greenhouse', slug from public.companies;
+-- One board each, plus one that Acme no longer uses. Only Acme's own board is in use.
+insert into public.boards (company_id, platform, token, enabled)
+select id, 'greenhouse', slug, status = 'active' from public.companies;
+insert into public.boards (company_id, platform, token, enabled)
+select id, 'lever', 'acme-old', false from public.companies where slug = 'acme-software';
 
-insert into public.roles (board_id, external_id, title, family, level, classifier_version, url, status, closed_at, description_excerpt)
+-- board_inactive is what sync_registry sets on the roles of a board that isn't in use.
+insert into public.roles (board_id, external_id, title, family, level, classifier_version, url, status, closed_at, description_excerpt, board_inactive)
 select b.id, x.ext, x.title, 'pm', 'director', 'test', 'https://example.test/' || x.ext, x.status,
-       case when x.status = 'closed' then now() end, 'Own the roadmap for our platform.'
+       case when x.status = 'closed' then now() end, 'Own the roadmap for our platform.', not b.enabled
 from public.boards b
-join public.companies c on c.id = b.company_id and c.slug = 'acme-software'
-cross join (values ('open-1', 'Director of Product', 'open'), ('closed-1', 'Senior PM', 'closed')) as x(ext, title, status);
+join (values
+  ('acme-software', 'open-1', 'Director of Product', 'open'),
+  ('acme-software', 'closed-1', 'Senior PM', 'closed'),
+  ('acme-old', 'old-board-1', 'Product Manager', 'open'),
+  ('paused-co', 'paused-1', 'Product Manager', 'open'),
+  ('excluded-co', 'excluded-1', 'Product Manager', 'open')
+) as x(token, ext, title, status) on x.token = b.token;
+
+insert into public.role_locations (role_id, raw, country, region)
+select id, 'Malvern, PA', 'US', 'PA' from public.roles;
 
 insert into public.saved_searches (user_id, name, filters) values
   ('00000000-0000-0000-0000-00000000000a', 'A search', '{"level":["director"]}'),
@@ -95,6 +111,22 @@ begin
   select count(*) into n from public.roles;
   if n <> 1 then raise exception 'FAIL: member sees % roles, expected 1 open', n; end if;
 
+  -- Takedowns and kill switches hold on the tables too, not only in search: an open role is
+  -- unreadable when its board is disabled or its company paused or excluded.
+  select count(*) into n from public.roles
+  where external_id in ('old-board-1', 'paused-1', 'excluded-1', 'closed-1');
+  if n <> 0 then raise exception 'FAIL: member reads % hidden or closed roles', n; end if;
+  if (select string_agg(external_id, ',') from public.roles) <> 'open-1' then
+    raise exception 'FAIL: member reads the wrong role';
+  end if;
+
+  select count(*) into n from public.role_locations;
+  if n <> 1 then raise exception 'FAIL: member sees % role locations, expected 1', n; end if;
+
+  if not public.is_member() or public.is_admin() then
+    raise exception 'FAIL: a member is a member and not an admin';
+  end if;
+
   select count(*) into n from public.crawl_runs;
   if n <> 0 then raise exception 'FAIL: member must not see crawl_runs'; end if;
 
@@ -147,6 +179,51 @@ end $$;
 reset role;
 
 -- ---------------------------------------------------------------------------
+-- Signed in, but not a member: a removed member's token, or a user who never had a row.
+-- The catalog is closed on the tables and in the functions.
+-- ---------------------------------------------------------------------------
+do $$
+declare
+  v_sub text; v_table text; v_call text; n int;
+begin
+  foreach v_sub in array array['00000000-0000-0000-0000-00000000000c',
+                               '00000000-0000-0000-0000-0000000000ff'] loop
+    perform set_config('request.jwt.claims',
+      format('{"sub":"%s","role":"authenticated"}', v_sub), true);
+    set local role authenticated;
+
+    if public.is_member() or public.is_admin() then
+      raise exception 'FAIL: % counts as a member', v_sub;
+    end if;
+    foreach v_table in array array['companies', 'boards', 'roles', 'role_locations', 'crawl_runs',
+        'board_runs', 'role_observations', 'members', 'saved_searches', 'digest_sends'] loop
+      execute format('select count(*) from public.%I', v_table) into n;
+      if n <> 0 then raise exception 'FAIL: % reads % rows of %', v_sub, n, v_table; end if;
+    end loop;
+    foreach v_call in array array['search_roles()', 'search_roles(''{"q": "product"}'')',
+        'search_facets()', 'find_companies(''acme'')', 'role_detail(1)', 'catalog_status()',
+        'posting_source(1)', 'admin_crawl_status()'] loop
+      begin
+        execute 'select public.' || v_call;
+        raise exception 'FAIL: % could call %', v_sub, v_call;
+      exception when insufficient_privilege then null;
+      end;
+    end loop;
+    reset role;
+  end loop;
+end $$;
+
+-- Signed out: can't even ask.
+set local role anon;
+do $$
+begin
+  perform public.is_member();
+  raise exception 'FAIL: anon may call is_member';
+exception when insufficient_privilege then null;
+end $$;
+reset role;
+
+-- ---------------------------------------------------------------------------
 -- Admin: sees the whole catalog and crawl metadata, but not others' saved searches.
 -- ---------------------------------------------------------------------------
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000ad","role":"authenticated"}', true);
@@ -155,9 +232,13 @@ do $$
 declare n int;
 begin
   select count(*) into n from public.companies;
-  if n <> 2 then raise exception 'FAIL: admin sees % companies, expected 2', n; end if;
+  if n <> 3 then raise exception 'FAIL: admin sees % companies, expected 3', n; end if;
+  select count(*) into n from public.boards;
+  if n <> 4 then raise exception 'FAIL: admin sees % boards, expected 4', n; end if;
   select count(*) into n from public.roles;
-  if n <> 2 then raise exception 'FAIL: admin sees % roles, expected 2', n; end if;
+  if n <> 5 then raise exception 'FAIL: admin sees % roles, expected 5', n; end if;
+  select count(*) into n from public.role_locations;
+  if n <> 5 then raise exception 'FAIL: admin sees % role locations, expected 5', n; end if;
   select count(*) into n from public.crawl_runs;
   if n <> 1 then raise exception 'FAIL: admin should see crawl_runs'; end if;
   select count(*) into n from public.saved_searches;

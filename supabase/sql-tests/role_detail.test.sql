@@ -57,6 +57,9 @@ end $$;
 do $$ begin
   execute format('grant usage on schema %I to anon, authenticated',
     (select nspname from pg_namespace where oid = pg_my_temp_schema()));
+  -- New functions are closed to everybody but their owner (20261230000005), these too.
+  execute format('grant execute on all functions in schema %I to anon, authenticated',
+    (select nspname from pg_namespace where oid = pg_my_temp_schema()));
   grant select on ids to anon, authenticated;
 end $$;
 

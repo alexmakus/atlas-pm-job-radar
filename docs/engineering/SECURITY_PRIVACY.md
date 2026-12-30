@@ -18,6 +18,9 @@ We don't collect resumes, applications, application statuses or notes, phone num
 
 - **Access:** invite-only. Self sign-up is disabled in Supabase Auth. The admin role is a database flag checked server-side (RLS and SQL functions), never only in the UI. The sign-in page gives the same answer for a member, an invited address and an address without an invite, so it doesn't show who is a member.
 - **Row-level security** on every table, with automated tests ([TEST_PLAN](TEST_PLAN.md#2-critical-invariants-must-have-tests)). Anonymous access is closed.
+  - The catalog is for members: the policies and the search functions ask for a row in `members`, so a valid token alone, such as a removed member's until it expires, reads nothing.
+  - Roles of a disabled board, or of a paused or excluded company, can't be read from the tables either, from the next crawl on.
+  - New tables and functions start closed to signed-out visitors, and a test that reads the database catalog fails if one is left open or a table has no row-level security ([DATA_MODEL §3](DATA_MODEL.md#3-row-level-security)).
 - **Keys:**
   - The service-role key lives only in GitHub Actions secrets (and the Supabase Edge Function environment).
   - The browser holds only the publishable key (Supabase's replacement for the anon key) and the member's session.
