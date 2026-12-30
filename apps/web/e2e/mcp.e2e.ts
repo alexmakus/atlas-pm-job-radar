@@ -76,6 +76,8 @@ test('a member connects an AI app, which can only search (MCP-2, 3, 5, 6)', asyn
   expect(roles).toHaveLength(1);
   const role = await use('get_role', { id: roles[0].id });
   expect(role).toMatchObject({ status: 'open', employer_text: 'Lead the lending team.' });
+  // Not a real posting, so the database is asked but no job site is.
+  await expect(use('get_posting', { id: 999_999_999 })).rejects.toThrow('There is no open role');
   const { companies } = await use('find_companies', { name: 'alder' });
   expect(companies[0]).toMatchObject({ slug: 'zz-e2e-alder' });
   expect((await use('count_roles', { company: ['zz-e2e-alder'] })).level.director).toBe(1);
@@ -90,7 +92,7 @@ test('a member connects an AI app, which can only search (MCP-2, 3, 5, 6)', asyn
   if (app.kept.tokens) app.kept.tokens.access_token = 'expired';
   const later = app.client();
   await later.connect(app.transport());
-  expect((await later.listTools()).tools).toHaveLength(4);
+  expect((await later.listTools()).tools).toHaveLength(5);
   expect(app.visits).toHaveLength(visits);
 
   // The app's token goes no further when it is used on the database directly.

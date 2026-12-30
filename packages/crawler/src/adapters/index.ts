@@ -7,7 +7,7 @@ import { lever } from './lever.js';
 import { oracle } from './oracle.js';
 import { rippling } from './rippling.js';
 import { smartrecruiters } from './smartrecruiters.js';
-import { workday } from './workday.js';
+import { parseWorkdayToken, workday } from './workday.js';
 
 export const adapters: Partial<Record<string, Adapter>> = {
   greenhouse,
@@ -21,3 +21,4 @@ export const adapters: Partial<Record<string, Adapter>> = {
   bamboohr,
 };
 export { ashby, bamboohr, greenhouse, icims, lever, oracle, rippling, smartrecruiters, workday };
+export { parseWorkdayToken };

@@ -1,5 +1,5 @@
 import { defaultCompleteness } from '../completeness.js';
-import { getJson } from '../http.js';
+import { getJson, getJsonIfFound } from '../http.js';
 import type { Adapter, BoardFetchResult, RawJob } from '../types.js';
 
 /** Oracle Recruiting Cloud (ATS reference, tier 1). Token: `host|site[|keyword]`. */
@@ -13,6 +13,17 @@ interface OrcReq {
 }
 interface OrcList {
   items?: Array<{ TotalJobsCount?: number; requisitionList?: OrcReq[] }>;
+}
+
+interface OrcDetails {
+  items?: Array<{
+    Title?: string;
+    ExternalDescriptionStr?: string;
+    ExternalResponsibilitiesStr?: string;
+    ExternalQualificationsStr?: string;
+    OrganizationDescriptionStr?: string;
+    CorporateDescriptionStr?: string;
+  }>;
 }
 
 const PAGE = 200;
@@ -61,6 +72,31 @@ export const oracle: Adapter = {
     const result: BoardFetchResult = { jobs };
     if (total !== undefined) result.reportedTotal = total;
     return result;
+  },
+  async getJob(board, id, ctx): Promise<RawJob | null> {
+    const { host, site } = parseOracleToken(board.token);
+    if (!/^[\w-]+$/.test(id)) throw new Error(`bad Oracle job: ${id}`);
+    const finder = `ById;Id=%22${id}%22,siteNumber=${encodeURIComponent(site)}`;
+    const data = await getJsonIfFound<OrcDetails>(
+      ctx,
+      `https://${host}/hcmRestApi/resources/latest/recruitingCEJobRequisitionDetails?expand=all&onlyData=true&finder=${finder}`,
+    );
+    const item = data?.items?.[0];
+    if (!item) return null;
+    const parts = [
+      item.ExternalDescriptionStr,
+      item.ExternalResponsibilitiesStr,
+      item.ExternalQualificationsStr,
+      item.OrganizationDescriptionStr,
+      item.CorporateDescriptionStr,
+    ];
+    return {
+      externalId: id,
+      title: item.Title ?? '',
+      url: `https://${host}/hcmUI/CandidateExperience/en/sites/${site}/job/${id}`,
+      locations: [],
+      descriptionHtml: parts.filter(Boolean).join('<br>'),
+    };
   },
   completeness: defaultCompleteness,
 };

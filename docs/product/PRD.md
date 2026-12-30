@@ -4,7 +4,7 @@
 |---|---|
 | Status | Draft for review |
 | Owner | Product: repo owner · Build: Claude (AI pair) |
-| Last updated | 2026-12-30 (MCP access brought forward, with OAuth: [ADR-0009](../adr/0009-mcp-oauth-on-cloudflare.md)); 2026-12-29 (industry filter held, SRCH-7 and SRCH-8 added); 2026-12-15 (scope narrowed to search only: [ADR-0007](../adr/0007-search-only-scope-and-mcp.md)) |
+| Last updated | 2026-12-30 (MCP access brought forward, with OAuth: [ADR-0009](../adr/0009-mcp-oauth-on-cloudflare.md); MCP-7 added); 2026-12-29 (industry filter held, SRCH-7 and SRCH-8 added); 2026-12-15 (scope narrowed to search only: [ADR-0007](../adr/0007-search-only-scope-and-mcp.md)) |
 | Related | [Roadmap](ROADMAP.md) · [Web app requirements](WEB_APP.md) · [Architecture](../engineering/ARCHITECTURE.md) · [Crawler spec](../engineering/CRAWLER.md) · [Company list](../engineering/COMPANY_LIST.md) · [ADRs](../adr/) |
 
 ## 1. Summary
@@ -125,6 +125,7 @@ Deferred past v1 on 2026-12-15, then brought forward by the owner on 2026-12-30,
 | MCP-4 | My AI app lists my saved searches and pulls roles first seen since a given time for one of them. | P2, after ALRT-1 | Tools `list_saved_searches` and `new_roles_for_saved_search(id, since)`. Only the member's own saved searches are visible. |
 | MCP-5 | A connected app can't change anything. | P2 | No write tools, and the database itself refuses the app's token everything but searching. Requests without a valid token of a connected app are refused. 60 requests a minute per member. |
 | MCP-6 | I connect an AI app such as Claude or ChatGPT by adding one address and signing in. | P2 | OAuth sign-in that maps to the member's account. The approval page says who asks, what they get and where the answer goes. Nothing to copy but the address. |
+| MCP-7 | My AI app reads a role's full posting, so it can judge how well I fit and help me apply. | P2 | Tool `get_posting` reads it from the employer's job site when asked and returns the whole text. We keep no copy. When the site can't be read, the app gets the link and is told what to do instead ([ADR-0010](../adr/0010-read-full-postings-on-request.md)). |
 
 ### 6.5 Quality signals
 | ID | Story | Priority | Acceptance criteria |

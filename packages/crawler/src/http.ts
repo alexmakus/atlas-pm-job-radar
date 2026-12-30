@@ -197,6 +197,16 @@ export function parseRobots(text: string): string[] {
   return rules;
 }
 
+/** GET the JSON of one posting: null when it is gone. */
+export async function getJsonIfFound<T>(ctx: FetchCtx, url: string): Promise<T | null> {
+  try {
+    return await getJson<T>(ctx, url);
+  } catch (error) {
+    if (error instanceof HttpError && (error.status === 404 || error.status === 410)) return null;
+    throw error;
+  }
+}
+
 /** GET JSON, throwing HttpError on a non-2xx status. */
 export async function getJson<T>(ctx: FetchCtx, url: string): Promise<T> {
   const res = await ctx.fetch(url);
