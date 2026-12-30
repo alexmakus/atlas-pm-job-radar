@@ -42,7 +42,9 @@ export const oracle: Adapter = {
   async fetchBoard(board, ctx): Promise<BoardFetchResult> {
     const { host, site, keyword } = parseOracleToken(board.token);
     const max = board.sampleLimit ?? MAX_JOBS;
-    const jobs: RawJob[] = [];
+    // By external id: paging by offset can repeat a requisition when the list shifts.
+    const jobs = new Map<string, RawJob>();
+    let rows = 0;
     let total: number | undefined;
     for (let offset = 0; offset < max; offset += PAGE) {
       const finder = `findReqs;siteNumber=${site},keyword=${encodeURIComponent(keyword)},limit=${PAGE},offset=${offset}`;
@@ -65,11 +67,13 @@ export const oracle: Adapter = {
         };
         if (r.WorkplaceType) job.workplaceHint = r.WorkplaceType;
         if (r.PostedDate) job.postedAt = { value: r.PostedDate, precision: 'day' };
-        jobs.push(job);
+        if (!jobs.has(job.externalId)) jobs.set(job.externalId, job);
       }
-      if (reqs.length < PAGE || (total !== undefined && jobs.length >= total)) break;
+      rows += reqs.length;
+      if (reqs.length < PAGE || (total !== undefined && rows >= total)) break;
     }
-    const result: BoardFetchResult = { jobs };
+    // Fewer distinct jobs than the total reads as truncated (completeness.ts).
+    const result: BoardFetchResult = { jobs: [...jobs.values()] };
     if (total !== undefined) result.reportedTotal = total;
     return result;
   },

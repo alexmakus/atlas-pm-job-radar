@@ -77,6 +77,15 @@ export function createDb(url: string, key: string, fetchImpl: typeof fetch = fet
   if (!key.startsWith('sb_')) headers.authorization = `Bearer ${key}`;
   const base = `${projectUrl(url)}/rest/v1`;
 
+  /**
+   * Retries on network errors, timeouts, 429 and 5xx. After a timeout or a dropped connection
+   * the first attempt may already have been applied, so every call made here can reach the
+   * database twice. The client cannot tell, and must not try to: the database functions own
+   * idempotency. For `ingest_board` that means once per `(run_id, board_id)`: a repeat must
+   * not add a second `board_runs` row or count a role as missing twice, or one night could
+   * close a role (ADR-0006). The request is sent unchanged, so the database sees the same
+   * `(run_id, board_id)` each time.
+   */
   async function post<T>(
     path: string,
     body: unknown,

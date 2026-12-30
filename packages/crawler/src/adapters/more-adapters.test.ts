@@ -31,6 +31,15 @@ describe('oracle', () => {
       postedAt: { precision: 'day' },
     });
   });
+  it('counts a requisition listed twice once, and reports the shortfall', async () => {
+    const req = (Id: string) => ({ Id, Title: 'Product Manager' });
+    const ctx = fakeCtx(() => ({
+      body: { items: [{ TotalJobsCount: 3, requisitionList: [req('1'), req('2'), req('2')] }] },
+    }));
+    const r = await oracle.fetchBoard(board('oracle', 'x.fa.oraclecloud.com|CX_1'), ctx);
+    expect(r.jobs.map((j) => j.externalId)).toEqual(['1', '2']);
+    expect(oracle.completeness(r)).toBe('truncated');
+  });
   it('rejects hosts outside Oracle Cloud', async () => {
     await expect(
       oracle.fetchBoard(
@@ -58,6 +67,13 @@ describe('smartrecruiters', () => {
     const r = await smartrecruiters.fetchBoard(board('smartrecruiters', 'Acme'), ctx);
     expect(r).toMatchObject({ boardName: 'Acme', reportedTotal: 1 });
     expect(r.jobs[0]?.locations).toEqual(['Austin, TX, US']);
+  });
+  it('counts a posting listed twice once, and reports the shortfall', async () => {
+    const twice = { totalFound: 2, content: [list.content[0], list.content[0]] };
+    const ctx = fakeCtx((u) => (u.pathname === '/robots.txt' ? { body: '' } : { body: twice }));
+    const r = await smartrecruiters.fetchBoard(board('smartrecruiters', 'Acme'), ctx);
+    expect(r.jobs).toHaveLength(1);
+    expect(smartrecruiters.completeness(r)).toBe('truncated');
   });
   it('stays out when robots.txt disallows it', async () => {
     const ctx = fakeCtx((u) =>
@@ -116,6 +132,27 @@ describe('icims', () => {
     const r = await icims.fetchBoard(board('icims', 'careers-acme'), ctx);
     expect(r.jobs.map((j) => j.title)).toEqual(['R&D PM 1', 'R&D PM 2', 'R&D PM 3']);
     expect(r.jobs[1]?.locations).toEqual(['US-PA-Philadelphia']);
+    expect(icims.completeness(r)).toBe('complete');
+  });
+  const firstPage = (body: string) =>
+    icims.fetchBoard(
+      board('icims', 'careers-acme'),
+      fakeCtx((u) => (u.pathname === '/robots.txt' ? { body: '' } : { body })),
+    );
+  it.each([
+    ['an empty shell', '<html><body class="iCIMS_Body"></body></html>'],
+    ['a changed layout', `<div class="iCIMS_JobsTable"><a href="/jobs/1/pm">PM</a></div>`],
+    ['an error page', '<html><title>iCIMS</title><h1>Something went wrong</h1></html>'],
+  ])('does not call %s a complete read', async (_, html) => {
+    const r = await firstPage(html);
+    expect(r.jobs).toEqual([]);
+    expect(icims.completeness(r)).toBe('unknown');
+  });
+  it('is complete with no jobs only when the page says nothing matched', async () => {
+    const r = await firstPage(
+      '<div class="iCIMS_Message">Sorry, no jobs were found that match your search criteria.</div>',
+    );
+    expect(r.jobs).toEqual([]);
     expect(icims.completeness(r)).toBe('complete');
   });
 });

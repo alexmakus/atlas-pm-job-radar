@@ -9,6 +9,12 @@ import type { Adapter, BoardFetchResult, RawJob } from '../types.js';
  */
 const MAX_PAGES = 40;
 
+/**
+ * What a search page says when nothing matched. Without it, a first page with no rows we can
+ * read may be an error page, a bot wall or a new layout, and proves nothing.
+ */
+const NO_RESULTS = /\bno (?:jobs|positions|openings|results)\b[^.<]{0,60}\b(?:found|match)/i;
+
 export function parseIcimsPage(html: string): RawJob[] {
   const link = /<a\b[^>]*href="([^"]*\/jobs\/(\d+)\/[^"]*\/job[^"]*)"[^>]*>([\s\S]*?)<\/a>/gi;
   const matches = [...html.matchAll(link)];
@@ -49,7 +55,11 @@ export const icims: Adapter = {
       if (page === 0 && !/icims/i.test(html)) throw new Error('not an iCIMS search page');
       const fresh = parseIcimsPage(html).filter((j) => !seen.has(j.externalId));
       for (const j of fresh) seen.set(j.externalId, j);
-      if (fresh.length === 0) return { jobs: [...seen.values()], sawEndMarker: true };
+      if (fresh.length === 0) {
+        // No evidence either way: completeness is unknown, so no role is counted as missing.
+        if (page === 0 && !NO_RESULTS.test(textOf(html))) return { jobs: [] };
+        return { jobs: [...seen.values()], sawEndMarker: true };
+      }
       if (board.sampleLimit && seen.size >= board.sampleLimit) break;
     }
     return { jobs: [...seen.values()], sawEndMarker: false };
