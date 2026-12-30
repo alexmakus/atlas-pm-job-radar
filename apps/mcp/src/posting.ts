@@ -7,6 +7,7 @@ import {
   readableText,
   type FetchCtx,
   type RawJob,
+  type RobotsCache,
 } from '@radar/crawler';
 import { webLink, type Platform } from '@radar/shared';
 import { BadInput } from './supabase.js';
@@ -24,9 +25,28 @@ export interface PostingSource {
 /** Longer than any real posting. An app pays for each word it reads. */
 const MAX_CHARS = 30_000;
 
-/** Asks once and doesn't wait long: somebody is waiting for the answer. */
+/** Far more than a posting, and little enough to read while somebody waits. */
+const MAX_BYTES = 2_000_000;
+
+/**
+ * Kept between requests for as long as Cloudflare keeps this copy of the Worker, and an hour
+ * at most, so that reading an Ashby posting doesn't ask for robots.txt every time.
+ */
+const robotsCache: RobotsCache = new Map();
+
+/**
+ * Asks once and doesn't wait long: somebody is waiting for the answer. The address comes from
+ * the reviewed registry, so an answer that sends us elsewhere, or is far too long, is refused.
+ */
 export const politeFetch = (contactUrl: string): FetchCtx =>
-  createFetchCtx({ contactUrl, maxRetries: 0, timeoutMs: 10_000 });
+  createFetchCtx({
+    contactUrl,
+    maxRetries: 0,
+    timeoutMs: 10_000,
+    refuseRedirects: true,
+    maxBytes: MAX_BYTES,
+    robotsCache,
+  });
 
 /** Reads one posting in full from the employer's job site. Nothing is kept. */
 export async function readPosting(source: PostingSource, ctx: FetchCtx) {
@@ -34,12 +54,20 @@ export async function readPosting(source: PostingSource, ctx: FetchCtx) {
   const link = webLink(source.url);
   const instead = `Open ${link ?? "the employer's site"} instead, or ask the member to paste the posting.`;
   const getJob = adapters[platform]?.getJob;
-  if (!getJob) throw new BadInput(`Postings on this job site can't be read here. ${instead}`);
+  const unreadable = new BadInput(`Postings on this job site can't be read here. ${instead}`);
+  if (!getJob) throw unreadable;
+
+  // Workday finds a posting by its address, not its number.
+  let ref = id;
+  if (platform === 'workday') {
+    const { web } = parseWorkdayToken(token);
+    // An address on another site isn't one we can ask this board about.
+    if (!source.url.startsWith(`${web}/`)) throw unreadable;
+    ref = source.url.slice(web.length);
+  }
 
   let job: RawJob | null;
   try {
-    // Workday finds a posting by its address, not its number.
-    const ref = platform === 'workday' ? source.url.slice(parseWorkdayToken(token).web.length) : id;
     job = await getJob({ id: 0, companyId: 0, platform, token }, ref, ctx);
   } catch (error) {
     // Not the address: logs must not say what a member reads.

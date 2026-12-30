@@ -61,12 +61,33 @@ describe('App', () => {
     expect(document.activeElement).toBe(heading);
   });
 
-  it('tells someone without an invite why they cannot sign in', async () => {
+  it("doesn't tell a visitor whether an address has an invite", async () => {
+    const answers: string[] = [];
+    // A member, no invite, and an invite that was never opened.
+    for (const error of [null, { code: 'otp_disabled' }, { code: 'signup_disabled' }]) {
+      const { auth, signInWithOtp } = fakeAuth(null);
+      signInWithOtp.mockResolvedValue({ data: {}, error });
+      render(<App backend={{ auth, api }} />);
+      await requestLink('someone@example.com');
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(document.activeElement).toBe(
+        screen.getByRole('heading', { name: 'Check your email' }),
+      );
+      answers.push(document.body.innerHTML);
+      cleanup();
+    }
+    expect(answers[0]).toContain('has an invite, a sign-in link is on its way');
+    expect(answers[0]).toContain('use the link in it first');
+    expect(answers[1]).toBe(answers[0]);
+    expect(answers[2]).toBe(answers[0]);
+  });
+
+  it('says so when the link could not be sent for another reason', async () => {
     const { auth, signInWithOtp } = fakeAuth(null);
-    signInWithOtp.mockResolvedValue({ data: {}, error: { code: 'otp_disabled' } });
+    signInWithOtp.mockResolvedValue({ data: {}, error: { code: 'over_email_send_rate_limit' } });
     render(<App backend={{ auth, api }} />);
-    await requestLink('stranger@example.com');
-    expect(screen.getByRole('alert').textContent).toContain("doesn't have an invite");
+    await requestLink('member@example.com');
+    expect(screen.getByRole('alert').textContent).toContain('Too many sign-in emails');
     expect(screen.getByLabelText('Email')).toBeTruthy();
   });
 

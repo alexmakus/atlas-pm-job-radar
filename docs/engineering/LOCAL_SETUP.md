@@ -54,7 +54,7 @@ Start the app with `pnpm --filter @radar/web dev --host 127.0.0.1` and open `htt
 
 Sign-up is off locally too, so invite a test member first:
 1. In the local Studio (`http://127.0.0.1:54323`), go to Authentication → Users and invite `member@example.com`.
-2. Open the test mailbox (`http://127.0.0.1:54324`) and follow the invite link. Until a member has done this once, asking for a sign-in link is refused.
+2. Open the test mailbox (`http://127.0.0.1:54324`) and follow the invite link. Until a member has done this once, asking for a sign-in link sends nothing (the page says the same as when it does).
 3. After that, ask for sign-in links in the app. They land in the same mailbox.
 
 `supabase stop` keeps the test members but empties the mailbox. After changing `supabase/config.toml`, stop and start again.
