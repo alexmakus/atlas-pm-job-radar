@@ -71,3 +71,5 @@ Expect about 2,500 open roles and about 34 at VP level. Many more should have pa
 - Pushing a branch starts these runs: `crawl/<name>` a crawl, `scan/seeds-<name>` or `scan/pending-<name>` a company scan.
 - The production service role has no table grants. Crawler writes go through SQL functions only.
 - Cloud sessions can't reach job sites or download GitHub artifacts. A session on the owner's computer can.
+- **Database rules since the review of 2026-12-30** (migration `20261230000005`): a board read counts once per run, however often the crawler sends it. A complete read that lacks more than half of a board's open roles (boards with 3 or more) is not believed for three nights in a row, so such roles close on the fifth night at the earliest. A token without a `members` row reads nothing. A takedown (`status: excluded`) closes the company's roles at the next crawl; they are deleted 180 days later, not at once.
+- New tables and functions are closed to signed-out visitors by default, and `sql-tests/privileges.test.sql` fails when one is open. A helper function in a SQL test that runs as another role needs its own `grant execute`.
