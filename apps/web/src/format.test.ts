@@ -4,7 +4,6 @@ import {
   durationText,
   employmentText,
   excerptText,
-  initials,
   momentText,
   listedText,
   openText,
@@ -19,8 +18,8 @@ import { role } from './testing.js';
 
 describe('payText', () => {
   it.each([
-    [165000, 205000, 'USD', '$165k to 205k'],
-    [115000, 140500, 'CAD', 'CA$115k to 140.5k'],
+    [165000, 205000, 'USD', '$165k–205k'],
+    [115000, 140500, 'CAD', 'CA$115k–140.5k'],
     [150000, 150000, 'USD', '$150k'],
     [null, 120000, 'USD', 'Up to $120k'],
     [150000, null, 'USD', 'From $150k'],
@@ -41,9 +40,7 @@ describe('placeText', () => {
 
   it('says where and how, once', () => {
     expect(place('onsite', 'Malvern, PA')).toBe('Malvern, PA (on site)');
-    expect(place('unknown', 'Austin, TX', 'Denver, CO')).toBe(
-      'Austin, TX and 1 more (workplace not stated)',
-    );
+    expect(place('unknown', 'Austin, TX', 'Denver, CO')).toBe('Austin, TX and 1 more');
     expect(place('remote', 'Remote - US/Canada', 'Remote - US/Canada')).toBe('Remote - US/Canada');
     expect(place('remote', 'Boston, MA')).toBe('Boston, MA (remote)');
     expect(place('remote')).toBe('Location not stated (remote)');
@@ -87,14 +84,8 @@ describe('sinceText', () => {
   });
 });
 
-it('writes counts and initials', () => {
+it('writes counts', () => {
   expect([countText(1), countText(2344)]).toEqual(['1 role', '2,344 roles']);
-  expect(['Northlake Bank', 'Quillstack', 'AT&T', '1Password'].map(initials)).toEqual([
-    'NB',
-    'Q',
-    'AT',
-    '1',
-  ]);
 });
 
 describe('dates on a role', () => {

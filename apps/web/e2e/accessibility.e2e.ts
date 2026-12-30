@@ -9,13 +9,16 @@ const roleAddress = (ext: string) =>
   `/roles/${sql(`select r.id from roles r join boards b on b.id = r.board_id
                  where b.token = 'zz-e2e-alder' and r.external_id = '${ext}'`)}`;
 
-/** Both themes with axe, then no sideways scrolling at 320 px (WCAG 1.4.10). */
+/** Both schemes in light and dark with axe, then no sideways scrolling at 320 px (WCAG 1.4.10). */
 async function check(page: Page) {
-  for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
-    const { violations } = await new AxeBuilder({ page }).withTags(RULES).analyze();
-    const found = violations.map(({ id, nodes }) => ({ id, at: nodes.map((node) => node.html) }));
-    expect(found, colorScheme).toEqual([]);
+  for (const scheme of ['colour', 'mono']) {
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await page.evaluate((name) => (document.documentElement.dataset.scheme = name), scheme);
+      const { violations } = await new AxeBuilder({ page }).withTags(RULES).analyze();
+      const found = violations.map(({ id, nodes }) => ({ id, at: nodes.map((n) => n.html) }));
+      expect(found, `${scheme}, ${colorScheme}`).toEqual([]);
+    }
   }
   const size = page.viewportSize();
   if (size && size.width < 900) {

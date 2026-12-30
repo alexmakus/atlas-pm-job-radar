@@ -1,4 +1,4 @@
-import type { RoleFilters } from '@radar/shared';
+import { PAY_FLOORS, type RoleFilters } from '@radar/shared';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Api } from './api.js';
@@ -21,6 +21,10 @@ const searches = () => vi.fn<Api['searchRoles']>(async () => page([role(1)]));
 const lastFilters = (search: ReturnType<typeof searches>) =>
   search.mock.lastCall?.[0] as RoleFilters;
 const box = (name: string) => screen.findByRole<HTMLInputElement>('checkbox', { name });
+const slider = () => screen.getByRole<HTMLInputElement>('slider', { name: 'Lowest pay' });
+/** A workplace in the band above the list. */
+const segment = (name: string) =>
+  screen.getByRole('button', { name: new RegExp(`^[\\d,]* ?${name}$`) });
 const chipNames = () =>
   screen.queryAllByRole('button', { name: /^Remove / }).map((chip) => chip.textContent);
 
@@ -56,7 +60,8 @@ describe('the address', () => {
       'Remove Northlake Bank',
     ]);
     expect((await box('New York State')).checked).toBe(true);
-    expect(screen.getByLabelText<HTMLSelectElement>('Pay').value).toBe('175000');
+    expect(slider().value).toBe('175000');
+    expect(segment('Hybrid').getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByLabelText<HTMLSelectElement>('Posted').value).toBe('7');
     expect(history.location.href).toBe(EVERY_FILTER);
   });
@@ -120,51 +125,103 @@ describe('chips', () => {
   });
 });
 
-describe('workplace not stated', () => {
-  it('says how many roles that leaves out, and includes them on request', async () => {
-    const search = searches();
-    const countRoles = vi.fn<Api['countRoles']>(async () => 12);
-    const history = open('/?level=senior', search, { api: { countRoles } });
-    fireEvent.click(await box('Hybrid'));
-    await screen.findByText("12 more roles match but don't state a workplace.");
+describe('workplaces', () => {
+  const PER_WORKPLACE: Record<string, number> = { remote: 30, hybrid: 20, onsite: 5, unknown: 12 };
+  const counts = () =>
+    vi.fn<Api['countRoles']>(async ({ workplace }) => PER_WORKPLACE[workplace?.[0] ?? ''] ?? 0);
+  const all = async () => page([role(1)], { total: 67 });
+
+  it('have a button each with its number of roles, without a question too many', async () => {
+    const countRoles = counts();
+    const history = open('/?level=senior&sort=pay', all, { api: { countRoles } });
+    await screen.findByRole('button', { name: '30 Remote' });
+    // What the list's own total leaves over.
+    expect(segment('Not stated').textContent).toBe('12 Not stated');
     expect(countRoles.mock.calls.map(([filters]) => filters)).toEqual([
-      { level: ['senior'], workplace: ['unknown'] },
+      { level: ['senior'], workplace: ['remote'] },
+      { level: ['senior'], workplace: ['hybrid'] },
+      { level: ['senior'], workplace: ['onsite'] },
     ]);
 
+    // The numbers don't depend on which workplaces are chosen, so they aren't asked for again.
+    fireEvent.click(segment('Hybrid'));
+    await waitFor(() =>
+      expect(history.location.href).toBe('/?sort=pay&workplace=hybrid&level=senior'),
+    );
+    await screen.findByText("12 more roles match but don't state a workplace.");
+    expect(segment('Hybrid').getAttribute('aria-pressed')).toBe('true');
+    expect(segment('Remote').getAttribute('aria-pressed')).toBe('false');
+    expect(countRoles).toHaveBeenCalledTimes(3);
+    fireEvent.click(segment('Hybrid'));
+    await waitFor(() => expect(history.location.href).toBe('/?sort=pay&level=senior'));
+  });
+
+  it('says how many roles a choice leaves out, and includes them on request', async () => {
+    const history = open('/?workplace=hybrid&level=senior', searches(), {
+      api: { countRoles: counts() },
+    });
+    await screen.findByText("12 more roles match but don't state a workplace.");
     fireEvent.click(screen.getByRole('button', { name: 'Include them' }));
     await waitFor(() =>
       expect(history.location.href).toBe('/?workplace=hybrid,unknown&level=senior'),
     );
-    expect(screen.queryByText(/state a workplace/)).toBeNull();
+    expect(screen.queryByText(/match but don't state a workplace/)).toBeNull();
     expect(chipNames()).toContain('Remove Workplace not stated');
   });
 
   it('says nothing when no role is left out', async () => {
-    const countRoles = vi.fn<Api['countRoles']>(async () => 0);
-    open('/?workplace=hybrid', searches(), { api: { countRoles } });
-    await screen.findByRole('heading', { name: '1 role' });
-    expect(countRoles).toHaveBeenCalled();
-    expect(screen.queryByText(/state a workplace/)).toBeNull();
+    open('/?workplace=hybrid', searches());
+    await screen.findByRole('button', { name: '0 Hybrid' });
+    expect(screen.queryByText(/state a workplace\./)).toBeNull();
   });
 
-  it('still says that roles are left out when they cannot be counted', async () => {
+  it('still filters, and says that roles are left out, when they cannot be counted', async () => {
     const countRoles = vi.fn<Api['countRoles']>().mockRejectedValue(new Error('offline'));
-    open('/?workplace=hybrid', searches(), { api: { countRoles } });
+    const history = open('/?workplace=hybrid', searches(), { api: { countRoles } });
     await screen.findByText("Roles that don't state a workplace are left out.");
+    fireEvent.click(segment('Remote'));
+    await waitFor(() => expect(history.location.href).toBe('/?workplace=remote,hybrid'));
   });
 });
 
 describe('pay', () => {
   it('keeps roles without pay unless that is turned off', async () => {
     const search = searches();
-    const history = open('/', search);
-    fireEvent.change(await screen.findByLabelText('Pay'), { target: { value: '200000' } });
-    await waitFor(() => expect(history.location.href).toBe('/?pay=200000'));
+    const history = open('/?pay=200000', search);
+    const include = await box("Include roles that don't post pay");
     expect(lastFilters(search)).toEqual({ pay_min: 200000, include_unknown_pay: true });
-    fireEvent.click(await box("Include roles that don't post pay"));
+    fireEvent.click(include);
     await waitFor(() => expect(history.location.href).toBe('/?pay=200000&nopay=hide'));
     fireEvent.click(screen.getByRole('button', { name: 'Remove $200k or more' }));
     await waitFor(() => expect(history.location.href).toBe('/'));
+    expect(slider().value).toBe('75000');
+  });
+
+  it('searches once the slider rests, as one step in the history', async () => {
+    const search = searches();
+    const history = open('/', search);
+    await screen.findByRole('heading', { name: '1 role' });
+    expect(slider().getAttribute('aria-valuetext')).toBe('Any pay');
+    for (const value of ['100000', '125000', '275000']) {
+      fireEvent.change(slider(), { target: { value } });
+    }
+    // The label follows at once.
+    expect(slider().getAttribute('aria-valuetext')).toBe('$275k or more');
+    await waitFor(() => expect(history.location.href).toBe('/?pay=275000'));
+    expect(search).toHaveBeenCalledTimes(2);
+    act(() => history.back());
+    await waitFor(() => expect(slider().value).toBe('75000'));
+    await new Promise((done) => setTimeout(done, 350));
+    expect(history.location.href).toBe('/');
+  });
+
+  it('has a stop on the slider for every floor the address accepts', async () => {
+    open('/');
+    await screen.findByRole('slider');
+    const { min, max, step } = slider();
+    const stops = [];
+    for (let at = Number(min) + Number(step); at <= Number(max); at += Number(step)) stops.push(at);
+    expect(stops).toEqual(PAY_FLOORS);
   });
 });
 

@@ -18,11 +18,12 @@ Last updated 2026-12-29. This is the handoff between work sessions: read it firs
 - [x] **Role panel** (plan step 5, SRCH-4, QUAL-1 to 5): beside the list on a computer, a full screen on a phone. Every field, days open against the flag threshold, the reason for a flag, an excerpt, "Copy link" and the link to the employer's posting. Closed and unknown roles say so. Tried on 70 made-up roles in a local database at 360, 900, 1200 and 1440 px.
 - [x] **Crawl status page** (plan step 6, ADM-1): at `/admin`, linked from an admin's account page. Last run, boards that need attention, recent nights. The database refuses members and signed-out visitors. Tried with made-up data in a local database as an admin and as a member, at 360 and 1200 px.
 - [x] **Beta check** (plan step 7): 62 browser tests on the built site with a local Supabase, at a computer's and a phone's size. They cover the P0 stories AUTH-1, AUTH-2, AUTH-4, SRCH-1 to SRCH-4 and SRCH-8, and check every screen with axe in both themes. Lighthouse on the list page, as a phone on slow 4G with nothing cached: performance 97, accessibility 100 (target: 85).
+- [x] **Redesign** (plan step 7b, WEB-23): white or near-black ground, hairlines, Geist, a workplace band with counts, pay drawn on one scale with a slider, a days-open ring, and a switch between Colour and Mono. Both follow the device's light or dark setting. Looked at with made-up roles in all four combinations from 320 to 1920 px, on a production build with the real security headers, in Chrome only. Three panels now need 1160 px instead of 900.
 
 **Not covered by the beta check**, so still to do on the live site, by the owner:
 - Time the first searches (SRCH-2 asks for under 1 second). The local database is much smaller and has no network in between.
 - Ask for a sign-in link as an existing member, and stay signed in over the coming weeks (AUTH-2 promises 30 days).
-- Use the site on a real iPhone: the tests only use Chrome. Try VoiceOver on the list, the filters and a role.
+- Use the site on a real iPhone: the tests only use Chrome. Drag the pay slider there. Try VoiceOver on the list, the filters and a role.
 
 The beta target is 2027-01-04. A search-only beta is realistic; digests (M4) can follow.
 
@@ -33,7 +34,7 @@ After the live checks above, the beta can open. Then follow the [web app plan](e
 Expect about 2,500 open roles, about 1,150 with pay and about 34 at VP level. Roles that the new rules exclude close only after two complete crawls have missed them.
 
 ## For the search page
-- About half the roles don't say whether they are remote, hybrid or onsite in a field we read (mostly Greenhouse and Oracle boards). The list says how many of these a workplace filter leaves out, using a second `search_roles` call.
+- About half the roles don't say whether they are remote, hybrid or onsite in a field we read (mostly Greenhouse and Oracle boards). The list says how many of these a workplace filter leaves out. The workplace counts take three or four small `search_roles` calls after each new search. If the live site feels slow, look there first.
 - Few roles have pay on some job systems. A pay filter keeps those unless the member turns that off.
 
 ## Known gaps

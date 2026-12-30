@@ -12,7 +12,7 @@ export function payText({ pay_min, pay_max, pay_currency }: Pay): string {
   const sign = pay_currency === 'CAD' ? 'CA$' : '$';
   const k = (n: number) => `${thousands.format(n / 1000)}k`;
   if (pay_min !== null && pay_max !== null) {
-    return pay_min === pay_max ? sign + k(pay_min) : `${sign}${k(pay_min)} to ${k(pay_max)}`;
+    return pay_min === pay_max ? sign + k(pay_min) : `${sign}${k(pay_min)}–${k(pay_max)}`;
   }
   if (pay_max !== null) return `Up to ${sign}${k(pay_max)}`;
   if (pay_min !== null) return `From ${sign}${k(pay_min)}`;
@@ -27,9 +27,11 @@ export function placeText({ locations, workplace_type }: Role): string {
   const places = [...new Set(locations.map((l) => l.raw))];
   const [first = 'Location not stated', ...rest] = places;
   const place = rest.length ? `${first} and ${rest.length} more` : first;
+  // About half the roles don't state one, so the list only says it with its icon.
+  if (!WORKPLACE[workplace_type]) return place;
   // "Remote - US (remote)" says it twice.
   if (workplace_type === 'remote' && locations[0]?.is_remote) return place;
-  return `${place} (${WORKPLACE[workplace_type] ?? 'workplace not stated'})`;
+  return `${place} (${WORKPLACE[workplace_type]})`;
 }
 
 // A date without a time is stored as midnight UTC, which is the day before in America.
@@ -128,13 +130,4 @@ export function sinceText(since: number, now = new Date()): string {
 
 export function countText(n: number): string {
   return `${n.toLocaleString('en-US')} ${n === 1 ? 'role' : 'roles'}`;
-}
-
-export function initials(company: string): string {
-  const words = company.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  return words
-    .slice(0, 2)
-    .map((w) => [...w][0])
-    .join('')
-    .toUpperCase();
 }

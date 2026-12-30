@@ -1,41 +1,111 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/hanken-grotesk';
+@import '@fontsource-variable/geist';
 
 /*
-  The only colours in the app. Each has a light and a dark value; the device decides which.
-  styles.test.ts checks the contrast of every pair we use.
+  The only colours in the app. There are two schemes, Colour and Mono, each light and dark.
+  scheme.ts puts the member's choice on <html data-scheme>; the device decides light or dark.
+  Components use the names below and never ask which scheme is on.
+  styles.test.ts checks the contrast of every pair we use, in all four.
 */
+
+/* Colour, light */
 @theme {
   --color-*: initial;
-  --color-ground: #f3f6f4;
-  --color-card: #ffffff;
-  --color-line: #dce4e0;
-  --color-field: #83948d;
-  --color-ink: #13231e;
-  --color-muted: #52635c;
-  --color-accent: #0b6350;
-  --color-on-accent: #ffffff;
-  --color-soft: #e2f0ea;
+  --color-ground: #ffffff;
+  --color-soft: #f5f5f6;
+  --color-line: #e7e7ea;
+  --color-field: #8a8b92;
+  --color-ink: #161618;
+  --color-on-ink: #ffffff;
+  --color-muted: #62636a;
+  --color-focus: #2b63f0;
   --color-warn: #8f4a00;
-  --color-warn-soft: #fceedb;
+  --color-warn-soft: #fdf3e6;
+  /* The logo and "New", nothing else. */
+  --color-brand: #cf1857;
+  --color-on-brand: #ffffff;
+  /* Workplaces. The edge sets "not stated" apart where its fill alone wouldn't. */
+  --color-remote: #2b63f0;
+  --color-on-remote: #ffffff;
+  --color-hybrid: #f78a1d;
+  --color-on-hybrid: #161618;
+  --color-onsite: #0b7a55;
+  --color-on-onsite: #ffffff;
+  --color-unstated: #e4e4e8;
+  --color-on-unstated: #161618;
+  --color-unstated-edge: #e4e4e8;
 
-  --font-sans: 'Hanken Grotesk Variable', 'Helvetica Neue', Arial, sans-serif;
+  --font-sans: 'Geist Variable', 'Helvetica Neue', Arial, sans-serif;
+  --radius-control: 10px;
+
+  /* Room for the filters and a role beside the list. The same width as WIDE in ui.tsx. */
+  --breakpoint-wide: 72.5rem;
+  --breakpoint-full: 85rem;
+  /* A list this wide has room for the pay scale in a column of its own. */
+  --container-scale: 35rem;
 }
 
 @layer base {
+  /* Mono, light */
+  :root[data-scheme='mono'] {
+    --color-focus: #161618;
+    --color-warn: #161618;
+    --color-warn-soft: #f5f5f6;
+    --color-brand: #161618;
+    --color-on-brand: #ffffff;
+    --color-remote: #161618;
+    --color-on-remote: #ffffff;
+    --color-hybrid: #6b6c74;
+    --color-on-hybrid: #ffffff;
+    --color-onsite: #b9bac2;
+    --color-on-onsite: #161618;
+    --color-unstated: #ffffff;
+    --color-on-unstated: #161618;
+    --color-unstated-edge: #8a8b92;
+  }
+
   @media (prefers-color-scheme: dark) {
+    /* Colour, dark */
     :root {
-      --color-ground: #0e1614;
-      --color-card: #16211e;
-      --color-line: #2b3a35;
-      --color-field: #6f827a;
-      --color-ink: #e9f0ed;
-      --color-muted: #a3b4ad;
-      --color-accent: #6bd3b5;
-      --color-on-accent: #07251d;
-      --color-soft: #1d3a32;
+      --color-ground: #131315;
+      --color-soft: #1f1f23;
+      --color-line: #2b2b30;
+      --color-field: #73747d;
+      --color-ink: #f4f4f6;
+      --color-on-ink: #161618;
+      --color-muted: #a5a6ae;
+      --color-focus: #7aa5ff;
       --color-warn: #f2b768;
-      --color-warn-soft: #3b2b14;
+      --color-warn-soft: #2a2117;
+      --color-brand: #ff7aa5;
+      --color-on-brand: #161618;
+      --color-remote: #7aa5ff;
+      --color-on-remote: #131315;
+      --color-hybrid: #ffa64d;
+      --color-on-hybrid: #131315;
+      --color-onsite: #3fcb98;
+      --color-on-onsite: #131315;
+      --color-unstated: #34343a;
+      --color-on-unstated: #f4f4f6;
+      --color-unstated-edge: #34343a;
+    }
+
+    /* Mono, dark */
+    :root[data-scheme='mono'] {
+      --color-focus: #f4f4f6;
+      --color-warn: #f4f4f6;
+      --color-warn-soft: #1f1f23;
+      --color-brand: #f4f4f6;
+      --color-on-brand: #161618;
+      --color-remote: #f4f4f6;
+      --color-on-remote: #131315;
+      --color-hybrid: #a0a1aa;
+      --color-on-hybrid: #131315;
+      --color-onsite: #55565f;
+      --color-on-onsite: #f4f4f6;
+      --color-unstated: #131315;
+      --color-on-unstated: #f4f4f6;
+      --color-unstated-edge: #73747d;
     }
   }
 
@@ -49,12 +119,92 @@
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-accent);
+    outline: 3px solid var(--color-focus);
     outline-offset: 2px;
   }
 
   /* Headings only take focus from script, so screen readers announce them. */
   :is(h1, h2):focus-visible {
     outline: none;
+  }
+}
+
+@layer components {
+  /* What a workplace looks like: --fill and --on-fill for tiles and buttons, --bar for pay. */
+  .workplace-remote {
+    --fill: var(--color-remote);
+    --on-fill: var(--color-on-remote);
+    --edge: var(--color-remote);
+    --bar: var(--color-remote);
+    --bar-edge: var(--color-remote);
+  }
+  .workplace-hybrid {
+    --fill: var(--color-hybrid);
+    --on-fill: var(--color-on-hybrid);
+    --edge: var(--color-hybrid);
+    --bar: var(--color-hybrid);
+    --bar-edge: var(--color-hybrid);
+  }
+  .workplace-onsite {
+    --fill: var(--color-onsite);
+    --on-fill: var(--color-on-onsite);
+    --edge: var(--color-onsite);
+    --bar: var(--color-onsite);
+    --bar-edge: var(--color-onsite);
+  }
+  .workplace-unknown {
+    --fill: var(--color-unstated);
+    --on-fill: var(--color-on-unstated);
+    --edge: var(--color-unstated-edge);
+    --bar: repeating-linear-gradient(
+      135deg,
+      var(--color-field) 0 2px,
+      var(--color-unstated) 2px 6px
+    );
+    --bar-edge: var(--color-field);
+  }
+
+  /*
+    The pay slider. Its ends stick out by half a thumb, so that the middle of the thumb is
+    exactly above the same amount on the pay scale.
+  */
+  .pay-slider {
+    display: block;
+    width: calc(100% + 20px);
+    height: 28px;
+    margin: 0 -10px;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+  }
+  .pay-slider:focus-visible {
+    outline-offset: 0;
+    border-radius: var(--radius-control);
+  }
+  .pay-slider::-webkit-slider-runnable-track {
+    height: 4px;
+    background: linear-gradient(var(--color-field) 0 0) center / calc(100% - 20px) no-repeat;
+  }
+  .pay-slider::-webkit-slider-thumb {
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    margin-top: -8px;
+    border: 3px solid var(--color-ground);
+    border-radius: 50%;
+    background: var(--color-ink);
+    box-shadow: 0 0 0 1px var(--color-ink);
+  }
+  .pay-slider::-moz-range-track {
+    height: 4px;
+    background: linear-gradient(var(--color-field) 0 0) center / calc(100% - 20px) no-repeat;
+  }
+  .pay-slider::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    border: 3px solid var(--color-ground);
+    border-radius: 50%;
+    background: var(--color-ink);
   }
 }

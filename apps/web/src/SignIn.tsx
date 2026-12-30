@@ -59,8 +59,8 @@ export function SignIn({ auth, linkError }: Props) {
     <SignedOut
       title="Sign in"
       footer={
-        <section className="flex flex-col gap-1">
-          <h2 className="text-sm font-bold">Privacy</h2>
+        <section className="flex flex-col gap-1 border-t border-line pt-6">
+          <h2 className="text-sm font-semibold">Privacy</h2>
           <PrivacyNote />
         </section>
       }
@@ -81,7 +81,7 @@ export function SignIn({ auth, linkError }: Props) {
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           aria-describedby={error ? 'sign-in-error' : undefined}
-          className="min-h-11 rounded-[10px] border border-field bg-card px-3"
+          className="min-h-11 rounded-control border border-field bg-ground px-3 text-base"
         />
         <button type="submit" disabled={sending} className={`${primaryButton} mt-2`}>
           {sending ? 'Sending…' : 'Email me a link'}
@@ -106,13 +106,17 @@ export function SignedOut({ title, headingRef, footer, children }: SignedOutProp
   }, []);
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-6 px-4 py-10 sm:py-20">
-      <p className="flex items-center gap-2.5 text-lg font-bold">
+    <main className="mx-auto flex max-w-md flex-col gap-12 px-4 py-10 sm:py-20">
+      <p className="flex items-center gap-3 text-lg font-semibold tracking-tight">
         <Logo />
         Job Radar
       </p>
-      <div className="flex flex-col gap-4 rounded-2xl border border-line bg-card p-6">
-        <h1 ref={headingRef} tabIndex={-1} className="text-2xl font-bold tracking-tight">
+      <div className="flex flex-col gap-4">
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-[32px] leading-10 font-semibold tracking-[-0.035em]"
+        >
           {title}
         </h1>
         {children}

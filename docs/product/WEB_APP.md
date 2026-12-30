@@ -59,12 +59,16 @@ Checked against the registry, the schema and [STATUS](../STATUS.md). These facts
 
 ## 4. Screens
 
-The mockups use made-up employers and roles. The owner has the interactive version; these images are the reference in the repo.
+The images show made-up employers and roles. Search and phone are the site as built on 2026-12-29, after the redesign. The map isn't built; its image is an older mockup, right about the layout but not the look.
 
 ### 4.1 Search
-![Search on a computer: filters, results and the selected role side by side](mockups/search-desktop.png)
+![Search on a computer: filters, a workplace band and pay scale over the results, and the selected role side by side](mockups/search-desktop.png)
 
 Filters, results and the selected role are visible together, so reading ten roles never means going back and forth ten times.
+
+- **Workplace band:** one button per workplace with its number of roles, as wide as its share. It is the workplace filter. Once some are chosen, the others go neutral.
+- **Pay:** each row draws the posted range on one scale from $75k to $325k. The slider above it sets the lowest pay and draws a line through the rows. A bar with a square end goes on beyond the scale. A single posted amount is a dot. Canadian pay is outlined and written with "CA$".
+- **Days open:** a ring that is full on the day a role is flagged.
 
 ### 4.2 Map
 ![Map view: the same results beside a map of the US and southern Canada, with Greater Philadelphia by county](mockups/map-desktop.png)
@@ -72,9 +76,9 @@ Filters, results and the selected role are visible together, so reading ten role
 The map replaces the role panel; the list and filters stay. Greater Philadelphia gets nine county buttons laid out roughly as on the ground, because county is the unit that matters for commuting and a national map can't show it.
 
 ### 4.3 Phone
-![Phone screens: results, filters, role and map](mockups/phone.png)
+![Phone screens: results, filters and a role in Colour, and results in Mono, dark](mockups/phone.png)
 
-One thing at a time: results, then a full-screen role with "View posting" always in reach. Filters open as a full screen whose button says how many roles you'll get.
+One thing at a time: results, then a full-screen role with "View posting" always in reach. Below 1160 px every screen works like this. Filters open as a full screen whose button says how many roles you'll get.
 
 ### 4.4 Supporting pages
 - **Company:** open roles, 12-week trend, typical time to close.
@@ -88,17 +92,17 @@ P0 = needed for the beta · P1 = next · P2 = later.
 | ID | Requirement | Priority | PRD |
 |---|---|---|---|
 | WEB-1 | Results list, newest first. Each row: title, company, place and workplace, pay or "Pay not posted", when it was listed, any flag | P0 | SRCH-1 |
-| WEB-2 | Filters: place, workplace, level, pay floor, posted within, hide possible ghost jobs. Role type and company sit under "More filters" (not drawn yet) | P0 | SRCH-2 |
+| WEB-2 | Filters: place, workplace, level, pay floor, posted within, hide possible ghost jobs. Workplace is a band above the list, with a count for each. The pay floor is a slider on the list's pay scale. Role type and company sit under "More filters" | P0 | SRCH-2 |
 | WEB-3 | Removable chips for every filter in use, and "Clear all" | P0 | new |
 | WEB-4 | Keyword search over title, company and description. Results update as you type, after a short pause | P0 | SRCH-3 |
 | WEB-5 | The address holds the search, sort, view and open role. Back and Forward work. "Copy link" copies it | P0 | SRCH-2 |
 | WEB-6 | Role panel on a computer, full screen on a phone: all fields, excerpt, days open, and a link to the employer's posting in a new tab | P0 | SRCH-4 |
-| WEB-7 | Freshness: a days-open bar with the flag threshold (90 days, or 45 after a repost) and a sentence saying why a role is flagged | P0 | QUAL-1 to 5 |
+| WEB-7 | Freshness: a days-open ring that fills up to the flag threshold (90 days, or 45 after a repost) and a sentence saying why a role is flagged | P0 | QUAL-1 to 5 |
 | WEB-8 | Say how many matching roles were left out because the workplace isn't stated, with one click to include them | P0 | new |
 | WEB-9 | Loading, no matches, nothing new, failed, closed role and late crawl each have their own message and next step | P0 | new |
 | WEB-10 | "New since your last visit" switch and "New" label. The last visit is kept in this browser only | P0 | new |
 | WEB-11 | More results load on request, 50 at a time, without losing your place | P0 | SRCH-1 |
-| WEB-12 | A count beside each filter option, given the other filters | P1 | new |
+| WEB-12 | A count beside each filter option, given the other filters. Workplace has it already | P1 | new |
 | WEB-13 | Map beside the list: one bubble per metro area, nine Philadelphia counties, and a count of roles that aren't on it. A click filters the list | P1 | new |
 | WEB-14 | "What changed": roles added and closed since your last visit | P1 | new |
 | WEB-15 | Pay compared with open roles at the same level and currency, only when at least 3 post pay | P1 | new |
@@ -107,6 +111,7 @@ P0 = needed for the beta · P1 = next · P2 = later.
 | WEB-18 | Company page | P1 | SRCH-5 |
 | WEB-19 | Crawl status page | P0 | ADM-1 |
 | WEB-20 | Light and dark themes, following the device | P1 | new |
+| WEB-23 | A switch between two colour schemes, Colour (the default) and Mono, each in light and dark. In the header on a computer and on the account page everywhere. Remembered in this browser only | P1 | new |
 | WEB-21 | Keyboard: `/` to search, up and down through results, Enter to open the posting | P2 | new |
 | WEB-22 | Industry, company size and headquarters filters | Held | SRCH-2 (part), needs data |
 
@@ -116,12 +121,22 @@ P0 = needed for the beta · P1 = next · P2 = later.
 
 - **Speed:** results within 1 s and first load within 2.5 s on 4G (PRD §7). The map loads only when opened.
 - **Accessibility:** WCAG 2.2 AA. Every map bubble is a labelled button, and everything the map does can also be done in the filters. 44 px targets on phones. Never colour alone.
-- **Privacy:** no analytics on what a member looks at. Viewed roles never leave the browser. The last visit is kept there too, and sent only as a filter when a member asks for new roles.
+- **Privacy:** no analytics on what a member looks at. Viewed roles never leave the browser. The last visit is kept there too, and sent only as a filter when a member asks for new roles. The colour scheme is kept there and never sent.
 - **Safety:** posting text is shown as plain text. Outside links use `rel="noopener noreferrer"`. The content security policy stays as strict as it is, so fonts are served from our own site.
 - **Cost:** nothing here adds a paid service.
-- **Screens:** 360 px and up. One panel below 900 px, three above.
+- **Screens:** 360 px and up. One panel below 1160 px, three above: narrower than that, three panels squeeze the titles.
 
-**Design direction:** calm and plain. Light ground, one green accent, amber only for warnings, one typeface (Hanken Grotesk, open licence). No decorative statistics or badges. Text says what it means: "Pay not posted", not "N/A".
+**Design direction:** calm, plain and exact. A white or near-black ground, hairlines instead of cards, shared edges, one spacing scale (4, 8, 12, 16, 24, 32) and 10 px corners on controls. One typeface, Geist (open licence), with large, tight headings and pay figures. Text says what it means: "Pay not posted", not "N/A". No decorative statistics.
+
+Colour carries meaning or isn't there:
+
+| | Colour | Mono |
+|---|---|---|
+| Workplace | Blue remote, orange hybrid, green on site, grey (hatched in bars) when not stated | Black or white, two greys, and an outline (hatched in bars) |
+| Logo and "New" | Raspberry, used for nothing else | Black, or white in dark |
+| Warnings | Amber, with an icon and an outline | Black or white outline, with the same icon |
+
+Nothing is told by colour alone: workplaces also have an icon and a name, and chosen buttons a tick.
 
 ## 7. What the back end needs
 

@@ -4,7 +4,6 @@ import {
   FAMILY_LABELS,
   LEVEL_LABELS,
   LEVELS,
-  PAY_FLOORS,
   PLACES,
   POSTED_WITHIN,
   WORKPLACE_LABELS,
@@ -16,8 +15,9 @@ import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useId, useState, type ReactNode } from 'react';
 import { payFloorText } from './format.js';
+import { floorText, PayAxis, PaySlider } from './pay.js';
 import { NO_FILTERS, type SearchParams } from './searchParams.js';
-import { CloseIcon, primaryButton, Screen, textButton } from './ui.js';
+import { Icon, primaryButton, Screen, Select, textButton } from './ui.js';
 
 const route = getRouteApi('/_results');
 
@@ -43,28 +43,28 @@ function useCompanies(enabled: boolean) {
   });
 }
 
-const field = 'min-h-11 w-full rounded-[10px] border border-field bg-card px-2.5';
+const field = 'min-h-11 w-full rounded-control border border-field bg-ground px-3';
 
 export function SortSelect({ params, change, className }: FilterProps & { className: string }) {
   return (
-    <select
+    <Select
       aria-label="Sort"
       value={params.sort ?? defaultSort(params.q)}
       onChange={(event) => change({ sort: event.target.value as Sort })}
-      className={`min-h-11 rounded-[10px] border border-field bg-card px-2.5 ${className}`}
+      className={className}
     >
       {params.q && <option value="relevance">Best match</option>}
       <option value="newest">Newest first</option>
       <option value="pay">Highest pay</option>
-    </select>
+    </Select>
   );
 }
 
+/** Workplace and lowest pay are above the list, next to what they change. */
 export function FilterFields({ params, change }: FilterProps) {
-  const payNote = useId();
   const ghostNote = useId();
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <Group title="Where">
         <OptionFinder
           label="Find a state, province or area"
@@ -74,73 +74,6 @@ export function FilterFields({ params, change }: FilterProps) {
           toggle={(value) => change((old) => ({ where: toggled(old.where, value) }))}
           nothing="We can't filter by most cities yet. Try the state or province."
         />
-      </Group>
-
-      <Group title="Workplace">
-        {WORKPLACE_TYPES.map((value) => (
-          <Check
-            key={value}
-            checked={params.workplace?.includes(value) ?? false}
-            onChange={() => change((old) => ({ workplace: toggled(old.workplace, value) }))}
-          >
-            {WORKPLACE_LABELS[value]}
-          </Check>
-        ))}
-      </Group>
-
-      <Group title="Pay">
-        <select
-          aria-label="Pay"
-          aria-describedby={payNote}
-          value={params.pay ?? ''}
-          onChange={(event) => change({ pay: Number(event.target.value) || undefined })}
-          className={field}
-        >
-          <option value="">Any pay</option>
-          {PAY_FLOORS.map((floor) => (
-            <option key={floor} value={floor}>
-              {payFloorText(floor)}
-            </option>
-          ))}
-        </select>
-        <p id={payNote} className="mt-1.5 text-sm text-muted">
-          Compared with the top of the posted range, in the posting's own currency (US or Canadian
-          dollars).
-        </p>
-        {params.pay && (
-          <Check
-            checked={!params.nopay}
-            onChange={(checked) => change({ nopay: checked ? undefined : 'hide' })}
-          >
-            Include roles that don't post pay
-          </Check>
-        )}
-      </Group>
-
-      <Group title="Posted">
-        <select
-          aria-label="Posted"
-          value={params.posted ?? ''}
-          onChange={(event) => change({ posted: Number(event.target.value) || undefined })}
-          className={field}
-        >
-          <option value="">Any time</option>
-          {Object.entries(POSTED_WITHIN).map(([days, label]) => (
-            <option key={days} value={days}>
-              {label}
-            </option>
-          ))}
-        </select>
-        <Check
-          checked={params.ghosts === 'hide'}
-          onChange={(checked) => change({ ghosts: checked ? 'hide' : undefined })}
-          note={ghostNote}
-        >
-          Hide possible ghost jobs
-        </Check>
-        <p id={ghostNote} className="text-sm text-muted">
-          Open for 90 days or more, or 45 if reposted.
-        </p>
       </Group>
 
       <Group title="Level">
@@ -155,32 +88,79 @@ export function FilterFields({ params, change }: FilterProps) {
         ))}
       </Group>
 
+      <Group title="Posted">
+        <Select
+          aria-label="Posted"
+          value={params.posted ?? ''}
+          onChange={(event) => change({ posted: Number(event.target.value) || undefined })}
+          className="mt-1 mb-1 block text-base wide:text-[15px]"
+        >
+          <option value="">Any time</option>
+          {Object.entries(POSTED_WITHIN).map(([days, label]) => (
+            <option key={days} value={days}>
+              {label}
+            </option>
+          ))}
+        </Select>
+        <Check
+          checked={params.ghosts === 'hide'}
+          onChange={(checked) => change({ ghosts: checked ? 'hide' : undefined })}
+          note={ghostNote}
+        >
+          Hide possible ghost jobs
+        </Check>
+        <p id={ghostNote} className="text-sm text-muted">
+          Open for 90 days or more, or 45 if reposted.
+        </p>
+      </Group>
+
       <MoreFilters params={params} change={change} />
     </div>
   );
 }
+
+function WorkplaceFilter({ params, change }: FilterProps) {
+  return (
+    <Group title="Workplace">
+      {WORKPLACE_TYPES.map((value) => (
+        <Check
+          key={value}
+          checked={params.workplace?.includes(value) ?? false}
+          onChange={() => change((old) => ({ workplace: toggled(old.workplace, value) }))}
+        >
+          {WORKPLACE_LABELS[value]}
+        </Check>
+      ))}
+    </Group>
+  );
+}
+
+/** Whether a lowest pay also leaves out roles that post none. */
+export function UnknownPay({ params, change }: FilterProps) {
+  if (!params.pay) return null;
+  return (
+    <Check
+      checked={!params.nopay}
+      onChange={(checked) => change({ nopay: checked ? undefined : 'hide' })}
+    >
+      Include roles that don't post pay
+    </Check>
+  );
+}
+
+export const PAY_NOTE =
+  "Compared with the top of the posted range, in the posting's own currency (US or Canadian dollars).";
 
 function MoreFilters({ params, change }: FilterProps) {
   const [open, setOpen] = useState(Boolean(params.type || params.company));
   const companies = useCompanies(open);
   return (
     <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-bold">
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          className={`size-4 flex-none ${open ? 'rotate-90' : ''}`}
-        >
-          <path
-            d="m9 5 7 7-7 7"
-            className="fill-none stroke-current"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-          />
-        </svg>
+      <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-[15px] font-semibold">
+        <Icon name="more" className={`size-4 ${open ? 'rotate-90' : ''}`} />
         More filters
       </summary>
-      <div className="mt-3 flex flex-col gap-6">
+      <div className="mt-4 flex flex-col gap-8">
         <Group title="Role type">
           {FAMILIES.map((value) => (
             <Check
@@ -219,7 +199,7 @@ function MoreFilters({ params, change }: FilterProps) {
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-1.5 font-bold">{title}</legend>
+      <legend className="mb-1 text-sm font-semibold">{title}</legend>
       {children}
     </fieldset>
   );
@@ -233,14 +213,14 @@ function Check(props: {
   children: ReactNode;
 }) {
   return (
-    // Taller on phones, where fingers do the clicking. The width is WIDE in ui.tsx.
-    <label className="flex min-h-11 cursor-pointer items-center gap-2.5 py-1 text-[15px] leading-snug min-[900px]:min-h-8.5">
+    // Taller on phones, where fingers do the clicking.
+    <label className="-mx-2 flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 py-1 text-[15px] leading-snug has-checked:bg-soft wide:min-h-9">
       <input
         type="checkbox"
         checked={props.checked}
         onChange={(event) => props.onChange(event.target.checked)}
         aria-describedby={props.note}
-        className="size-4.5 flex-none accent-accent"
+        className="size-4.5 flex-none accent-ink"
       />
       {props.children}
     </label>
@@ -292,7 +272,7 @@ function OptionFinder(props: {
         autoComplete="off"
         value={text}
         onChange={(event) => setText(event.target.value)}
-        className={`${field} mb-1 text-base placeholder:text-muted min-[900px]:text-[15px]`}
+        className={`${field} my-1 text-base placeholder:text-muted wide:text-[15px]`}
       />
       {listed.map(({ value, label }) => (
         <Check key={value} checked={chosen.includes(value)} onChange={() => props.toggle(value)}>
@@ -363,12 +343,12 @@ export function Chips({ params, change }: FilterProps) {
             <button
               type="button"
               onClick={() => change(chip.remove)}
-              className="inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-full bg-soft px-3.5 text-left text-sm font-semibold min-[900px]:min-h-8.5"
+              className="inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-control border border-line bg-soft px-3 text-left text-sm font-medium wide:min-h-9"
             >
               <span>
                 <span className="sr-only">Remove</span> {chip.label}
               </span>
-              <CloseIcon className="size-3.5" />
+              <Icon name="close" className="size-3.5" />
             </button>
           </li>
         ))}
@@ -376,7 +356,7 @@ export function Chips({ params, change }: FilterProps) {
       <button
         type="button"
         onClick={() => change(NO_FILTERS)}
-        className={`${textButton} px-1 text-sm min-[900px]:min-h-8.5`}
+        className={`${textButton} px-1 text-sm wide:min-h-9`}
       >
         Clear all
       </button>
@@ -386,40 +366,65 @@ export function Chips({ params, change }: FilterProps) {
 
 /** The filters on a phone: a screen of their own over the results. */
 export function FilterScreen(
-  props: FilterProps & { onClose: () => void; /** "Show 24 roles" */ showText: string },
+  props: FilterProps & {
+    /** The slider's place, and what moves it. */
+    floor: number | undefined;
+    setFloor: (floor: number | undefined) => void;
+    onClose: () => void;
+    /** "Show 24 roles" */
+    showText: string;
+  },
 ) {
   const { params, change, onClose } = props;
   const title = useId();
+  const payNote = useId();
   return (
     <Screen labelledBy={title} onClose={onClose}>
-      <div className="flex flex-none items-center gap-2 border-b border-line py-2.5 pr-4 pl-2">
-        <button
-          type="button"
-          aria-label="Close filters"
-          onClick={onClose}
-          className="inline-flex size-11 cursor-pointer items-center justify-center rounded-[10px]"
-        >
-          <CloseIcon className="size-5" />
-        </button>
-        <h2 id={title} className="text-lg font-bold">
+      <div className="flex flex-none items-center gap-2 border-b border-line py-2 pr-2 pl-4">
+        <h2 id={title} className="text-xl font-semibold tracking-tight">
           Filters
         </h2>
         <button
           type="button"
           onClick={() => change(NO_FILTERS)}
-          className={`${textButton} ml-auto text-[15px]`}
+          className={`${textButton} ml-auto px-2 text-[15px]`}
         >
           Clear all
         </button>
+        <button
+          type="button"
+          aria-label="Close filters"
+          onClick={onClose}
+          className="inline-flex size-11 cursor-pointer items-center justify-center rounded-control"
+        >
+          <Icon name="close" className="size-5" />
+        </button>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-5 py-5">
-        <Group title="Sort">
-          <SortSelect params={params} change={change} className="w-full text-base" />
-        </Group>
-        <FilterFields params={params} change={change} />
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6">
+        <div className="mx-auto flex max-w-2xl flex-col gap-8">
+          <Group title="Sort">
+            <SortSelect params={params} change={change} className="mt-1 block text-base" />
+          </Group>
+          <Group title="Pay">
+            <p aria-hidden="true" className="text-xl font-semibold tracking-tight">
+              {floorText(props.floor)}
+            </p>
+            {/* Room for the ends of the slider, and for a thumb at either end. */}
+            <div className="px-3 pt-1 pb-2">
+              <PaySlider value={props.floor} onChange={props.setFloor} note={payNote} />
+              <PayAxis />
+            </div>
+            <p id={payNote} className="text-sm text-muted">
+              {PAY_NOTE}
+            </p>
+            <UnknownPay params={params} change={change} />
+          </Group>
+          <WorkplaceFilter params={params} change={change} />
+          <FilterFields params={params} change={change} />
+        </div>
       </div>
-      <div className="flex-none border-t border-line p-4">
-        <button type="button" className={`${primaryButton} w-full`} onClick={onClose}>
+      <div className="flex flex-none justify-center border-t border-line px-4 py-3">
+        <button type="button" className={`${primaryButton} w-full max-w-2xl`} onClick={onClose}>
           {props.showText}
         </button>
       </div>
