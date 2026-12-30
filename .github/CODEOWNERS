@@ -1,0 +1,12 @@
+# Files where a mistake reaches production secrets, the live database or the live
+# site. GitHub asks the owner to review PRs that touch them.
+#
+# Not enforced yet: branch protection does not require this review, because agents
+# open and merge PRs with the owner's own account. What has to change first is in
+# docs/engineering/OPERATIONS.md, "Make owner review binding".
+
+/.github/                @alexmakus
+/supabase/migrations/    @alexmakus
+/wrangler.jsonc          @alexmakus
+/scripts/                @alexmakus
+/data/companies.yaml     @alexmakus
