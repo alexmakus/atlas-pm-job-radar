@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { qualifyBoard } from '../discovery/qualify.js';
 import { board, fakeCtx } from '../test-utils.js';
-import { parsePostedOn, parseWorkdayToken, workday } from './workday.js';
+import { mapWorkdayPosting, parsePostedOn, parseWorkdayToken, workday } from './workday.js';
 
 const TOKEN = 'acme|wd5|Acme_Careers';
 const posting = (i: number, extra: Record<string, unknown> = {}) => ({
@@ -21,6 +21,56 @@ describe('parseWorkdayToken', () => {
       searchText: 'product',
     });
     expect(() => parseWorkdayToken('acme|x|site')).toThrow('bad Workday token');
+  });
+  it('keeps the optional search text', () => {
+    expect(parseWorkdayToken('acme|wd12|External_Career_Site|product').searchText).toBe('product');
+    expect(parseWorkdayToken(`${TOKEN}|product manager`).searchText).toBe('product manager');
+  });
+  it.each([
+    'evil.test/x#|wd5|site',
+    'evil.test:8443|wd5|site',
+    'user@evil.test|wd5|site',
+    'acme.evil|wd5|site',
+    'acme|wd5|site/../../other',
+    'acme|wd5|site?x=1',
+    'acme|wd5|si te',
+    'acme|wd5.evil.test|site',
+    `acme|wd5|site|${'x'.repeat(61)}`,
+    'acme|wd5|site|"}',
+    'acme|wd5|site|',
+  ])('rejects %s, which could change the host, the path or the request', (token) => {
+    expect(() => parseWorkdayToken(token)).toThrow('bad Workday token');
+  });
+});
+
+describe('Workday external ids', () => {
+  const now = new Date('2026-12-15T12:00:00Z');
+  const idOf = (bulletFields: string[] | undefined, externalPath = '/job/Austin-TX/PM_R-77') =>
+    mapWorkdayPosting({ title: 'PM', externalPath, ...(bulletFields && { bulletFields }) }, '', now)
+      .externalId;
+  it.each([
+    [['R-1000'], 'R-1000'],
+    [['JR1000'], 'JR1000'],
+    [['12345'], '12345'],
+    [['REQ-2026-17'], 'REQ-2026-17'],
+    [['Austin, TX', 'R-1000'], 'R-1000'],
+  ])('keeps the id a posting already has: %j', (bullets, id) => {
+    expect(idOf(bullets)).toBe(id);
+  });
+  it.each([[['2 Locations']], [['2026 Summer Internship']], [['3 Locations', 'Full time']]])(
+    'does not take %j for an id; the path names it',
+    (bullets) => {
+      expect(idOf(bullets)).toBe('R-77');
+    },
+  );
+  it('skips a phrase and takes the id after it', () => {
+    expect(idOf(['2 Locations', 'R-1000'])).toBe('R-1000');
+  });
+  it('gives two postings with the same phrase different ids', () => {
+    expect(idOf(['2 Locations'], '/job/a/PM_R-1')).not.toBe(idOf(['2 Locations'], '/job/a/PM_R-2'));
+  });
+  it('falls back to the path without bullet fields', () => {
+    expect(idOf(undefined)).toBe('R-77');
   });
 });
 
@@ -65,6 +115,21 @@ describe('workday.fetchBoard', () => {
       postedAt: { precision: 'relative' },
       detailRef: '/job/Philadelphia-PA/Role-0_R-1000',
     });
+  });
+
+  it('counts a posting repeated across pages once, and reports the shortfall', async () => {
+    let n = 0;
+    const ctx = fakeCtx(() =>
+      n++ === 0
+        ? { body: { total: 25, jobPostings: Array.from({ length: 20 }, (_, i) => posting(i)) } }
+        : // The list shifted: five postings from the first page again, five never seen.
+          { body: { jobPostings: Array.from({ length: 5 }, (_, i) => posting(15 + i)) } },
+    );
+    const r = await workday.fetchBoard(board('workday', TOKEN), ctx);
+    expect(r.jobs).toHaveLength(20);
+    expect(r.reportedTotal).toBe(25);
+    expect(workday.completeness(r)).toBe('truncated');
+    expect(ctx.calls).toHaveLength(2);
   });
 
   it('fails the board when a page errors', async () => {

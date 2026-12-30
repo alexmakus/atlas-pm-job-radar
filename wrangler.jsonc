@@ -13,11 +13,19 @@
     "run_worker_first": ["/mcp", "/.well-known/oauth-protected-resource*"],
     "not_found_handling": "single-page-application",
   },
-  // MCP_LIMIT is per member, POSTING_LIMIT per job system (Greenhouse, Ashby, ...) for all
-  // members together. Cloudflare counts in each of its locations separately.
+  // ADDRESS_LIMIT is per caller's address, counted before anyone is identified: generous, as
+  // several members can share one. MCP_LIMIT is per member. MEMBER_POSTING_LIMIT is per member
+  // and job system (Greenhouse, Ashby, ...), POSTING_LIMIT per job system for all members
+  // together. Cloudflare counts in each of its locations separately.
   "ratelimits": [
     { "name": "MCP_LIMIT", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } },
     { "name": "POSTING_LIMIT", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } },
+    { "name": "ADDRESS_LIMIT", "namespace_id": "1003", "simple": { "limit": 120, "period": 60 } },
+    {
+      "name": "MEMBER_POSTING_LIMIT",
+      "namespace_id": "1004",
+      "simple": { "limit": 10, "period": 60 },
+    },
   ],
   // How job sites can reach us about our requests, as in the nightly crawl.
   "vars": { "CRAWLER_CONTACT_URL": "https://github.com/alexmakus/atlas-pm-job-radar" },

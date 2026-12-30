@@ -37,7 +37,19 @@ const MAX_JOBS = 2000;
 
 export function parseWorkdayToken(token: string) {
   const [tenant, wd, site, search] = token.split('|');
-  if (!tenant || !wd || !site || !/^wd\d+$/.test(wd))
+  // Tenant and site go into the host and the path, so nothing but name characters: a dot,
+  // slash, @ or # in a poisoned token would send the request somewhere else.
+  const name = /^[A-Za-z0-9_-]+$/;
+  if (
+    !tenant ||
+    !wd ||
+    !site ||
+    !/^wd\d+$/.test(wd) ||
+    !name.test(tenant) ||
+    !name.test(site) ||
+    // The search text only travels in the JSON body; keep it to a short plain phrase.
+    (search !== undefined && !/^[\w][\w &+.'-]{0,59}$/.test(search))
+  )
     throw new Error(`bad Workday token: ${token}`);
   const host = `${tenant}.${wd}.myworkdayjobs.com`;
   return {
@@ -66,7 +78,9 @@ export function parsePostedOn(text: string | undefined, now: Date): RawJob['post
 }
 
 function externalIdOf(p: WdPosting): string {
-  const fromBullet = p.bulletFields?.find((b) => /^[A-Z]*-?\d+/.test(b));
+  // A requisition id has no spaces. "2 Locations" or "2026 Summer Internship" also start
+  // with digits, and taken as ids they made different postings share one.
+  const fromBullet = p.bulletFields?.find((b) => /^[A-Z]*-?\d+/.test(b) && !/\s/.test(b));
   if (fromBullet) return fromBullet;
   const tail = p.externalPath.split('/').pop() ?? p.externalPath;
   const idx = tail.lastIndexOf('_');
@@ -119,7 +133,9 @@ export const workday: Adapter = {
     const searchText = board.sampleLimit ? 'product manager' : token.searchText;
     const max = board.sampleLimit ? PAGE : MAX_JOBS;
     const now = new Date();
-    const jobs: RawJob[] = [];
+    // By external id: paging by offset can repeat a posting when the list shifts.
+    const jobs = new Map<string, RawJob>();
+    let rows = 0;
     let total: number | undefined;
     for (let offset = 0; offset < max; offset += PAGE) {
       // A failed page throws: a partial board must fail as a whole (ATS reference).
@@ -133,14 +149,16 @@ export const workday: Adapter = {
       if (offset === 0 && typeof page.total === 'number') total = page.total;
       const postings = page.jobPostings ?? [];
       // Some tenants list placeholder rows without a title.
-      jobs.push(
-        ...postings
-          .filter((p) => p.title && p.externalPath)
-          .map((p) => mapWorkdayPosting(p, web, now)),
-      );
-      if (postings.length < PAGE || (total !== undefined && jobs.length >= total)) break;
+      for (const p of postings) {
+        if (!p.title || !p.externalPath) continue;
+        const job = mapWorkdayPosting(p, web, now);
+        if (!jobs.has(job.externalId)) jobs.set(job.externalId, job);
+      }
+      rows += postings.length;
+      if (postings.length < PAGE || (total !== undefined && rows >= total)) break;
     }
-    const result: BoardFetchResult = { jobs };
+    // Fewer distinct jobs than the total reads as truncated (completeness.ts).
+    const result: BoardFetchResult = { jobs: [...jobs.values()] };
     if (total !== undefined) result.reportedTotal = total;
     return result;
   },

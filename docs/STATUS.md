@@ -30,6 +30,11 @@ Built on 2026-12-30, ahead of the original plan, at the owner's request ([ADR-00
 - **Claude works on the live site** (2026-12-30): connected as a custom connector, signed in and approved. `search_roles` with paging, `count_roles`, `get_role` and `find_companies` all answered with live data.
 - **Full postings** (`get_posting`, [ADR-0010](adr/0010-read-full-postings-on-request.md)): one real posting each was read from Greenhouse, Lever, Ashby, Oracle, Rippling and BambooHR, and Ashby also through Cloudflare's runtime on a computer. Three Workday employers were asked: Omnissa answers with a bot challenge, which we respect; Expedia and Capital One answered the same requests made by hand. **Still to do:** try it on the live site, where requests come from Cloudflare's addresses.
 - **Not tested:** ChatGPT and other AI apps.
+- **Hardened after the review of 2026-12-30:** a limit per caller's address before any token is checked, a limit per member on full postings, no following a job site to another address, a 2 MB cap on what is read, and robots.txt kept for an hour. Not tried on the live site.
+
+### Sign-in and headers, after the review of 2026-12-30
+- The sign-in page answers the same way for a member, an unopened invite and a stranger. Someone calling Supabase directly with the public key can still tell them apart; closing that needs a server in between.
+- The site's headers are written at build time, name our Supabase project only, and add HSTS. Every browser test now runs under them. Check the live site's headers after the first deploy: a wrong project address there would stop every search.
 
 **Not covered by the beta check**, so still to do on the live site, by the owner:
 - Time the first searches (SRCH-2 asks for under 1 second). The local database is much smaller and has no network in between.
@@ -43,6 +48,12 @@ After the live checks above, the beta can open. Then follow the [web app plan](e
 
 ## Check after the next nightly crawl
 Expect about 2,500 open roles and about 34 at VP level. Many more should have pay than the 1,150 expected before: since 2026-12-30 the crawler reads Ashby's salary field. On 61 of the 336 Ashby boards, roles with pay went from 26 to 91 of 130. Note the new total here. Roles that the new rules exclude close only after two complete crawls have missed them.
+
+### Crawl safety, from the review of 2026-12-30
+- A listed role whose location lookup answers with nothing is no longer dropped as if it were gone, Workday ids can't come from "2 Locations", and a repeated row no longer stands in for a missed job.
+- The run now fails, and says why, when under 80% of all boards were read (skipped ones count), a board couldn't be stored, or more than 20% of the open roles closed in one night. It writes its counts for the workflow to put in an issue.
+- **Waits for the database change:** naming boards that suddenly show none or under half of their open roles needs `open_roles` from `sync_registry`, and holding their absences happens in `ingest_board`. Until that migration merges, an empty answer from Lever or Workday two nights running still closes a board's roles.
+- The iCIMS "no results" wording was written from memory, not checked on a live board; no iCIMS board is in the registry yet.
 
 ## For the search page
 - About half the roles don't say whether they are remote, hybrid or onsite in a field we read (mostly Greenhouse and Oracle boards). The list says how many of these a workplace filter leaves out. The numbers beside the filters take one `search_facets` call after each new search.

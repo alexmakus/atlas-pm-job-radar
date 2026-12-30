@@ -143,7 +143,7 @@ sequenceDiagram
 1. The admin invites an email in the Supabase dashboard.
 2. Supabase Auth sends the invite through Resend SMTP.
 3. The member clicks the link, a session is created, and a trigger creates the `members` row.
-4. Later sign-ins use a magic link. With sign-ups disabled, unknown emails are rejected. So are invited emails whose invite link was never opened; the app tells the two apart.
+4. Later sign-ins use a magic link. With sign-ups disabled, unknown emails get no link. Neither do invited emails whose invite link was never opened. The sign-in page answers all three the same way ("If this address has an invite, a sign-in link is on its way", with what to do if nothing arrives), so a visitor can't use it to find out who is a member.
 
 Links use Supabase's implicit flow, not PKCE. Dashboard invites can't use PKCE, and a PKCE link only works in the browser that requested it.
 

@@ -168,7 +168,9 @@ async function answer(work: () => Promise<unknown>): Promise<CallToolResult> {
 
 export interface JobSites {
   ctx: FetchCtx;
-  /** Whether a job site may be asked for another posting now. */
+  /** Whether this member may have another posting read from this job site now. */
+  allowMember(platform: string): Promise<boolean>;
+  /** Whether a job site may be asked for another posting now, whoever wants it. */
   allow(platform: string): Promise<boolean>;
 }
 
@@ -277,6 +279,10 @@ export function createServer(call: Call, site: string, jobSites: JobSites): McpS
       answer(async () => {
         const source = (await call('posting_source', { role_id: id })) as PostingSource | null;
         if (!source) throw new BadInput(`There is no open role ${id}.`);
+        // The member's own limit first, so that one busy app can't use up what all share.
+        if (!(await jobSites.allowMember(source.platform))) {
+          throw new BadInput('You have read many postings from this job site. Wait a minute.');
+        }
         if (!(await jobSites.allow(source.platform))) {
           throw new BadInput('Too many postings read from this job site. Wait a minute.');
         }

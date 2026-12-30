@@ -13,6 +13,16 @@ export interface FetchCtxOptions {
   /** Per-host retry limits, keyed like `hostIntervalMs`. */
   hostMaxRetries?: Record<string, number>;
   timeoutMs?: number;
+  /**
+   * Don't follow a job site that sends us on to another address: its answer is refused with
+   * an `HttpError`. For requests made while a member waits, where the address was built from
+   * the reviewed registry and nothing else should be asked.
+   */
+  refuseRedirects?: boolean;
+  /** Refuse an answer longer than this many bytes, by its header or while it is read. */
+  maxBytes?: number;
+  /** robots.txt rules that outlive this context, so they aren't asked for every time. */
+  robotsCache?: RobotsCache;
   log?: Logger;
   /** Injected for tests. */
   fetchImpl?: typeof fetch;
@@ -30,9 +40,45 @@ export class HttpError extends Error {
   constructor(
     readonly status: number,
     readonly url: string,
+    why?: string,
   ) {
-    super(`HTTP ${status} for ${url}`);
+    super(`HTTP ${status} for ${url}${why ? `: ${why}` : ''}`);
   }
+}
+
+/** An answer that is longer than `maxBytes`. */
+export class TooLargeError extends Error {
+  override name = 'TooLargeError';
+  constructor(readonly url: string) {
+    super(`The answer from ${url} is too long`);
+  }
+}
+
+/** What a site's robots.txt disallows, by origin, and until when (ms) that is believed. */
+export type RobotsCache = Map<string, { rules: string[]; until: number }>;
+const ROBOTS_KEPT_MS = 60 * 60_000;
+
+/** The same answer, whose body fails with `TooLargeError` once it is longer than `maxBytes`. */
+function capped(res: Response, url: string, maxBytes: number): Response {
+  if (Number(res.headers.get('content-length')) > maxBytes) {
+    void res.body?.cancel().catch(() => undefined);
+    throw new TooLargeError(url);
+  }
+  if (!res.body) return res;
+  let read = 0;
+  const body = res.body.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        read += chunk.byteLength;
+        if (read > maxBytes) controller.error(new TooLargeError(url));
+        else controller.enqueue(chunk);
+      },
+    }),
+  );
+  const { status, statusText, headers } = res;
+  const limited = new Response(body, { status, statusText, headers });
+  Object.defineProperty(limited, 'url', { value: res.url });
+  return limited;
 }
 
 /** Requests in a row refused with 429 before a host is paused, and for how long. */
@@ -80,7 +126,12 @@ export function createFetchCtx(opts: FetchCtxOptions): FetchCtx {
     const headers = new Headers(init?.headers);
     headers.set('user-agent', userAgent);
     if (!headers.has('accept')) headers.set('accept', 'application/json, text/html;q=0.8');
-    return fetchImpl(url, { ...init, headers, signal: AbortSignal.timeout(timeoutMs) });
+    return fetchImpl(url, {
+      ...init,
+      ...(opts.refuseRedirects && { redirect: 'manual' as const }),
+      headers,
+      signal: AbortSignal.timeout(timeoutMs),
+    });
   }
 
   async function withRetries(url: string, init: RequestInit | undefined): Promise<Response> {
@@ -133,17 +184,29 @@ export function createFetchCtx(opts: FetchCtxOptions): FetchCtx {
     const prev = queues.get(host) ?? Promise.resolve();
     const next = prev.catch(() => undefined).then(() => withRetries(url, init));
     queues.set(host, next);
-    return next;
+    return next.then((res) => {
+      const sentOn = res.type === 'opaqueredirect' || (res.status >= 300 && res.status < 400);
+      if (opts.refuseRedirects && sentOn) {
+        void res.body?.cancel().catch(() => undefined);
+        throw new HttpError(res.status, url, 'sent on to another address, which is not followed');
+      }
+      return opts.maxBytes === undefined ? res : capped(res, url, opts.maxBytes);
+    });
   }
 
   async function disallowedPaths(origin: string): Promise<string[]> {
+    const kept = opts.robotsCache?.get(origin);
+    if (kept && kept.until > now()) return kept.rules;
     let cached = robotsCache.get(origin);
     if (!cached) {
       cached = (async () => {
         try {
           const res = await politeFetch(`${origin}/robots.txt`);
           if (!res.ok) return [];
-          return parseRobots(await res.text());
+          const rules = parseRobots(await res.text());
+          // Only rules that were read: a failure is asked about again next time.
+          opts.robotsCache?.set(origin, { rules, until: now() + ROBOTS_KEPT_MS });
+          return rules;
         } catch {
           return [];
         }

@@ -6,20 +6,28 @@ export type AuthClient = Pick<
   'signInWithOtp' | 'signOut' | 'onAuthStateChange' | 'oauth'
 >;
 
-const NOT_INVITED = new Set(['otp_disabled', 'user_not_found']);
+/**
+ * No invite, or an invite whose link was never opened (until then Supabase counts a sign-in
+ * as finishing sign-up, which is off).
+ */
+const NO_LINK_SENT = new Set(['otp_disabled', 'user_not_found', 'signup_disabled']);
 const TOO_MANY = new Set(['over_email_send_rate_limit', 'over_request_rate_limit']);
 const BAD_EMAIL = new Set(['validation_failed', 'email_address_invalid']);
 
-/** Plain-language message for a failed request for a sign-in link. */
+/**
+ * Whether to answer as if the link was sent. Someone who isn't signed in must not learn
+ * from this page whether an address belongs to a member, so a member, an address with an
+ * unopened invite and an address without one all get the same answer.
+ */
+export function answersAsSent(code: string | undefined): boolean {
+  return code !== undefined && NO_LINK_SENT.has(code);
+}
+
+/**
+ * Plain-language message for a failed request for a sign-in link. Only for failures that say
+ * nothing about the address: the others are answered as sent (`answersAsSent`).
+ */
 export function signInErrorMessage(code: string | undefined): string {
-  if (code && NOT_INVITED.has(code)) {
-    return "This email address doesn't have an invite. Atlas PM Job Radar is invite-only: check that you used the address your invite was sent to, or ask the person who runs it for one.";
-  }
-  // The address was invited, but until the invite link is opened Supabase counts a
-  // sign-in as finishing sign-up, which is off.
-  if (code === 'signup_disabled') {
-    return "Your invite hasn't been accepted yet. Open the link in your invite email to sign in the first time. If that link has expired, ask the person who invited you to send a new one.";
-  }
   if (code && TOO_MANY.has(code)) {
     return 'Too many sign-in emails were requested. Wait a few minutes, then try again.';
   }

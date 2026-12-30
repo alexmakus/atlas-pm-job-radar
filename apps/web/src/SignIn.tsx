@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react';
-import { returnAddress, signInErrorMessage, type AuthClient } from './auth.js';
+import { answersAsSent, returnAddress, signInErrorMessage, type AuthClient } from './auth.js';
 import { ErrorMessage, Logo, primaryButton, PrivacyNote, secondaryButton } from './ui.js';
 
 interface Props {
@@ -32,8 +32,9 @@ export function SignIn({ auth, linkError }: Props) {
           emailRedirectTo: returnAddress(window.location.href),
         },
       });
-      if (result.error) setError(signInErrorMessage(result.error.code));
-      else setSentTo(address);
+      // The same answer whether or not the address has an invite (see `answersAsSent`).
+      if (!result.error || answersAsSent(result.error.code)) setSentTo(address);
+      else setError(signInErrorMessage(result.error.code));
     } catch {
       setError(signInErrorMessage(undefined));
     } finally {
@@ -45,9 +46,18 @@ export function SignIn({ auth, linkError }: Props) {
     return (
       <SignedOut title="Check your email" headingRef={sentHeading}>
         <p>
-          We sent a sign-in link to <strong className="break-all">{sentTo}</strong>. It works once
-          and expires within an hour.
+          If <strong className="break-all">{sentTo}</strong> has an invite, a sign-in link is on its
+          way. It works once and expires within an hour.
         </p>
+        <p>If nothing arrives:</p>
+        <ul className="flex list-disc flex-col gap-1 pl-5">
+          <li>Check that you used the address your invite was sent to.</li>
+          <li>
+            If you haven't opened your invite email yet, use the link in it first. It signs you in
+            the first time.
+          </li>
+          <li>Ask the person who runs the radar.</li>
+        </ul>
         <button type="button" className={secondaryButton} onClick={() => setSentTo(null)}>
           Use a different email
         </button>
