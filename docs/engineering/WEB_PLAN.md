@@ -12,7 +12,7 @@ Each step is one pull request that can ship on its own. The site deploys on ever
 
 | Topic | Choice |
 |---|---|
-| Libraries | As in [ARCHITECTURE §2](ARCHITECTURE.md): TanStack Router and Query, Tailwind. Nothing else without a reason in the PR |
+| Libraries | As in [ARCHITECTURE §2](ARCHITECTURE.md): TanStack Router and Query, Tailwind. Supabase's `auth-js` and `postgrest-js`, not the whole `supabase-js`, which adds 28 KB to the first load for parts we don't use. Nothing else without a reason in the PR |
 | Addresses | `/` for the list and `/roles/:id` for the same layout with a role open. Filters, sort and view are in the query string on both, for example `/roles/123?where=philly&level=senior,director&pay=175000` |
 | Bad addresses | Unknown or invalid values are dropped, never passed on: `search_roles` rejects filters it doesn't know |
 | Sign-in | The Supabase client must read the sign-in link's `#` part before the router starts, or the link stops working. So the router is created only once someone is signed in; the sign-in page sits outside it |

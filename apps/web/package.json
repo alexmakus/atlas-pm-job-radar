@@ -14,7 +14,8 @@
   "dependencies": {
     "@fontsource-variable/geist": "^6.0.1",
     "@radar/shared": "workspace:*",
-    "@supabase/supabase-js": "^2.121.0",
+    "@supabase/auth-js": "^2.121.0",
+    "@supabase/postgrest-js": "^2.121.0",
     "@tanstack/react-query": "^5.109.0",
     "@tanstack/react-router": "^1.172.1",
     "react": "^19.3.1",

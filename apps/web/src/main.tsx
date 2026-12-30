@@ -21,7 +21,7 @@ const supabase = createSupabase(
 createRoot(root).render(
   <StrictMode>
     <App
-      backend={supabase && { auth: supabase.auth, api: createApi(supabase) }}
+      backend={supabase && { auth: supabase.auth, api: createApi(supabase.db) }}
       linkError={linkError}
     />
   </StrictMode>,

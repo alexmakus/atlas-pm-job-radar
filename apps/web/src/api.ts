@@ -1,5 +1,5 @@
 import type { RoleFilters } from '@radar/shared';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { PostgrestClient } from '@supabase/postgrest-js';
 
 /** Every database call the app makes. Tests pass a fake. */
 export interface Api {
@@ -149,7 +149,7 @@ const MAX_ROWS = 1000;
 
 const INSUFFICIENT_PRIVILEGE = '42501';
 
-export function createApi(supabase: Pick<SupabaseClient, 'rpc' | 'from'>): Api {
+export function createApi(supabase: Pick<PostgrestClient, 'rpc' | 'from'>): Api {
   return {
     async searchRoles(filters, cursor, signal) {
       let call = supabase.rpc('search_roles', {
