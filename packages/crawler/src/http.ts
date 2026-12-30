@@ -165,6 +165,10 @@ export function createFetchCtx(opts: FetchCtxOptions): FetchCtx {
       const rules = await disallowedPaths(u.origin);
       return !rules.some((p) => p !== '' && u.pathname.startsWith(p));
     },
+    async waitForPauses(): Promise<void> {
+      const rest = Math.max(0, ...restUntil.values()) - now();
+      if (rest > 0) await sleep(rest);
+    },
     log,
   };
 }
