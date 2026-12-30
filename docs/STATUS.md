@@ -41,7 +41,6 @@ Expect about 2,500 open roles, about 1,150 with pay and about 34 at VP level. Ro
 - **Workday** refuses many requests from GitHub's servers. The first two full crawls skipped 18 and 19 of its 36 boards. Since 2026-12-29 the crawl tries throttled boards once more at the end; after the next crawl, check "Not reached" for Workday on the crawl status page. About 120 employers wait in `data/seeds/boards.csv`. Idea to test: run that scan from the owner's computer, within the crawling policy.
 - **No readers yet** for Phenom and SAP SuccessFactors (about 29 employers, many in the Philadelphia area).
 - **Old Supabase keys stop working in early 2027.** The site already uses the new publishable key. Check that the GitHub secret `SUPABASE_SERVICE_ROLE_KEY` holds a new secret key (`sb_secret_...`), not an old one (`eyJ...`), or the nightly crawl will fail. The crawler accepts both.
-- **Browser tests aren't a required check** on `main`, and neither are the database tests, so a PR can merge before they finish. The owner decides.
 - **Labelled title set** and its CI gate ([TEST_PLAN §3](engineering/TEST_PLAN.md)) don't exist yet.
 - **Cities** are only recognised in Greater Philadelphia. Elsewhere `role_locations` has the state and the raw text. Plan step 10 adds metro areas.
 - **Industry** is filled in for 101 of 754 companies, so an industry filter would hide most roles.
@@ -50,6 +49,7 @@ Expect about 2,500 open roles, about 1,150 with pay and about 34 at VP level. Ro
 - MCP access waits until after the beta ([ADR-0007](adr/0007-search-only-scope-and-mcp.md)).
 
 ## Working notes
+- A PR merges only when all three jobs in `ci.yml` pass: lint and unit tests, database tests, browser tests. The rule on `main` goes by the jobs' names, so change it there too when renaming one.
 - `main` only takes branches that are up to date. After one PR merges, update the next one and let CI rerun.
 - The Supabase CLI version is fixed in `ci.yml` (twice) and `db-migrate.yml`. Dependabot doesn't update it, so raise both by hand, together.
 - Turn on auto-merge right after opening a PR (`gh pr merge --auto --squash`). GitHub refuses it once the checks have passed; then merge normally.
