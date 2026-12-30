@@ -64,6 +64,29 @@ test('filters combine, and stay in the address (SRCH-2)', async ({ page, isMobil
   await total(page, '73 roles');
 });
 
+test('each filter option says how many roles it gives (WEB-12)', async ({ page, isMobile }) => {
+  await page.goto('/?company=zz-e2e-alder');
+  await total(page, '3 roles');
+  await openFilters(page, isMobile);
+  const option = (name: string) => page.getByRole('checkbox', { name, exact: true });
+  await expect(option('Director')).toHaveAccessibleDescription('1 role');
+  await expect(option('VP')).toHaveAccessibleDescription('0 roles');
+  await expect(option('Greater Philadelphia')).toHaveAccessibleDescription('3 roles');
+  await option('Director').check();
+  // A level doesn't change the numbers of the other levels.
+  await expect(option('Greater Philadelphia')).toHaveAccessibleDescription('1 role');
+  await expect(option('Senior')).toHaveAccessibleDescription('1 role');
+});
+
+test('pay is compared with similar roles (WEB-15)', async ({ page }) => {
+  await page.goto('/?q=%22Team%205%22');
+  await page.getByRole('link', { name: 'Product Manager, Team 5', exact: true }).click();
+  await expect(page.getByText('About the same as similar roles')).toBeVisible();
+  await expect(
+    page.getByText(/^69 other PM roles post pay\. Their median is \$130k/),
+  ).toBeVisible();
+});
+
 test('the pay slider works by keyboard (SRCH-2)', async ({ page, isMobile }) => {
   await page.goto('/?company=zz-e2e-alder');
   await total(page, '3 roles');

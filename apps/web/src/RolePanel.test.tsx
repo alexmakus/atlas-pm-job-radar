@@ -220,3 +220,16 @@ describe('no open role', () => {
     await title('Product Manager 7');
   });
 });
+
+it('compares pay with similar roles, only when there is enough to compare with', async () => {
+  const comparison = { others: 41, median: 167000 };
+  await show(openRole(7, { pay_comparison: comparison }));
+  const pay = screen.getByRole('region', { name: 'Pay' });
+  expect(pay.textContent).toContain('$18k above similar roles');
+  expect(pay.textContent).toContain(
+    '41 other Senior roles post pay. Their median is $167k (dashed line). We compare it with the middle of this range.',
+  );
+  cleanup();
+  await show(openRole(7));
+  expect(screen.getByRole('region', { name: 'Pay' }).textContent).not.toContain('similar roles');
+});

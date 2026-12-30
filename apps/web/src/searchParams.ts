@@ -115,10 +115,9 @@ export function toFilters(params: SearchParams, since: number | null): RoleFilte
   };
 }
 
-/** A search without its workplaces and order, to count its roles in each workplace. */
-export function withoutWorkplace(filters: RoleFilters): RoleFilters {
-  const others = { ...filters };
-  delete others.workplace;
-  delete others.sort;
-  return others;
+/** A search without its order, which the counts beside the filters don't depend on. */
+export function withoutSort(filters: RoleFilters): RoleFilters {
+  const rest = { ...filters };
+  delete rest.sort;
+  return rest;
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  comparisonText,
   countText,
   durationText,
   employmentText,
@@ -140,4 +141,39 @@ it('writes moments and durations', () => {
     '1 h',
     '2 h 5 min',
   ]);
+});
+
+describe('comparisonText', () => {
+  const compare = (pay_min: number | null, pay_max: number | null, pay_currency = 'USD') =>
+    comparisonText(
+      { pay_min, pay_max, pay_currency, pay_comparison: { others: 1041, median: 182000 } },
+      'Senior',
+    );
+
+  it('compares the middle of the range', () => {
+    expect(compare(180000, 220000)).toEqual({
+      verdict: '$18k above similar roles',
+      basis: '1,041 other Senior roles post pay. Their median is $182k',
+      compared: 'We compare it with the middle of this range.',
+    });
+    expect(compare(150000, 180000)?.verdict).toBe('$17k below similar roles');
+    expect(compare(170000, 190000)?.verdict).toBe('About the same as similar roles');
+  });
+
+  it('uses a single amount as it is, and names Canadian dollars', () => {
+    expect(compare(null, 200000)).toMatchObject({
+      verdict: '$18k above similar roles',
+      compared: 'We compare it with the posted amount.',
+    });
+    expect(compare(200000, 200000, 'CAD')).toMatchObject({
+      verdict: 'CA$18k above similar roles',
+      basis: '1,041 other Senior roles post pay in Canadian dollars. Their median is CA$182k',
+    });
+  });
+
+  it('says nothing without pay or without a comparison', () => {
+    expect(compare(null, null)).toBeNull();
+    const pay = { pay_min: 1, pay_max: 2, pay_currency: 'USD', pay_comparison: null };
+    expect(comparisonText(pay, 'Senior')).toBeNull();
+  });
 });

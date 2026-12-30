@@ -13,6 +13,7 @@ import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } fr
 import type { ClosedRole, OpenRole, RoleDetail } from './api.js';
 import { DaysOpen, flagAfter } from './DaysOpen.js';
 import {
+  comparisonText,
   employmentText,
   excerptText,
   openText,
@@ -21,7 +22,7 @@ import {
   whenText,
   withDate,
 } from './format.js';
-import { PayAxis, PayGrid, PayMark } from './pay.js';
+import { onScale, PayAxis, PayGrid, PayMark, payPosition } from './pay.js';
 import { Icon, Message, primaryButton, Screen, secondaryButton, textButton } from './ui.js';
 import { workplaceClass } from './workplace.js';
 
@@ -250,6 +251,9 @@ function OpenRoleBody({ role, actions }: { role: OpenRole; actions: ReactNode })
 
 function PayFigure({ role }: { role: OpenRole }) {
   const posted = role.pay_min !== null || role.pay_max !== null;
+  const comparison = comparisonText(role, isLevel(role.level) ? LEVEL_LABELS[role.level] : '');
+  const median = role.pay_comparison?.median ?? null;
+  const showMedian = median !== null && onScale(median);
   const notes = [
     role.pay_currency === 'CAD' && 'In Canadian dollars.',
     role.pay_source === 'description' && 'Taken from the text of the posting.',
@@ -268,11 +272,26 @@ function PayFigure({ role }: { role: OpenRole }) {
             <div className="absolute inset-x-0 top-2.5 h-3">
               <PayMark pay={role} />
             </div>
+            {showMedian && (
+              <span
+                className="absolute inset-y-0 -ml-px border-l-2 border-dashed border-ink"
+                style={{ left: `${payPosition(median)}%` }}
+              />
+            )}
           </div>
           <PayAxis />
         </div>
       ) : (
         <p className="text-[15px] text-muted">The employer didn't post a pay range.</p>
+      )}
+      {comparison && (
+        <div className="text-[15px] leading-[1.45]">
+          <p className="font-semibold">{comparison.verdict}</p>
+          <p className="text-muted">
+            {comparison.basis}
+            {showMedian && ' (dashed line)'}. {comparison.compared}
+          </p>
+        </div>
       )}
       {posted && notes.length > 0 && <p className="text-[15px] text-muted">{notes.join(' ')}</p>}
     </section>

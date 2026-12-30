@@ -36,6 +36,9 @@ export function payBar({ pay_min: min, pay_max: max }: Pay): Bar | null {
   };
 }
 
+/** Whether an amount has its own place on the scale. */
+export const onScale = (amount: number) => amount >= LOW && amount <= HIGH;
+
 const MARKS = [100, 150, 200, 250, 300];
 
 export function PayGrid({ className = '' }: { className?: string }) {
