@@ -72,9 +72,9 @@ Exit criteria: 3 consecutive nightly runs with ≥ 97% board success; classifier
 
 Deliverables
 - [ ] Invite-only auth (magic link); self sign-up disabled; Google sign-in (P1).
-- [ ] Role list with filters (level, family, country, region/Philly view, workplace type, company, pay floor, posted-within) and keyword search; URL-encoded state.
-- [ ] Role detail with quality signals and official apply link.
-- [ ] Responsive layout; WCAG 2.2 AA checks on core flows.
+- [x] Role list with filters (level, family, country, region/Philly view, workplace type, company, pay floor, posted-within) and keyword search; URL-encoded state.
+- [x] Role detail with quality signals and official apply link.
+- [x] Responsive layout; WCAG 2.2 AA checks on core flows.
 - [x] Admin status page (crawl health).
 
 Exit criteria: all P0 stories in PRD §6.1 and 6.2 pass acceptance tests; Lighthouse performance ≥ 85 on mobile for the list page.

@@ -5,7 +5,7 @@ Last updated 2026-12-29. This is the handoff between work sessions: read it firs
 ## Where things stand
 - **Crawler (M0, M2 core): live.** `crawl.yml` runs nightly at 06:23 UTC (GitHub often starts it hours late). The first full crawl, on 2026-12-28, read 735 of 759 boards in full and found 2,344 open roles.
 - **Companies (M1):** 754 in `data/companies.yaml`.
-- **Web app (M3): in progress.** Sign-in is live. Signed-in members can search, filter and open roles, and an admin can see how the nightly crawl is doing. The beta check is next. Every merge to `main` redeploys the site.
+- **Web app (M3): in progress.** Sign-in is live. Signed-in members can search, filter and open roles, and an admin can see how the nightly crawl is doing. The beta check passes locally; what it couldn't cover is listed below. Every merge to `main` redeploys the site.
 
 ### M3 progress
 - [x] **Search function** `search_roles` ([DATA_MODEL §4](engineering/DATA_MODEL.md)): filters, keywords, sorting, paging. In production and called by the site. 50 to 120 ms on 30,000 synthetic roles.
@@ -17,11 +17,17 @@ Last updated 2026-12-29. This is the handoff between work sessions: read it firs
 - [x] **Late-crawl message** (plan step 2): the list says when roles were last updated once that is more than 36 hours ago.
 - [x] **Role panel** (plan step 5, SRCH-4, QUAL-1 to 5): beside the list on a computer, a full screen on a phone. Every field, days open against the flag threshold, the reason for a flag, an excerpt, "Copy link" and the link to the employer's posting. Closed and unknown roles say so. Tried on 70 made-up roles in a local database at 360, 900, 1200 and 1440 px.
 - [x] **Crawl status page** (plan step 6, ADM-1): at `/admin`, linked from an admin's account page. Last run, boards that need attention, recent nights. The database refuses members and signed-out visitors. Tried with made-up data in a local database as an admin and as a member, at 360 and 1200 px.
+- [x] **Beta check** (plan step 7): 62 browser tests on the built site with a local Supabase, at a computer's and a phone's size. They cover the P0 stories AUTH-1, AUTH-2, AUTH-4, SRCH-1 to SRCH-4 and SRCH-8, and check every screen with axe in both themes. Lighthouse on the list page, as a phone on slow 4G with nothing cached: performance 97, accessibility 100 (target: 85).
+
+**Not covered by the beta check**, so still to do on the live site, by the owner:
+- Time the first searches (SRCH-2 asks for under 1 second). The local database is much smaller and has no network in between.
+- Ask for a sign-in link as an existing member, and stay signed in over the coming weeks (AUTH-2 promises 30 days).
+- Use the site on a real iPhone: the tests only use Chrome. Try VoiceOver on the list, the filters and a role.
 
 The beta target is 2027-01-04. A search-only beta is realistic; digests (M4) can follow.
 
-## Next: build the web app
-Follow the [web app plan](engineering/WEB_PLAN.md), starting with step 7 (beta check). The requirements and mockups are in [WEB_APP.md](product/WEB_APP.md).
+## Next: open the beta, then saved searches
+After the live checks above, the beta can open. Then follow the [web app plan](engineering/WEB_PLAN.md) from step 8 (saved searches). The requirements and mockups are in [WEB_APP.md](product/WEB_APP.md).
 
 ## Check after the next nightly crawl
 Expect about 2,500 open roles, about 1,150 with pay and about 34 at VP level. Roles that the new rules exclude close only after two complete crawls have missed them.
@@ -35,8 +41,7 @@ Expect about 2,500 open roles, about 1,150 with pay and about 34 at VP level. Ro
 - **Workday** refuses many requests from GitHub's servers. The first two full crawls skipped 18 and 19 of its 36 boards. Since 2026-12-29 the crawl tries throttled boards once more at the end; after the next crawl, check "Not reached" for Workday on the crawl status page. About 120 employers wait in `data/seeds/boards.csv`. Idea to test: run that scan from the owner's computer, within the crawling policy.
 - **No readers yet** for Phenom and SAP SuccessFactors (about 29 employers, many in the Philadelphia area).
 - **Old Supabase keys stop working in early 2027.** The site already uses the new publishable key. Check that the GitHub secret `SUPABASE_SERVICE_ROLE_KEY` holds a new secret key (`sb_secret_...`), not an old one (`eyJ...`), or the nightly crawl will fail. The crawler accepts both.
-- **Not tried on the live site:** asking for a sign-in link as an existing member. Only the invite link has been used there.
-- **No automated end-to-end test** of sign-in yet ([TEST_PLAN §1](engineering/TEST_PLAN.md) plans Playwright). Unit tests use a fake sign-in service.
+- **Browser tests aren't a required check** on `main`, and neither are the database tests, so a PR can merge before they finish. The owner decides.
 - **Labelled title set** and its CI gate ([TEST_PLAN §3](engineering/TEST_PLAN.md)) don't exist yet.
 - **Cities** are only recognised in Greater Philadelphia. Elsewhere `role_locations` has the state and the raw text. Plan step 10 adds metro areas.
 - **Industry** is filled in for 101 of 754 companies, so an industry filter would hide most roles.
@@ -46,7 +51,7 @@ Expect about 2,500 open roles, about 1,150 with pay and about 34 at VP level. Ro
 
 ## Working notes
 - `main` only takes branches that are up to date. After one PR merges, update the next one and let CI rerun.
-- The Supabase CLI version is fixed in `ci.yml` and `db-migrate.yml`. Dependabot doesn't update it, so raise both by hand, together.
+- The Supabase CLI version is fixed in `ci.yml` (twice) and `db-migrate.yml`. Dependabot doesn't update it, so raise both by hand, together.
 - Turn on auto-merge right after opening a PR (`gh pr merge --auto --squash`). GitHub refuses it once the checks have passed; then merge normally.
 - Merging a `[migration]` PR changes the production database. Say so to the owner first.
 - Pushing a branch starts these runs: `crawl/<name>` a crawl, `scan/seeds-<name>` or `scan/pending-<name>` a company scan.

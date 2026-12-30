@@ -26,6 +26,7 @@ Node 22 (`.nvmrc`) and pnpm (version pinned in `package.json`; `corepack enable`
 - Build: `pnpm build`
 - Deploy: automatic on merge to `main` (Cloudflare Workers Builds runs `pnpm run build`, then `npx wrangler deploy` using `wrangler.jsonc`). Check config locally with `npx wrangler deploy --dry-run`.
 - Web app locally: `pnpm --filter @radar/web dev`
+- Browser and accessibility tests: `pnpm --filter @radar/web e2e` (needs the local Supabase and Chrome; see LOCAL_SETUP §5). Speed of the list page: `pnpm --filter @radar/web lighthouse`.
 - Nightly crawl: `pnpm crawl --dry-run --limit 5` reads boards without a database (needs network to ATS hosts and `CRAWLER_CONTACT_URL`); `crawl.yml` runs the real one.
 - Checking the rules against real postings: `pnpm crawl --dry-run --review-out data/review/jobs.jsonl` (no database; keep the file out of git).
 - Company registry: `pnpm registry:validate` checks `data/companies.yaml` against `data/schema/companies.schema.json`.
