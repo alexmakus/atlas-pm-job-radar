@@ -47,7 +47,7 @@ Decided by the owner on 2026-12-30 and 31; the full text is in the [Roadmap](pro
 | Release | Target | What | Open work |
 |---|---|---|---|
 | Beta (0.9) | 2027-01-04 | Search only, 3 to 5 invited PMs | [milestone](https://github.com/alexmakus/atlas-pm-job-radar/milestone/2) |
-| 1.0 | 2027-01-18 | Up to 10 more members. Needs the beta exit checks, the labelled title set, correct bank levels and the "Canada, remote" filter | [milestone](https://github.com/alexmakus/atlas-pm-job-radar/milestone/3) |
+| 1.0 | 2027-01-18 | Up to 10 members. Needs the beta exit checks, the labelled title set, correct bank levels and the "Canada, remote" filter | [milestone](https://github.com/alexmakus/atlas-pm-job-radar/milestone/3) |
 | 1.1 | 2027-02-15 | Saved searches and email digests (ALRT-1 to 4); the rest of the invite list | [milestone](https://github.com/alexmakus/atlas-pm-job-radar/milestone/4) |
 | 1.2 | 2027-03-15 | More large employers | [milestone](https://github.com/alexmakus/atlas-pm-job-radar/milestone/5) |
 | 1.3 | 2027-04-12 | Metro areas, workplace and pay from the text | [milestone](https://github.com/alexmakus/atlas-pm-job-radar/milestone/6) |
@@ -82,7 +82,7 @@ These need the owner's GitHub account; the steps are in [OPERATIONS §6 to §8](
 
 ## Known gaps
 - **Capital One** (about 245 PM roles): only 25 get their full office list each night; the rest show the main office, so some Wilmington and Philadelphia roles are missing from the Philadelphia view. Fix: look up a different 25 each night and have `ingest_board` keep locations found on earlier nights (needs a migration).
-- **Workday** refuses many requests from GitHub's servers. The first two full crawls skipped 18 and 19 of its 36 boards. Since 2026-12-29 the crawl tries throttled boards once more at the end; after the next crawl, check "Not reached" for Workday on the crawl status page. About 120 employers wait in `data/seeds/boards.csv`. Next: rerun that scan from GitHub in small batches (#65). Only if that fails, ask the owner about running it from another computer (#82).
+- **Workday** refuses many requests from GitHub's servers. The first two full crawls skipped 18 and 19 of its 36 boards. Since 2026-12-29 the crawl tries throttled boards once more at the end; after the next crawl, check "Not reached" for Workday on the crawl status page. 114 employers (121 boards) wait in `data/seeds/boards.csv`. Next: rerun that scan from GitHub in small batches (#65). Only if that fails, ask the owner about running it from another computer (#82).
 - **No readers yet** for Phenom and SAP SuccessFactors (about 29 employers, many in the Philadelphia area).
 - **Old Supabase keys stop working in early 2027.** The site already uses the new publishable key. Check that the GitHub secret `SUPABASE_SERVICE_ROLE_KEY` holds a new secret key (`sb_secret_...`), not an old one (`eyJ...`), or the nightly crawl will fail. The crawler accepts both.
 - **Labelled title set** and its CI gate ([TEST_PLAN §3](engineering/TEST_PLAN.md)) don't exist yet. Required for 1.0 (#64).

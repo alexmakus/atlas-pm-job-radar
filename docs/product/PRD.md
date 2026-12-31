@@ -4,7 +4,7 @@
 |---|---|
 | Status | Draft for review |
 | Owner | Product: repo owner · Build: Claude (AI pair) |
-| Last updated | 2026-12-30 (releases defined: beta 0.9, 1.0 without saved searches and digests, 1.1 with them: [Roadmap](ROADMAP.md#releases)); 2026-12-30 (MCP access brought forward, with OAuth: [ADR-0009](../adr/0009-mcp-oauth-on-cloudflare.md); MCP-7 added); 2026-12-29 (industry filter held, SRCH-7 and SRCH-8 added); 2026-12-15 (scope narrowed to search only: [ADR-0007](../adr/0007-search-only-scope-and-mcp.md)) |
+| Last updated | 2026-12-31 (1.0 conditions changed, remote in Canada added to SRCH-2, 1.2 to 1.4 planned); 2026-12-30 (releases defined: beta 0.9, 1.0 without saved searches and digests, 1.1 with them: [Roadmap](ROADMAP.md#releases)); 2026-12-30 (MCP access brought forward, with OAuth: [ADR-0009](../adr/0009-mcp-oauth-on-cloudflare.md); MCP-7 added); 2026-12-29 (industry filter held, SRCH-7 and SRCH-8 added); 2026-12-15 (scope narrowed to search only: [ADR-0007](../adr/0007-search-only-scope-and-mcp.md)) |
 | Related | [Roadmap](ROADMAP.md) · [Web app requirements](WEB_APP.md) · [Architecture](../engineering/ARCHITECTURE.md) · [Crawler spec](../engineering/CRAWLER.md) · [Company list](../engineering/COMPANY_LIST.md) · [ADRs](../adr/) |
 
 ## 1. Summary
@@ -178,7 +178,7 @@ The releases, with exit criteria in the [Roadmap](ROADMAP.md#releases):
 | Release | Target | What |
 |---|---|---|
 | Beta (0.9) | 2027-01-04 | Search only, for a **private beta** of 3 to 5 members. They send feedback to the person who invited them, or with the forms on GitHub ([beta guide](../BETA.md)). |
-| 1.0 | 2027-01-18 | Accurate listings, for up to 10 more members, once the exit criteria are met. Every P0 story except ALRT-1 to ALRT-4. |
+| 1.0 | 2027-01-18 | Accurate listings, for up to 10 members, once the exit criteria are met. Every P0 story except ALRT-1 to ALRT-4. |
 | 1.1 | 2027-02-15 | Saved searches and email digests (ALRT-1 to ALRT-4). The rest of the invite list joins. |
 | 1.2 | 2027-03-15 | More large employers, in Philadelphia, Vancouver and elsewhere. |
 | 1.3 | 2027-04-12 | Metro areas and counties; workplace and pay read from the posting text. |

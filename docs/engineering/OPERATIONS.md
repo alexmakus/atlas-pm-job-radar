@@ -111,7 +111,7 @@ Actions → **Nightly crawl** → **Run workflow**. It reads every board again; 
 ## 4. Monitoring
 
 - **Failure issues** (Live): "Nightly crawl failed" (label `crawl-health`), "Database migration failed", "Database backup failed", "Dependency audit failed". One open issue per title; later failures are added as comments. Close it when fixed. Written by `scripts/report-failure.sh`.
-- **Crawl health issue with the finer checks** (Planned): success rate under 97%, active roles down by more than 20%, one platform under 80%, a board failing five nights in a row ([CRAWLER §9](CRAWLER.md#9-health-checks-finalizer)). Today the job fails only when under 80% of boards could be read or a database write failed.
+- **Crawl health issue with the finer checks** (Planned): success rate under 97%, active roles down by more than 20%, one platform under 80%, a board failing five nights in a row ([CRAWLER §9](CRAWLER.md#9-health-checks)). Today the job fails only when under 80% of boards could be read or a database write failed.
 - **Admin status page** (Live; `/admin`, linked from an admin's account page): last run, board success by platform, roles opened/closed, failing boards, last 14 nights.
 - **Weekly metrics snapshot** (Planned): `data/stats/weekly.json` (counts only) would feed the PRD success metrics.
 

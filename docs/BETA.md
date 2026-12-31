@@ -41,4 +41,4 @@ What happens next: feedback becomes an issue labelled `feedback`. Wrong results 
 
 ## What we'd like from you
 
-Use it for your real search for two weeks, at least once a week. Opening to more people (release 1.0) depends on at least three of you doing that, and on what you report.
+Use it for your real search for two weeks, at least once a week. What you report decides what we fix before opening to more people (release 1.0).

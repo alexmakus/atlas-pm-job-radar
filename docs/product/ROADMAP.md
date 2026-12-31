@@ -18,7 +18,7 @@ gantt
     dateFormat  YYYY-MM-DD
     title Atlas PM Job Radar releases
     Beta (0.9), search only      :b, 2027-01-04, 14d
-    1.0, up to 10 more members   :milestone, 2027-01-18, 0d
+    1.0, up to 10 members        :milestone, 2027-01-18, 0d
     1.1, saved searches, digests :v11, 2027-01-18, 28d
     1.2, more large employers    :v12, 2027-02-15, 28d
     1.3, location and workplace  :v13, 2027-03-15, 28d
@@ -48,8 +48,9 @@ Exit criteria
 | 3 | Precision ≥ 95% on a fresh sample of 200 titles from production | not measured | [#68](https://github.com/alexmakus/atlas-pm-job-radar/issues/68) |
 | 4 | Bank titles get the right level; at least 50 of the 500 titles come from banks and insurers | 14 of 39 VP-level roles are from two banks | [#88](https://github.com/alexmakus/atlas-pm-job-radar/issues/88) |
 | 5 | "Canada, remote" is live in the place filter, and ≥ 95% of its roles in a hand check are open to people in Canada | at least 51 roles, no filter | [#87](https://github.com/alexmakus/atlas-pm-job-radar/issues/87) |
-| 6 | 3 nightly crawls in a row read ≥ 97% of boards | last four completed runs: 97.5% to 99.9% | [#68](https://github.com/alexmakus/atlas-pm-job-radar/issues/68) |
+| 6 | 3 nightly crawls in a row read ≥ 97% of boards | last four completed runs: 97.5% to 99.9%, two of them started by hand, so not yet three nights | [#68](https://github.com/alexmakus/atlas-pm-job-radar/issues/68) |
 | 7 | Search answers in under 1 second and the first load in under 2.5 seconds on the live site | measured locally only | [#60](https://github.com/alexmakus/atlas-pm-job-radar/issues/60) |
+| 8 | No role wrongly shown as closed, as reported by a member | none reported | [#68](https://github.com/alexmakus/atlas-pm-job-radar/issues/68) |
 
 **Goals, not conditions.** We keep adding employers, and 1.0 ships with what we have (owner, 2026-12-31).
 - The 114 employers waiting on Workday, 29 of them in Philadelphia: rerun the existing scan from GitHub in small batches. If Workday still refuses, stop and ask the owner ([#65](https://github.com/alexmakus/atlas-pm-job-radar/issues/65), [#82](https://github.com/alexmakus/atlas-pm-job-radar/issues/82)). On 2026-12-30: 754 companies, 28 Philadelphia employers.
@@ -128,7 +129,7 @@ These were planned for 2026-12-15 to 2027-01-04. They are not GitHub milestones;
 | M1 Company list | **Exit criteria not met:** 754 of 1,500 companies, 28 of 60 Philadelphia employers. Enrichment is thin (industry for 101 companies, no headquarters). Goals after 1.0, no longer a condition. |
 | M2 Crawler | Core live. **Exit criteria not met:** no labelled title set, and three nights at ≥ 97% not yet shown. No readers for SuccessFactors and Phenom (now in 1.2). The rest is carried into 1.0. |
 | M3 Web app | Built except the live-site checks. Google sign-in (P1) not built. |
-| M4 Alerts and quality | Quality badges and days open: done. Saved searches and digests: **not built, moved to 1.1.** Company page (P1): backlog. |
+| M4 Alerts and quality | Quality badges and days open: done. Saved searches and digests: **not built, moved to 1.1.** Company page (P1): moved to 1.4. |
 | M5 Private beta | Becomes Beta (0.9) and the 1.0 gate above. |
 
 ## M0 — Foundations (Dec 15–17)

@@ -14,7 +14,7 @@ An invite-only portal for **product-management roles** across the **United State
 | Doc | Purpose |
 |---|---|
 | [PRD](docs/product/PRD.md) | Problem, users, scope, requirements, success metrics |
-| [Roadmap](docs/product/ROADMAP.md) | Releases (beta, 1.0, 1.1) with exit criteria, and the backlog |
+| [Roadmap](docs/product/ROADMAP.md) | Releases (beta, 1.0 to 1.4) with exit criteria, and the backlog |
 | [Beta guide](docs/BETA.md) | For invited members: what works, what doesn't, how to send feedback |
 | [Security policy](SECURITY.md) | How to report a security problem privately |
 | [Architecture](docs/engineering/ARCHITECTURE.md) | System design, stack, free-tier budget |

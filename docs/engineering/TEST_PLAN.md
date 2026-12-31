@@ -40,7 +40,7 @@ Each milestone's exit criteria ([ROADMAP](../product/ROADMAP.md)) are checked in
 
 - Zero P0 bugs open for 5 days.
 - Classifier precision ≥ 95% on a fresh 200-title production sample.
-- Crawl success ≥ 97% on 5 consecutive nights.
+- Crawl success ≥ 97% on 3 consecutive nights.
 
 ## 6. Bug triage
 

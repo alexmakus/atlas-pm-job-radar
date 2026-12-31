@@ -5,7 +5,7 @@
 - **Claude (engineering):** writes specs and code, opens PRs, keeps docs current.
 
 ## Planning
-- Work is tracked as GitHub Issues grouped into the milestones **Beta (0.9)**, **1.0**, **1.1** and **Backlog** ([roadmap](docs/product/ROADMAP.md#releases)). `docs/STATUS.md` is the hand-over note between sessions, not the tracker: it links to the issues.
+- Work is tracked as GitHub Issues grouped into the milestones **Beta (0.9)**, **1.0** to **1.4** and **Backlog** ([roadmap](docs/product/ROADMAP.md#releases)). `docs/STATUS.md` is the hand-over note between sessions, not the tracker: it links to the issues.
 - New work gets an issue in a milestone before or with its PR, and the PR says `Closes #<issue>`. A release is done when the owner closes its gate issue.
 - Each issue references PRD story IDs (e.g. `SRCH-2`) and has acceptance criteria.
 - Labels:

@@ -161,7 +161,7 @@ Made by the owner on 2026-12-29.
 
 1. **Viewed roles** are dimmed, and remembered in the browser only ([ADR-0008](../adr/0008-viewing-history-in-browser.md)).
 2. **Industry filter** is held until most companies have an industry. This changes SRCH-2.
-3. **The map** is P1, straight after the beta.
+3. **The map** is P1, planned for 1.3 if time allows (changed 2026-12-31).
 4. **Default view** is all roles, newest first, with "New since your last visit" one click away.
 
 ## 9. Build order
