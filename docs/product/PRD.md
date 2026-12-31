@@ -4,7 +4,7 @@
 |---|---|
 | Status | Draft for review |
 | Owner | Product: repo owner · Build: Claude (AI pair) |
-| Last updated | 2026-12-30 (releases defined: beta 0.9, 1.0 without saved searches and digests, 1.1 with them: [Roadmap](ROADMAP.md#releases)); 2026-12-30 (MCP access brought forward, with OAuth: [ADR-0009](../adr/0009-mcp-oauth-on-cloudflare.md); MCP-7 added); 2026-12-29 (industry filter held, SRCH-7 and SRCH-8 added); 2026-12-15 (scope narrowed to search only: [ADR-0007](../adr/0007-search-only-scope-and-mcp.md)) |
+| Last updated | 2026-12-31 (1.0 conditions changed, remote in Canada added to SRCH-2, 1.2 to 1.4 planned); 2026-12-30 (releases defined: beta 0.9, 1.0 without saved searches and digests, 1.1 with them: [Roadmap](ROADMAP.md#releases)); 2026-12-30 (MCP access brought forward, with OAuth: [ADR-0009](../adr/0009-mcp-oauth-on-cloudflare.md); MCP-7 added); 2026-12-29 (industry filter held, SRCH-7 and SRCH-8 added); 2026-12-15 (scope narrowed to search only: [ADR-0007](../adr/0007-search-only-scope-and-mcp.md)) |
 | Related | [Roadmap](ROADMAP.md) · [Web app requirements](WEB_APP.md) · [Architecture](../engineering/ARCHITECTURE.md) · [Crawler spec](../engineering/CRAWLER.md) · [Company list](../engineering/COMPANY_LIST.md) · [ADRs](../adr/) |
 
 ## 1. Summary
@@ -100,7 +100,7 @@ Priority: **P0** = required for 1.0, or for 1.1 where the story says so · **P1*
 | ID | Story | Priority | Acceptance criteria |
 |---|---|---|---|
 | SRCH-1 | As a member, I see a list of open in-scope roles, newest first. | P0 | Shows title, company, location(s), remote/hybrid/onsite, level, first-seen date, employer-posted date if known, pay band if posted. |
-| SRCH-2 | I filter by level, family, country, region (US state / Canadian hub / Philly view), workplace type, company, pay floor, and posted-within. Industry is held until most companies have one. | P0 | Filters combine with AND. Results update in < 1 s at p95 for the full dataset. The URL encodes the filters so a search can be bookmarked or shared. |
+| SRCH-2 | I filter by level, family, country, region (US state / Canadian hub / Philly view / remote in Canada), workplace type, company, pay floor, and posted-within. Industry is held until most companies have one. | P0 | Filters combine with AND. Results update in < 1 s at p95 for the full dataset. The URL encodes the filters so a search can be bookmarked or shared. |
 | SRCH-3 | I search by keyword across title, company, and description. | P0 | Postgres full-text search with prefix matching; ranks title matches above description matches. |
 | SRCH-4 | I open a role to see details and go to the official posting. | P0 | Detail view shows the normalized fields, a description excerpt, and quality signals. "Apply" links to the employer's ATS URL, never to an aggregator. |
 | SRCH-5 | I see a company page with its open roles and hiring trend. | P1 | Open-role count by week for the last 12 weeks; median days-to-close. |
@@ -163,23 +163,26 @@ Deferred past v1 on 2026-12-15, then brought forward by the owner on 2026-12-30,
 
 | Metric | Target |
 |---|---|
-| Qualifying companies crawled | ≥ 1,500 (incl. ≥ 60 Greater Philadelphia employers). 1.0 needs ≥ 1,000, ≥ 45 in Greater Philadelphia and ≥ 50 hiring PMs in Metro Vancouver |
+| Qualifying companies crawled | ≥ 1,500 (incl. ≥ 60 Greater Philadelphia employers). No count is a condition for a release ([Roadmap](ROADMAP.md#releases)) |
 | Active in-scope roles | ≥ 4,000 US+CA at any time |
 | Enterprise-ATS share of roles | ≥ 30% of roles from Workday/Oracle/iCIMS/SuccessFactors/Radancy/Phenom |
 | Crawl success rate | ≥ 97% of boards per nightly run |
 | Classifier precision / recall | ≥ 95% / ≥ 90% |
-| Weekly active members | ≥ 60% of invited members |
+| Weekly active members | ≥ 60% of invited members. Not recorded today, and not a condition for a release |
 | Digest engagement | ≥ 40% of digests get at least one click (counted from release 1.1) |
 
 ## 9. Release plan
 
-Three releases, with exit criteria in the [Roadmap](ROADMAP.md#releases):
+The releases, with exit criteria in the [Roadmap](ROADMAP.md#releases):
 
 | Release | Target | What |
 |---|---|---|
 | Beta (0.9) | 2027-01-04 | Search only, for a **private beta** of 3 to 5 members. They send feedback to the person who invited them, or with the forms on GitHub ([beta guide](../BETA.md)). |
-| 1.0 | 2027-01-18 | The full invite list, once the beta exit criteria are met. Every P0 story except ALRT-1 to ALRT-4. |
-| 1.1 | 2027-02-15 | Saved searches and email digests (ALRT-1 to ALRT-4). |
+| 1.0 | 2027-01-18 | Accurate listings, for up to 10 members, once the exit criteria are met. Every P0 story except ALRT-1 to ALRT-4. |
+| 1.1 | 2027-02-15 | Saved searches and email digests (ALRT-1 to ALRT-4). The rest of the invite list joins. |
+| 1.2 | 2027-03-15 | More large employers, in Philadelphia, Vancouver and elsewhere. |
+| 1.3 | 2027-04-12 | Metro areas and counties; workplace and pay read from the posting text. |
+| 1.4 | 2027-05-10 | Company pages and hiring trends; guides for AI apps. |
 
 ## 10. Risks and mitigations
 
