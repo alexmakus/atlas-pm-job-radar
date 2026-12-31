@@ -2,24 +2,27 @@
 
 | | |
 |---|---|
-| Releases | **Beta (0.9)** Mon 2027-01-04 · **1.0** Mon 2027-01-18 · **1.1** Mon 2027-02-15 |
+| Releases | **Beta (0.9)** Mon 2027-01-04 · **1.0** Mon 2027-01-18 · **1.1** Mon 2027-02-15 · planned: **1.2** Mon 2027-03-15 · **1.3** Mon 2027-04-12 · **1.4** Mon 2027-05-10 |
 | Cadence | Thin vertical slices; one PR per issue; owner reviews each release |
-| Tracking | [GitHub milestones](https://github.com/alexmakus/atlas-pm-job-radar/milestones) `Beta (0.9)`, `1.0`, `1.1` and `Backlog`; one issue per piece of work; labels `area:*`, `P0`/`P1`/`P2`, `type:*`, `owner` |
-| Last updated | 2026-12-30 (releases defined and re-dated by the owner after the project review) |
+| Tracking | [GitHub milestones](https://github.com/alexmakus/atlas-pm-job-radar/milestones) `Beta (0.9)`, `1.0` to `1.4` and `Backlog`; one issue per piece of work; labels `area:*`, `P0`/`P1`/`P2`, `type:*`, `owner` |
+| Last updated | 2026-12-31 (the owner reviewed the plan for 1.0 to 1.4) |
 
 P1 items are cut first if a release slips. P0 items are never cut, only re-dated, and the re-dating is written here.
 
 ## Releases
 
-Decided by the owner on 2026-12-30. The build milestones M0 to M5 further down are the original plan, kept as the record of what was built and what wasn't.
+Beta, 1.0 and 1.1 were defined by the owner on 2026-12-30. On 2026-12-31 the owner took the employer counts and the active-member count out of the 1.0 conditions, split the invitations over 1.0 and 1.1, and put more employers (1.2) before location filters (1.3). The build milestones M0 to M5 further down are the original plan, kept as the record of what was built and what wasn't.
 
 ```mermaid
 gantt
     dateFormat  YYYY-MM-DD
     title Atlas PM Job Radar releases
     Beta (0.9), search only      :b, 2027-01-04, 14d
-    1.0, full invite list        :milestone, 2027-01-18, 0d
+    1.0, up to 10 more members   :milestone, 2027-01-18, 0d
     1.1, saved searches, digests :v11, 2027-01-18, 28d
+    1.2, more large employers    :v12, 2027-02-15, 28d
+    1.3, location and workplace  :v13, 2027-03-15, 28d
+    1.4, company pages, AI apps  :v14, 2027-04-12, 28d
 ```
 
 ### Beta (0.9): Mon 2027-01-04
@@ -35,39 +38,54 @@ Exit criteria (the beta opens when these hold)
 
 ### 1.0: Mon 2027-01-18
 
-**What it is:** the portal opens to the full invite list (under 25 people). 1.0 is every P0 story of the PRD **except ALRT-1 to ALRT-4**: AUTH-1, AUTH-2, AUTH-4, SRCH-1 to SRCH-4, SRCH-8, QUAL-1 to QUAL-5, ADM-1 and ADM-3, plus the AI-app access that is already live (MCP-2, 3, 5, 6, 7).
+**What it is:** accurate listings, and the first wave of invitations: up to 10 members. The rest of the invite list (under 25 people) joins at 1.1, when email gives them a reason to come back. 1.0 is every P0 story of the PRD **except ALRT-1 to ALRT-4**: AUTH-1, AUTH-2, AUTH-4, SRCH-1 to SRCH-4, SRCH-8, QUAL-1 to QUAL-5, ADM-1 and ADM-3, plus the AI-app access that is already live (MCP-2, 3, 5, 6, 7).
 
 Exit criteria
-| # | Criterion | Today (2026-12-30) | Issue |
+| # | Criterion | On 2026-12-31 | Issue |
 |---|---|---|---|
-| 1 | No P0 bug open for 5 days | no bug tracking before today | [#68](https://github.com/alexmakus/atlas-pm-job-radar/issues/68) |
-| 2 | At least 3 beta members active in each of 2 consecutive weeks | beta not open | [#68](https://github.com/alexmakus/atlas-pm-job-radar/issues/68) |
-| 3 | Labelled set of 500 titles in CI: precision ≥ 95%, recall ≥ 90%, level accuracy ≥ 90% | doesn't exist | [#64](https://github.com/alexmakus/atlas-pm-job-radar/issues/64) |
-| 4 | Precision ≥ 95% on a fresh sample of 200 titles from production | not measured | [#68](https://github.com/alexmakus/atlas-pm-job-radar/issues/68) |
-| 5 | 3 nightly crawls in a row read ≥ 97% of boards | 735 of 759 (96.8%) on the first full crawl | [#68](https://github.com/alexmakus/atlas-pm-job-radar/issues/68) |
-| 6 | ≥ 1,000 qualifying companies in the registry | 754 | [#65](https://github.com/alexmakus/atlas-pm-job-radar/issues/65) |
-| 7 | ≥ 45 Greater Philadelphia employers | 28 | [#66](https://github.com/alexmakus/atlas-pm-job-radar/issues/66) |
-| 8 | ≥ 50 employers with a PM role seen in Metro Vancouver | 16 | [#67](https://github.com/alexmakus/atlas-pm-job-radar/issues/67) |
-| 9 | Search answers in under 1 second and the first load in under 2.5 seconds on the live site | measured locally only | [#60](https://github.com/alexmakus/atlas-pm-job-radar/issues/60) |
+| 1 | No P0 bug open for 5 days | beta not open | [#68](https://github.com/alexmakus/atlas-pm-job-radar/issues/68) |
+| 2 | Labelled set of 500 titles in CI: precision ≥ 95%, recall ≥ 90%, level accuracy ≥ 90% | doesn't exist | [#64](https://github.com/alexmakus/atlas-pm-job-radar/issues/64) |
+| 3 | Precision ≥ 95% on a fresh sample of 200 titles from production | not measured | [#68](https://github.com/alexmakus/atlas-pm-job-radar/issues/68) |
+| 4 | Bank titles get the right level; at least 50 of the 500 titles come from banks and insurers | 14 of 39 VP-level roles are from two banks | [#88](https://github.com/alexmakus/atlas-pm-job-radar/issues/88) |
+| 5 | "Canada, remote" is live in the place filter, and ≥ 95% of its roles in a hand check are open to people in Canada | at least 51 roles, no filter | [#87](https://github.com/alexmakus/atlas-pm-job-radar/issues/87) |
+| 6 | 3 nightly crawls in a row read ≥ 97% of boards | last four completed runs: 97.5% to 99.9% | [#68](https://github.com/alexmakus/atlas-pm-job-radar/issues/68) |
+| 7 | Search answers in under 1 second and the first load in under 2.5 seconds on the live site | measured locally only | [#60](https://github.com/alexmakus/atlas-pm-job-radar/issues/60) |
 
-**Risk, stated plainly:** two weeks is the shortest time criterion 2 allows, and criteria 6 to 8 each need new employers found, scanned and, for Philadelphia, two new job-site readers. If they aren't met on 2027-01-18, the owner chooses between a later date and a lower number, and the choice is written here. The original targets of 1,500 companies and 60 Philadelphia employers stay as 90-day goals in [PRD §8](PRD.md#8-success-metrics-first-90-days).
+**Goals, not conditions.** We keep adding employers, and 1.0 ships with what we have (owner, 2026-12-31).
+- The 114 employers waiting on Workday, 29 of them in Philadelphia: rerun the existing scan from GitHub in small batches. If Workday still refuses, stop and ask the owner ([#65](https://github.com/alexmakus/atlas-pm-job-radar/issues/65), [#82](https://github.com/alexmakus/atlas-pm-job-radar/issues/82)). On 2026-12-30: 754 companies, 28 Philadelphia employers.
+- 25 employers with a PM role seen in Metro Vancouver, 16 on 2026-12-30 ([#67](https://github.com/alexmakus/atlas-pm-job-radar/issues/67)).
+- Links to the feedback form and the beta guide inside the site ([#89](https://github.com/alexmakus/atlas-pm-job-radar/issues/89)).
+
+Activity isn't recorded, and the number of active beta members is not a condition.
 
 ### 1.1: Mon 2027-02-15
 
 **What it is:** saved searches and email digests. ALRT-1 to ALRT-4 were P0 for the original M4 (Dec 28 to Jan 3) and were not built; on 2026-12-30 the owner moved them to after 1.0. They stay P0 for 1.1.
 
+- One row per job when the same title is posted once per location, before the digest ([#90](https://github.com/alexmakus/atlas-pm-job-radar/issues/90)).
 - Saved searches, up to 10 per member (ALRT-1, [#71](https://github.com/alexmakus/atlas-pm-job-radar/issues/71)).
 - Digest job, daily or weekly, one-click unsubscribe, daily email budget (ALRT-2 to 4, [#72](https://github.com/alexmakus/atlas-pm-job-radar/issues/72)).
+- The rest of the invite list joins once the digest works.
 - Saved searches from AI apps (MCP-4, P2, [#73](https://github.com/alexmakus/atlas-pm-job-radar/issues/73)).
 
 Exit criteria: a week of digests delivered to the owner with no duplicates; the email budget is never exceeded in tests; unsubscribe works from the email in one click.
+
+### 1.2 to 1.4 (planned)
+
+The order is decided; the dates are targets and can move with beta feedback.
+
+| Release | Target | What | Exit criteria |
+|---|---|---|---|
+| 1.2 The employers others miss | Mon 2027-03-15 | The rest of the waiting Workday employers, a SuccessFactors reader and Phenom only if still needed ([#66](https://github.com/alexmakus/atlas-pm-job-radar/issues/66)), a weekly search for new employers ([#92](https://github.com/alexmakus/atlas-pm-job-radar/issues/92)) | 3 nightly crawls in a row at ≥ 97% with the new employers. Goals, not conditions: 50 Vancouver employers, 60 in Philadelphia, 1,000 companies ([#91](https://github.com/alexmakus/atlas-pm-job-radar/issues/91)) |
+| 1.3 Near me, on my terms | Mon 2027-04-12 | Metro areas, Philadelphia counties, the map if time allows ([#93](https://github.com/alexmakus/atlas-pm-job-radar/issues/93)); workplace and pay read from the posting text ([#94](https://github.com/alexmakus/atlas-pm-job-radar/issues/94)) | 90% of places right in a sample of 200; 95% right on workplace read from text; at most 30% of roles without a workplace (52% on 2026-12-30) |
+| 1.4 Is it worth applying? | Mon 2027-05-10 | Company pages, repost history, what changed ([#95](https://github.com/alexmakus/atlas-pm-job-radar/issues/95)); AI-app guides and a trial filter for AI product roles ([#96](https://github.com/alexmakus/atlas-pm-job-radar/issues/96)) | Company figures match a hand count for 20 employers; Claude and ChatGPT both complete the guided prompts |
 
 ### Where every P0 story stands
 
 | Stories | Release | State |
 |---|---|---|
 | AUTH-1, AUTH-2, AUTH-4 | Beta | built; live checks in [#60](https://github.com/alexmakus/atlas-pm-job-radar/issues/60) |
-| SRCH-1 to SRCH-4, SRCH-8 | Beta | built |
+| SRCH-1 to SRCH-4, SRCH-8 | Beta | built; the "Canada, remote" place comes in 1.0 ([#87](https://github.com/alexmakus/atlas-pm-job-radar/issues/87)) |
 | QUAL-1 to QUAL-5 | Beta | built |
 | ADM-1 | Beta | built |
 | ADM-3 | Beta | partly: a failed crawl opens an issue, and the crawl fails when over 20% of roles close in one night. The finer checks are Planned ([OPERATIONS §4](../engineering/OPERATIONS.md#4-monitoring)) |
@@ -91,12 +109,12 @@ Not committed to a date. The list lives in the [`Backlog` milestone](https://git
 | Decision | Issue |
 |---|---|
 | The candidate list derived from Tolara Atlas, and ADR-0001 | [#81](https://github.com/alexmakus/atlas-pm-job-radar/issues/81) |
-| Workday from several addresses, and iCIMS `in_iframe=1` | [#82](https://github.com/alexmakus/atlas-pm-job-radar/issues/82) |
+| Workday from several addresses or another computer (only if small batches from GitHub fail), and iCIMS `in_iframe=1` | [#82](https://github.com/alexmakus/atlas-pm-job-radar/issues/82) |
 | Cloudflare preview comments show the account's subdomain | [#83](https://github.com/alexmakus/atlas-pm-job-radar/issues/83) |
 | A takedown: delete roles at once, or close them (today: closed, deleted after 180 days) | [#84](https://github.com/alexmakus/atlas-pm-job-radar/issues/84) |
 | Encrypted backups as artifacts of a public repo | [#85](https://github.com/alexmakus/atlas-pm-job-radar/issues/85) |
 
-**Also there:** restore rehearsal on a hosted project ([#69](https://github.com/alexmakus/atlas-pm-job-radar/issues/69), in 1.0 as P1), Capital One's office lists ([#70](https://github.com/alexmakus/atlas-pm-job-radar/issues/70), in 1.0 as P1), and the web plan's steps 10 to 14 ([#80](https://github.com/alexmakus/atlas-pm-job-radar/issues/80)).
+**Also there:** restore rehearsal on a hosted project ([#69](https://github.com/alexmakus/atlas-pm-job-radar/issues/69), in 1.0 as P1), Capital One's office lists ([#70](https://github.com/alexmakus/atlas-pm-job-radar/issues/70), in 1.0 as P1), and Google sign-in and the admin page for invites ([#80](https://github.com/alexmakus/atlas-pm-job-radar/issues/80)).
 
 ---
 
@@ -107,8 +125,8 @@ These were planned for 2026-12-15 to 2027-01-04. They are not GitHub milestones;
 | Milestone | State on 2026-12-30 |
 |---|---|
 | M0 Foundations | Done. |
-| M1 Company list | **Exit criteria not met:** 754 of 1,500 companies, 28 of 60 Philadelphia employers. Enrichment is thin (industry for 101 companies, no headquarters). Carried into 1.0 with new numbers. |
-| M2 Crawler | Core live. **Exit criteria not met:** no labelled title set, and three nights at ≥ 97% not yet shown. No readers for SuccessFactors and Phenom. Carried into 1.0. |
+| M1 Company list | **Exit criteria not met:** 754 of 1,500 companies, 28 of 60 Philadelphia employers. Enrichment is thin (industry for 101 companies, no headquarters). Goals after 1.0, no longer a condition. |
+| M2 Crawler | Core live. **Exit criteria not met:** no labelled title set, and three nights at ≥ 97% not yet shown. No readers for SuccessFactors and Phenom (now in 1.2). The rest is carried into 1.0. |
 | M3 Web app | Built except the live-site checks. Google sign-in (P1) not built. |
 | M4 Alerts and quality | Quality badges and days open: done. Saved searches and digests: **not built, moved to 1.1.** Company page (P1): backlog. |
 | M5 Private beta | Becomes Beta (0.9) and the 1.0 gate above. |
@@ -189,17 +207,17 @@ Activities
 Beta exit criteria (gate for the full invite list)
 - No P0 bugs open for 5 days.
 - Classifier precision ≥ 95% on a fresh 200-title sample drawn from production.
-- ≥ 3 beta members active in each of 2 consecutive weeks.
+- ≥ 3 beta members active in each of 2 consecutive weeks. (Dropped by the owner on 2026-12-31.)
 
 ---
 
-## After 1.1 (ideas, not committed)
+## After 1.4 (ideas, not committed)
 
 | Theme | Ideas |
 |---|---|
-| Coverage | More Phenom/Radancy employers; Canada employers on enterprise ATSes; a per-company "request a company" form. |
+| Coverage | More Radancy employers; Canada employers on enterprise ATSes; a per-company "request a company" form. |
 | Signals | Pay transparency coverage by state; employer response-time crowdsourcing among members; reposting-pattern scoring per company. |
-| MCP | The read-only server with OAuth sign-in was brought forward (PRD §6.4, ADR-0009). Later: tools for saved searches once they exist, company trends, Philly-view summaries. |
-| Experience | Metro areas, filter counts and the map (SRCH-7), what changed: [web app plan](../engineering/WEB_PLAN.md) steps 10 to 14, after 1.0 ([#80](https://github.com/alexmakus/atlas-pm-job-radar/issues/80)). Admin page for invites (if not shipped as P1). |
+| MCP | The read-only server with OAuth sign-in was brought forward (PRD §6.4, ADR-0009). Later: company trends, Philly-view summaries. |
+| Experience | Google sign-in and an admin page for invites ([#80](https://github.com/alexmakus/atlas-pm-job-radar/issues/80)). |
 | Platform | iOS app sharing the same back end; push notifications. |
 | Scale | Paid tiers if membership grows beyond free limits (see ARCHITECTURE §6 upgrade path). |

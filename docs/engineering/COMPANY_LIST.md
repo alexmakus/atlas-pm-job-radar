@@ -93,8 +93,10 @@ collect candidates → normalize & dedupe by (platform, token) and by domain
 
 ## 7. Quality targets
 
-- For 1.0 ([Roadmap](../product/ROADMAP.md#10-mon-2027-01-18)): ≥ 1,000 qualifying companies; ≥ 45 Greater Philadelphia employers; ≥ 50 employers with a PM role seen in Metro Vancouver. On 2026-12-30: 754, 28 and 16.
-- Within 90 days of 1.0: ≥ 1,500 qualifying companies; ≥ 60 Greater Philadelphia employers.
+- These counts are goals; none of them holds up a release ([Roadmap](../product/ROADMAP.md#10-mon-2027-01-18), owner's decision of 2026-12-31).
+- For 1.0: 25 employers with a PM role seen in Metro Vancouver, and as many of the waiting Workday employers as we can read. On 2026-12-30: 754 companies, 28 Greater Philadelphia employers, 16 in Vancouver.
+- For 1.2: 1,000 companies, 60 Greater Philadelphia employers, 50 in Vancouver.
+- Within 90 days of 1.0: ≥ 1,500 qualifying companies.
 - ≥ 25% of companies on enterprise ATSes (Workday, Oracle, iCIMS, SuccessFactors, Phenom, Radancy).
 - ≤ 2% of registry rows with an unresolved name (`needs_review`).
 - Every active row has had a successful fetch in the last 72 h.

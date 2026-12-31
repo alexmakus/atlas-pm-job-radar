@@ -1,6 +1,6 @@
 # Status and next steps
 
-Last updated 2026-12-30. This is the handoff between work sessions: read it first, and update it in the same PR as the work.
+Last updated 2026-12-31. This is the handoff between work sessions: read it first, and update it in the same PR as the work.
 
 ## Where things stand
 - **Crawler (M0, M2 core): live.** `crawl.yml` runs nightly at 06:23 UTC (GitHub often starts it hours late). The first full crawl, on 2026-12-28, read 735 of 759 boards in full and found 2,344 open roles.
@@ -42,18 +42,21 @@ Built on 2026-12-30, ahead of the original plan, at the owner's request ([ADR-00
 - Use the site on a real iPhone: the tests only use Chrome. Drag the pay slider there. Try VoiceOver on the list, the filters and a role.
 
 ## Plan and tracking
-Decided by the owner on 2026-12-30; the full text is in the [Roadmap](product/ROADMAP.md#releases).
+Decided by the owner on 2026-12-30 and 31; the full text is in the [Roadmap](product/ROADMAP.md#releases).
 
 | Release | Target | What | Open work |
 |---|---|---|---|
 | Beta (0.9) | 2027-01-04 | Search only, 3 to 5 invited PMs | [milestone](https://github.com/alexmakus/atlas-pm-job-radar/milestone/2) |
-| 1.0 | 2027-01-18 | Full invite list. Needs the beta exit checks, the labelled title set, 1,000 companies, 45 Philadelphia employers, 50 employers hiring PMs in Vancouver | [milestone](https://github.com/alexmakus/atlas-pm-job-radar/milestone/3) |
-| 1.1 | 2027-02-15 | Saved searches and email digests (ALRT-1 to 4) | [milestone](https://github.com/alexmakus/atlas-pm-job-radar/milestone/4) |
+| 1.0 | 2027-01-18 | Up to 10 more members. Needs the beta exit checks, the labelled title set, correct bank levels and the "Canada, remote" filter | [milestone](https://github.com/alexmakus/atlas-pm-job-radar/milestone/3) |
+| 1.1 | 2027-02-15 | Saved searches and email digests (ALRT-1 to 4); the rest of the invite list | [milestone](https://github.com/alexmakus/atlas-pm-job-radar/milestone/4) |
+| 1.2 | 2027-03-15 | More large employers | [milestone](https://github.com/alexmakus/atlas-pm-job-radar/milestone/5) |
+| 1.3 | 2027-04-12 | Metro areas, workplace and pay from the text | [milestone](https://github.com/alexmakus/atlas-pm-job-radar/milestone/6) |
+| 1.4 | 2027-05-10 | Company pages, AI-app guides | [milestone](https://github.com/alexmakus/atlas-pm-job-radar/milestone/7) |
 | Backlog | none | Minor review findings, decisions waiting for the owner, ideas | [milestone](https://github.com/alexmakus/atlas-pm-job-radar/milestone/1) |
 
 - **GitHub issues are the tracker.** This file is the hand-over note. When you finish or find work, close or open the issue, and keep here only what the next session must know.
-- **Next, in order:** the owner's approval gate on 2026-12-31 ([#61](https://github.com/alexmakus/atlas-pm-job-radar/issues/61)), the live-site checks (#60), rotating the keys (#62), inviting the beta members (#63). In parallel, agents start the 1.0 work that takes longest: the title set (#64) and the employers for Philadelphia and Vancouver (#66, #67).
-- **1.0 is tight.** On 2026-12-30: 754 of 1,000 companies, 28 of 45 Philadelphia employers, 16 of 50 Vancouver employers. Report the three numbers here after each scan.
+- **Next, in order:** the owner's approval gate on 2026-12-31 ([#61](https://github.com/alexmakus/atlas-pm-job-radar/issues/61)), the live-site checks (#60), rotating the keys (#62), inviting the beta members (#63). In parallel, agents start the 1.0 work that takes longest: the title set (#64) with the bank levels (#88), the "Canada, remote" filter (#87, needs a migration) and the waiting Workday employers in small batches from GitHub (#65).
+- **Employer counts don't hold up 1.0** (owner, 2026-12-31): keep adding, ship with what we have. On 2026-12-30: 754 companies, 28 Philadelphia employers, 16 Vancouver employers (goal 25). Report the three numbers here after each scan.
 - **For beta members:** the [beta guide](BETA.md), the issue forms and [SECURITY.md](../SECURITY.md). GitHub's private vulnerability reporting is on since 2026-12-30.
 - Still open from the review, as issues: findings 22 to 27 (#74 to #79) and five decisions for the owner (#81 to #85).
 
@@ -79,7 +82,7 @@ These need the owner's GitHub account; the steps are in [OPERATIONS §6 to §8](
 
 ## Known gaps
 - **Capital One** (about 245 PM roles): only 25 get their full office list each night; the rest show the main office, so some Wilmington and Philadelphia roles are missing from the Philadelphia view. Fix: look up a different 25 each night and have `ingest_board` keep locations found on earlier nights (needs a migration).
-- **Workday** refuses many requests from GitHub's servers. The first two full crawls skipped 18 and 19 of its 36 boards. Since 2026-12-29 the crawl tries throttled boards once more at the end; after the next crawl, check "Not reached" for Workday on the crawl status page. About 120 employers wait in `data/seeds/boards.csv`. Idea to test: run that scan from the owner's computer, within the crawling policy.
+- **Workday** refuses many requests from GitHub's servers. The first two full crawls skipped 18 and 19 of its 36 boards. Since 2026-12-29 the crawl tries throttled boards once more at the end; after the next crawl, check "Not reached" for Workday on the crawl status page. About 120 employers wait in `data/seeds/boards.csv`. Next: rerun that scan from GitHub in small batches (#65). Only if that fails, ask the owner about running it from another computer (#82).
 - **No readers yet** for Phenom and SAP SuccessFactors (about 29 employers, many in the Philadelphia area).
 - **Old Supabase keys stop working in early 2027.** The site already uses the new publishable key. Check that the GitHub secret `SUPABASE_SERVICE_ROLE_KEY` holds a new secret key (`sb_secret_...`), not an old one (`eyJ...`), or the nightly crawl will fail. The crawler accepts both.
 - **Labelled title set** and its CI gate ([TEST_PLAN §3](engineering/TEST_PLAN.md)) don't exist yet. Required for 1.0 (#64).
