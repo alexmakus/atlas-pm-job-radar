@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Report a security problem (private)
+    url: https://github.com/alexmakus/atlas-pm-job-radar/security/advisories/new
+    about: Not in a public issue, please. Only the owner can read this form. See SECURITY.md
   - name: Employer removal request
     url: https://github.com/alexmakus/atlas-pm-job-radar/issues/new?labels=removal-request&title=Removal%20request:%20
     about: Ask us to stop listing your company's roles (honoured within 7 days)

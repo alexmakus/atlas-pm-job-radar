@@ -107,7 +107,7 @@ P0 = needed for the beta · P1 = next · P2 = later.
 | WEB-14 | "What changed": roles added and closed since your last visit | P1 | new |
 | WEB-15 | Pay compared with other open roles at the same level and currency, only when at least 3 of them post pay: a sentence, and a dashed line on the pay scale at their median | P1 | new |
 | WEB-16 | Roles you've opened are dimmed, in this browser only, and can be forgotten ([ADR-0008](../adr/0008-viewing-history-in-browser.md)) | P1 | new |
-| WEB-17 | Save, rename, delete and run saved searches; set the digest to weekly, daily or off | P0 in M4 | ALRT-1 to 3 |
+| WEB-17 | Save, rename, delete and run saved searches; set the digest to weekly, daily or off | P0 in 1.1 | ALRT-1 to 3 |
 | WEB-18 | Company page | P1 | SRCH-5 |
 | WEB-19 | Crawl status page | P0 | ADM-1 |
 | WEB-20 | Light and dark themes, following the device | P1 | new |
