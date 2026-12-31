@@ -4,12 +4,12 @@
 |---|---|
 | Status | Draft for review |
 | Owner | Product: repo owner · Build: Claude (AI pair) |
-| Last updated | 2026-12-30 (MCP access brought forward, with OAuth: [ADR-0009](../adr/0009-mcp-oauth-on-cloudflare.md); MCP-7 added); 2026-12-29 (industry filter held, SRCH-7 and SRCH-8 added); 2026-12-15 (scope narrowed to search only: [ADR-0007](../adr/0007-search-only-scope-and-mcp.md)) |
+| Last updated | 2026-12-30 (releases defined: beta 0.9, 1.0 without saved searches and digests, 1.1 with them: [Roadmap](ROADMAP.md#releases)); 2026-12-30 (MCP access brought forward, with OAuth: [ADR-0009](../adr/0009-mcp-oauth-on-cloudflare.md); MCP-7 added); 2026-12-29 (industry filter held, SRCH-7 and SRCH-8 added); 2026-12-15 (scope narrowed to search only: [ADR-0007](../adr/0007-search-only-scope-and-mcp.md)) |
 | Related | [Roadmap](ROADMAP.md) · [Web app requirements](WEB_APP.md) · [Architecture](../engineering/ARCHITECTURE.md) · [Crawler spec](../engineering/CRAWLER.md) · [Company list](../engineering/COMPANY_LIST.md) · [ADRs](../adr/) |
 
 ## 1. Summary
 
-Atlas PM Job Radar is an **invite-only web app**. It shows open product-management roles across the **United States and Canada's main tech hubs**, with a dedicated **Greater Philadelphia** view. Data comes from our own crawler, which reads employers' applicant tracking systems (ATS) directly. Members can search and filter roles, save searches that trigger email digests, and search the same data from their own AI app through a read-only **MCP server**. The portal is a search product only: it holds no record of anyone's applications. Each role carries quality signals: a true first-posted date, days open, and repost and ghost-job flags.
+Atlas PM Job Radar is an **invite-only web app**. It shows open product-management roles across the **United States and Canada's main tech hubs**, with a dedicated **Greater Philadelphia** view. Data comes from our own crawler, which reads employers' applicant tracking systems (ATS) directly. Members can search and filter roles, save searches that trigger email digests (from release 1.1), and search the same data from their own AI app through a read-only **MCP server**. The portal is a search product only: it holds no record of anyone's applications. Each role carries quality signals: a true first-posted date, days open, and repost and ghost-job flags.
 
 ## 2. Problem
 
@@ -26,7 +26,7 @@ Senior and mid-level PMs looking for work hit the same problems:
 - G1. Broad, de-duplicated coverage of PM roles at qualifying US and Canada companies, including enterprise ATSes.
 - G2. Trustworthy freshness: every role shows a first-seen date. Where the ATS exposes it, it also shows the employer's own publish date.
 - G3. A Greater Philadelphia view that is accurate by county.
-- G4. A daily or weekly email digest of new roles matching each member's saved searches.
+- G4. A daily or weekly email digest of new roles matching each member's saved searches. **Release 1.1**, not 1.0.
 - G5. Read-only access over MCP, so members can search from the AI app of their choice.
 - G6. Runs at **$0/month** on free tiers for up to 25 members.
 
@@ -85,7 +85,7 @@ How the list is built and maintained is in [COMPANY_LIST.md](../engineering/COMP
 
 ## 6. User stories and requirements
 
-Priority: **P0** = required for v1 launch · **P1** = v1 if time allows · **P2** = later.
+Priority: **P0** = required for 1.0, or for 1.1 where the story says so · **P1** = if time allows · **P2** = later. "v1" in this document means the product through release 1.1; the releases are defined in the [Roadmap](ROADMAP.md#releases).
 
 ### 6.1 Access and accounts
 | ID | Story | Priority | Acceptance criteria |
@@ -108,12 +108,13 @@ Priority: **P0** = required for v1 launch · **P1** = v1 if time allows · **P2*
 | SRCH-8 | I see what is new since my last visit. | P0 | One click shows only new roles. The last visit is kept in the browser only ([ADR-0008](../adr/0008-viewing-history-in-browser.md)). |
 
 ### 6.3 Saved searches and alerts
+Moved from 1.0 to **release 1.1** by the owner on 2026-12-30. Until then members use "New since your last visit" (SRCH-8) or their AI app.
 | ID | Story | Priority | Acceptance criteria |
 |---|---|---|---|
-| ALRT-1 | I save the current filters as a named search. | P0 | Up to 10 saved searches per member. |
-| ALRT-2 | I receive a digest email of roles first seen since my last digest that match any of my saved searches. | P0 | Daily or weekly, per member (default weekly, Monday). Sent ~07:00 ET. Contains no role twice. Empty digests are not sent. |
-| ALRT-3 | I pause or unsubscribe from digests in one click. | P0 | One-click unsubscribe link in every email; also a settings toggle. |
-| ALRT-4 | Total email volume stays within the provider's free daily cap. | P0 | Digest sender enforces a daily budget that leaves headroom for sign-in emails ([ARCHITECTURE §6](../engineering/ARCHITECTURE.md#6-free-tier-budget)). |
+| ALRT-1 | I save the current filters as a named search. | P0 in 1.1 | Up to 10 saved searches per member. |
+| ALRT-2 | I receive a digest email of roles first seen since my last digest that match any of my saved searches. | P0 in 1.1 | Daily or weekly, per member (default weekly, Monday). Sent ~07:00 ET. Contains no role twice. Empty digests are not sent. |
+| ALRT-3 | I pause or unsubscribe from digests in one click. | P0 in 1.1 | One-click unsubscribe link in every email; also a settings toggle. |
+| ALRT-4 | Total email volume stays within the provider's free daily cap. | P0 in 1.1 | Digest sender enforces a daily budget that leaves headroom for sign-in emails ([ARCHITECTURE §6](../engineering/ARCHITECTURE.md#6-free-tier-budget)). |
 
 ### 6.4 Programmatic access (MCP)
 Deferred past v1 on 2026-12-15, then brought forward by the owner on 2026-12-30, with OAuth sign-in in place of personal tokens so that more AI apps can connect ([ADR-0009](../adr/0009-mcp-oauth-on-cloudflare.md)).
@@ -162,17 +163,23 @@ Deferred past v1 on 2026-12-15, then brought forward by the owner on 2026-12-30,
 
 | Metric | Target |
 |---|---|
-| Qualifying companies crawled | ≥ 1,500 (incl. ≥ 60 Greater Philadelphia employers) |
+| Qualifying companies crawled | ≥ 1,500 (incl. ≥ 60 Greater Philadelphia employers). 1.0 needs ≥ 1,000, ≥ 45 in Greater Philadelphia and ≥ 50 hiring PMs in Metro Vancouver |
 | Active in-scope roles | ≥ 4,000 US+CA at any time |
 | Enterprise-ATS share of roles | ≥ 30% of roles from Workday/Oracle/iCIMS/SuccessFactors/Radancy/Phenom |
 | Crawl success rate | ≥ 97% of boards per nightly run |
 | Classifier precision / recall | ≥ 95% / ≥ 90% |
 | Weekly active members | ≥ 60% of invited members |
-| Digest engagement | ≥ 40% of digests get at least one click |
+| Digest engagement | ≥ 40% of digests get at least one click (counted from release 1.1) |
 
 ## 9. Release plan
 
-v1 ships to a **private beta** of 3–5 members, then to the full invite list once the beta exit criteria in the [Roadmap](ROADMAP.md) are met.
+Three releases, with exit criteria in the [Roadmap](ROADMAP.md#releases):
+
+| Release | Target | What |
+|---|---|---|
+| Beta (0.9) | 2027-01-04 | Search only, for a **private beta** of 3 to 5 members. They send feedback to the person who invited them, or with the forms on GitHub ([beta guide](../BETA.md)). |
+| 1.0 | 2027-01-18 | The full invite list, once the beta exit criteria are met. Every P0 story except ALRT-1 to ALRT-4. |
+| 1.1 | 2027-02-15 | Saved searches and email digests (ALRT-1 to ALRT-4). |
 
 ## 10. Risks and mitigations
 

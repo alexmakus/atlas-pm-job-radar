@@ -80,3 +80,6 @@ We don't collect resumes, applications, application statuses or notes, phone num
 | Malicious PR from a fork changes workflows to exfiltrate secrets | Secrets aren't exposed to fork PR workflows; `pull_request_target` isn't used; a fork PR can't merge itself (only people with write access can merge or turn on auto-merge) |
 | A harmful change to workflows, migrations or deploy config merges without the owner seeing it | **Partly open.** `main` needs a PR, three passing checks (lint/test/build, database tests, browser tests) and an up-to-date branch. No approval is required and PRs auto-merge. `.github/CODEOWNERS` names the owner for these paths but isn't enforced, because agents open PRs with the owner's account. Until agents have their own identity ([OPERATIONS §8](OPERATIONS.md#8-make-owner-review-binding)): migration PRs wait for the owner's OK by rule, titles carry `[migration]` / `[workflow]`, and any merge can be reverted |
 | Crawler or `get_posting` abused to hit third parties | Targets only from the reviewed registry; an AI app sends a role's number, never an address; `get_posting` follows no redirects and reads at most 2 MB; rate limits per address, member and job system |
+
+## Reporting a problem
+Security problems are reported privately through GitHub's private vulnerability reporting, on since 2026-12-30: [SECURITY.md](../../SECURITY.md).

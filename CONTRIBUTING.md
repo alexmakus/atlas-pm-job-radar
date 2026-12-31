@@ -5,12 +5,14 @@
 - **Claude (engineering):** writes specs and code, opens PRs, keeps docs current.
 
 ## Planning
-- Work is tracked as GitHub Issues grouped into **Milestones M0–M5** ([roadmap](docs/product/ROADMAP.md)).
+- Work is tracked as GitHub Issues grouped into the milestones **Beta (0.9)**, **1.0**, **1.1** and **Backlog** ([roadmap](docs/product/ROADMAP.md#releases)). `docs/STATUS.md` is the hand-over note between sessions, not the tracker: it links to the issues.
+- New work gets an issue in a milestone before or with its PR, and the PR says `Closes #<issue>`. A release is done when the owner closes its gate issue.
 - Each issue references PRD story IDs (e.g. `SRCH-2`) and has acceptance criteria.
 - Labels:
-  - `area:crawler`, `area:web`, `area:db`, `area:jobs`, `area:data`, `area:docs`
+  - `area:crawler`, `area:web`, `area:db`, `area:jobs`, `area:data`, `area:docs`, `area:ops`, `area:mcp`
   - `P0`, `P1`, `P2`
-  - `type:feature`, `type:bug`, `type:chore`
+  - `type:feature`, `type:bug`, `type:chore`, `type:decision` (waits for the owner to decide)
+  - `owner` (needs the owner's own hands or account), `feedback` (from a beta member), `removal-request` (from an employer)
   - `crawl-health` (made by `crawl.yml` the first time a crawl fails)
 - Significant technical decisions get an ADR in `docs/adr/`.
 

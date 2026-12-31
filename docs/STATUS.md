@@ -41,10 +41,21 @@ Built on 2026-12-30, ahead of the original plan, at the owner's request ([ADR-00
 - Ask for a sign-in link as an existing member, and stay signed in over the coming weeks (AUTH-2 promises 30 days).
 - Use the site on a real iPhone: the tests only use Chrome. Drag the pay slider there. Try VoiceOver on the list, the filters and a role.
 
-The beta target is 2027-01-04. A search-only beta is realistic; digests (M4) can follow.
+## Plan and tracking
+Decided by the owner on 2026-12-30; the full text is in the [Roadmap](product/ROADMAP.md#releases).
 
-## Next: open the beta, then saved searches
-After the live checks above, the beta can open. Then follow the [web app plan](engineering/WEB_PLAN.md) from step 8 (saved searches). The requirements and mockups are in [WEB_APP.md](product/WEB_APP.md).
+| Release | Target | What | Open work |
+|---|---|---|---|
+| Beta (0.9) | 2027-01-04 | Search only, 3 to 5 invited PMs | [milestone](https://github.com/alexmakus/atlas-pm-job-radar/milestone/2) |
+| 1.0 | 2027-01-18 | Full invite list. Needs the beta exit checks, the labelled title set, 1,000 companies, 45 Philadelphia employers, 50 employers hiring PMs in Vancouver | [milestone](https://github.com/alexmakus/atlas-pm-job-radar/milestone/3) |
+| 1.1 | 2027-02-15 | Saved searches and email digests (ALRT-1 to 4) | [milestone](https://github.com/alexmakus/atlas-pm-job-radar/milestone/4) |
+| Backlog | none | Minor review findings, decisions waiting for the owner, ideas | [milestone](https://github.com/alexmakus/atlas-pm-job-radar/milestone/1) |
+
+- **GitHub issues are the tracker.** This file is the hand-over note. When you finish or find work, close or open the issue, and keep here only what the next session must know.
+- **Next, in order:** the owner's approval gate on 2026-12-31 ([#61](https://github.com/alexmakus/atlas-pm-job-radar/issues/61)), the live-site checks (#60), rotating the keys (#62), inviting the beta members (#63). In parallel, agents start the 1.0 work that takes longest: the title set (#64) and the employers for Philadelphia and Vancouver (#66, #67).
+- **1.0 is tight.** On 2026-12-30: 754 of 1,000 companies, 28 of 45 Philadelphia employers, 16 of 50 Vancouver employers. Report the three numbers here after each scan.
+- **For beta members:** the [beta guide](BETA.md), the issue forms and [SECURITY.md](../SECURITY.md). GitHub's private vulnerability reporting is on since 2026-12-30.
+- Still open from the review, as issues: findings 22 to 27 (#74 to #79) and five decisions for the owner (#81 to #85).
 
 ## Check after the next nightly crawl
 Expect about 2,500 open roles and about 34 at VP level. Many more should have pay than the 1,150 expected before: since 2026-12-30 the crawler reads Ashby's salary field. On 61 of the 336 Ashby boards, roles with pay went from 26 to 91 of 130. Note the new total here. Roles that the new rules exclude close only after two complete crawls have missed them.
@@ -63,7 +74,7 @@ Expect about 2,500 open roles and about 34 at VP level. Many more should have pa
 These need the owner's GitHub account; the steps are in [OPERATIONS §6 to §8](engineering/OPERATIONS.md).
 - **Backups are live** (2026-12-30): the passphrase is set and two backups by hand succeeded. Still to do: rehearse a restore on a hosted throwaway project; so far it was rehearsed on a local database only.
 - **Production keys are no longer readable from branches** (2026-12-30): they live in the `production` environment, limited to `main`, and the repository-level copies are deleted. Still to do: rotate the service key, and the database password if it wasn't reset that day, because the old values were readable from branches before.
-- **Nothing makes a person look at a PR before it merges.** `CODEOWNERS` is in place but GitHub can't enforce it while agents and the owner share one account.
+- **Nothing makes a person look at a PR before it merges.** `CODEOWNERS` is in place but GitHub can't enforce it while agents and the owner share one account. The owner starts on this on 2026-12-31 (#61).
 - Not run on GitHub yet: the backup, the failure issues (crawl, migration, backup, weekly audit), the two-job company scan and the migration dry run.
 
 ## Known gaps
@@ -71,7 +82,7 @@ These need the owner's GitHub account; the steps are in [OPERATIONS §6 to §8](
 - **Workday** refuses many requests from GitHub's servers. The first two full crawls skipped 18 and 19 of its 36 boards. Since 2026-12-29 the crawl tries throttled boards once more at the end; after the next crawl, check "Not reached" for Workday on the crawl status page. About 120 employers wait in `data/seeds/boards.csv`. Idea to test: run that scan from the owner's computer, within the crawling policy.
 - **No readers yet** for Phenom and SAP SuccessFactors (about 29 employers, many in the Philadelphia area).
 - **Old Supabase keys stop working in early 2027.** The site already uses the new publishable key. Check that the GitHub secret `SUPABASE_SERVICE_ROLE_KEY` holds a new secret key (`sb_secret_...`), not an old one (`eyJ...`), or the nightly crawl will fail. The crawler accepts both.
-- **Labelled title set** and its CI gate ([TEST_PLAN §3](engineering/TEST_PLAN.md)) don't exist yet.
+- **Labelled title set** and its CI gate ([TEST_PLAN §3](engineering/TEST_PLAN.md)) don't exist yet. Required for 1.0 (#64).
 - **Cities** are only recognised in Greater Philadelphia. Elsewhere `role_locations` has the state and the raw text. Plan step 10 adds metro areas.
 - **Industry** is filled in for 101 of 754 companies, so an industry filter would hide most roles.
 - **Headquarters** aren't filled in for any company, so `philly_remote` relies on the hand-curated flag.

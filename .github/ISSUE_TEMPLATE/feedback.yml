@@ -1,0 +1,18 @@
+name: Beta feedback
+description: For invited members. Tell us what was wrong, confusing or missing
+labels: ["feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: "This page is public. Leave out anything personal, and don't mention your own applications. Security problems go to the private form instead (see SECURITY.md)."
+  - type: dropdown
+    id: kind
+    attributes: { label: What is it about, options: ["A role that is wrong or shouldn't be listed", "A missing company or role", "Search or filters", "Signing in", "My AI app", "An idea", "Something else"] }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: What happened, description: "The link of the role or the address of your search helps." }
+    validations: { required: true }
+  - type: input
+    id: device
+    attributes: { label: Device and browser, placeholder: "iPhone, Safari" }

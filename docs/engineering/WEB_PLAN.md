@@ -56,7 +56,7 @@ Order: 1 and 2 can go in either order. 3 needs 1; 4 needs 3; 5 needs 2 and 3; 6 
 - **Filters in the address:** `where`, `workplace`, `level`, `type`, `company`, `pay`, `nopay=hide`, `posted` (days) and `ghosts=hide`. Lists are separated by commas. "Clear all" keeps the keywords, the sort and the "New" switch.
 - **Phone filter screen:** changes apply at once, so its button can show the number of roles. It is one step in the browser's history: Back closes it and undoes what was changed in it; the cross, the button and Escape keep the changes.
 
-## 3. Saved searches and digest (M4)
+## 3. Saved searches and digest (release 1.1)
 
 - [ ] **8. Saved searches** (WEB-17). Save, rename, delete, run, digest frequency. The table, its limit of 10 and its access rules already exist.
 - [ ] **9. Digest email** (ALRT-2 to 4). Needs its own short design first. One open point: one-click unsubscribe must accept a request from the mail provider, which a static site can't do, so it needs a small Supabase Edge Function (free tier). [ARCHITECTURE](ARCHITECTURE.md) doesn't have it yet.
